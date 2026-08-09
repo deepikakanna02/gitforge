@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # GitForge 🔮
 
 > A production-ready, full-stack GitHub clone built with React 19, TypeScript, Node.js, Express, and MongoDB.
@@ -210,3 +211,6 @@ bg-accent-*  bg-success-*  bg-danger-*  bg-warning-*  bg-done-*
 ## 📄 License
 
 MIT © GitForge Contributors
+=======
+# gitforge
+>>>>>>> a628b9813de3061200440a79a4a58531abe1a183
