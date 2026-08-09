@@ -1,0 +1,109 @@
+import mongoose, { Document, Schema, Model } from 'mongoose';
+
+export interface IRepository extends Document {
+  _id: mongoose.Types.ObjectId;
+  name: string;
+  fullName: string; // owner/repo
+  description: string;
+  owner: mongoose.Types.ObjectId;
+  ownerType: 'User' | 'Organization';
+  isPrivate: boolean;
+  isArchived: boolean;
+  isFork: boolean;
+  forkedFrom?: mongoose.Types.ObjectId;
+  defaultBranch: string;
+  language: string;
+  languages: Map<string, number>;
+  topics: string[];
+  license: string;
+  homepage: string;
+  hasIssues: boolean;
+  hasProjects: boolean;
+  hasWiki: boolean;
+  hasDiscussions: boolean;
+  starsCount: number;
+  watchersCount: number;
+  forksCount: number;
+  openIssuesCount: number;
+  size: number; // KB
+  visibility: 'public' | 'private' | 'internal';
+  collaborators: { user: mongoose.Types.ObjectId; permission: 'read' | 'write' | 'admin' }[];
+  branches: string[];
+  tags: { name: string; commitSha: string; createdAt: Date }[];
+  totalCommits: number;
+  totalContributors: number;
+  viewsCount: number;
+  cloneCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+  pushedAt: Date;
+}
+
+const repositorySchema = new Schema<IRepository>(
+  {
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 100,
+      match: [/^[a-zA-Z0-9._-]+$/, 'Repository name can only contain letters, numbers, dots, hyphens and underscores'],
+    },
+    fullName: { type: String, required: true, unique: true, lowercase: true },
+    description: { type: String, maxlength: 500, default: '' },
+    owner: { type: Schema.Types.ObjectId, required: true, refPath: 'ownerType' },
+    ownerType: { type: String, enum: ['User', 'Organization'], default: 'User' },
+    isPrivate: { type: Boolean, default: false },
+    isArchived: { type: Boolean, default: false },
+    isFork: { type: Boolean, default: false },
+    forkedFrom: { type: Schema.Types.ObjectId, ref: 'Repository' },
+    defaultBranch: { type: String, default: 'main' },
+    language: { type: String, default: '' },
+    languages: { type: Map, of: Number, default: {} },
+    topics: { type: [String], default: [] },
+    license: { type: String, default: '' },
+    homepage: { type: String, default: '' },
+    hasIssues: { type: Boolean, default: true },
+    hasProjects: { type: Boolean, default: true },
+    hasWiki: { type: Boolean, default: true },
+    hasDiscussions: { type: Boolean, default: false },
+    starsCount: { type: Number, default: 0 },
+    watchersCount: { type: Number, default: 0 },
+    forksCount: { type: Number, default: 0 },
+    openIssuesCount: { type: Number, default: 0 },
+    size: { type: Number, default: 0 },
+    visibility: { type: String, enum: ['public', 'private', 'internal'], default: 'public' },
+    collaborators: [
+      {
+        user: { type: Schema.Types.ObjectId, ref: 'User' },
+        permission: { type: String, enum: ['read', 'write', 'admin'], default: 'read' },
+      },
+    ],
+    branches: { type: [String], default: ['main'] },
+    tags: [
+      {
+        name: String,
+        commitSha: String,
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
+    totalCommits: { type: Number, default: 0 },
+    totalContributors: { type: Number, default: 0 },
+    viewsCount: { type: Number, default: 0 },
+    cloneCount: { type: Number, default: 0 },
+    pushedAt: { type: Date, default: Date.now },
+  },
+  { timestamps: true }
+);
+
+repositorySchema.index({ fullName: 1 });
+repositorySchema.index({ owner: 1 });
+repositorySchema.index({ isPrivate: 1 });
+repositorySchema.index({ starsCount: -1 });
+repositorySchema.index({ name: 'text', description: 'text', topics: 'text' });
+repositorySchema.index({ topics: 1 });
+repositorySchema.index({ language: 1 });
+repositorySchema.index({ createdAt: -1 });
+repositorySchema.index({ pushedAt: -1 });
+
+export const Repository: Model<IRepository> = mongoose.model<IRepository>('Repository', repositorySchema);
+

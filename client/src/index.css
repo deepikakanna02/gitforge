@@ -1,0 +1,306 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── CSS Custom Properties ─────────────────────────────────────────── */
+
+:root {
+  color-scheme: dark;
+  --scrollbar-thumb: #30363d;
+  --scrollbar-track: #161b22;
+}
+
+/* ─── Base Reset ────────────────────────────────────────────────────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-canvas text-fg font-sans antialiased;
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+/* ─── Scrollbar ─────────────────────────────────────────────────────── */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #484f58;
+}
+
+/* ─── Selection ─────────────────────────────────────────────────────── */
+
+::selection {
+  @apply bg-accent-muted text-fg;
+}
+
+/* ─── Links ─────────────────────────────────────────────────────────── */
+
+a {
+  @apply text-accent-fg no-underline;
+  transition: color 0.15s ease;
+}
+
+a:hover {
+  @apply text-accent-fg underline;
+}
+
+/* ─── Focus ──────────────────────────────────────────────────────────── */
+
+:focus-visible {
+  @apply outline-none ring-2 ring-accent-fg ring-offset-2 ring-offset-canvas;
+  border-radius: 4px;
+}
+
+/* ─── Code ───────────────────────────────────────────────────────────── */
+
+code, kbd, samp, pre {
+  @apply font-mono;
+}
+
+code:not([class]) {
+  @apply bg-canvas-subtle text-danger-fg px-1 py-0.5 rounded text-sm;
+  border: 1px solid theme('colors.border.DEFAULT');
+}
+
+/* ─── Component Layer ────────────────────────────────────────────────── */
+
+@layer components {
+  /* Button Base */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-1.5 text-sm font-medium rounded border transition-all duration-150 cursor-pointer select-none whitespace-nowrap;
+    line-height: 20px;
+  }
+
+  .btn:disabled {
+    @apply opacity-50 cursor-not-allowed pointer-events-none;
+  }
+
+  .btn-primary {
+    @apply btn bg-btn-primary-bg border-btn-primary-border text-white hover:bg-btn-primary-hover;
+  }
+
+  .btn-secondary {
+    @apply btn bg-btn-bg border-btn-border text-fg hover:bg-btn-hover;
+  }
+
+  .btn-danger {
+    @apply btn bg-transparent border-border text-danger-fg hover:bg-danger-emphasis hover:text-white hover:border-danger-emphasis;
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent border-transparent text-fg-muted hover:bg-btn-bg hover:text-fg hover:border-border;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1 text-xs;
+  }
+
+  .btn-lg {
+    @apply px-5 py-2 text-base;
+  }
+
+  .btn-icon {
+    @apply btn w-8 h-8 p-0 border-border bg-btn-bg hover:bg-btn-hover;
+  }
+
+  /* Input Base */
+  .input {
+    @apply w-full px-3 py-1.5 text-sm bg-canvas border border-border rounded text-fg placeholder:text-fg-subtle;
+    @apply focus:outline-none focus:ring-2 focus:ring-accent-fg focus:border-accent-fg;
+    @apply transition-colors duration-150;
+    line-height: 20px;
+  }
+
+  .input-error {
+    @apply border-danger-emphasis focus:ring-danger-fg focus:border-danger-fg;
+  }
+
+  /* Badge */
+  .badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full;
+  }
+
+  .badge-default {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-canvas-subtle border border-border text-fg-muted;
+  }
+
+  .badge-success {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-success-subtle text-success-fg;
+  }
+
+  .badge-danger {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-danger-subtle text-danger-fg;
+  }
+
+  .badge-warning {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-warning-subtle text-warning-fg;
+  }
+
+  .badge-done {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-done-subtle text-done-fg;
+  }
+
+  .badge-accent {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-accent-subtle text-accent-fg;
+  }
+
+  /* Card */
+  .card {
+    @apply bg-canvas-subtle border border-border rounded-lg;
+  }
+
+  .card-hover {
+    @apply card hover:border-accent-emphasis transition-colors duration-150;
+  }
+
+  /* Divider */
+  .divider {
+    @apply border-t border-border;
+  }
+
+  /* Avatar */
+  .avatar {
+    @apply rounded-full object-cover bg-canvas-subtle border border-border;
+  }
+
+  /* Skeleton */
+  .skeleton {
+    @apply bg-canvas-subtle rounded animate-pulse;
+  }
+
+  /* Label Chip */
+  .label-chip {
+    @apply inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full;
+  }
+
+  /* Sidebar item */
+  .sidebar-item {
+    @apply flex items-center gap-3 px-3 py-2 text-sm text-fg-muted rounded hover:bg-canvas-subtle hover:text-fg transition-all duration-150 cursor-pointer;
+  }
+
+  .sidebar-item.active {
+    @apply bg-canvas-subtle text-fg font-semibold;
+  }
+
+  /* Tab */
+  .tab-item {
+    @apply flex items-center gap-2 px-4 py-2 text-sm font-medium text-fg-muted border-b-2 border-transparent hover:text-fg hover:border-border transition-all duration-150;
+  }
+
+  .tab-item.active {
+    @apply text-fg border-accent-fg;
+  }
+
+  /* Counter badge on tabs */
+  .tab-counter {
+    @apply text-xs bg-canvas border border-border text-fg-muted rounded-full px-2 py-px font-medium;
+  }
+
+  /* Markdown prose */
+  .prose-gitforge {
+    @apply text-fg leading-relaxed;
+  }
+
+  .prose-gitforge h1, .prose-gitforge h2, .prose-gitforge h3,
+  .prose-gitforge h4, .prose-gitforge h5, .prose-gitforge h6 {
+    @apply text-fg font-semibold mt-6 mb-3;
+    border-bottom: 1px solid theme('colors.border.DEFAULT');
+    padding-bottom: 0.3em;
+  }
+
+  .prose-gitforge p { @apply mb-4 text-fg; }
+  .prose-gitforge ul, .prose-gitforge ol { @apply mb-4 pl-6; }
+  .prose-gitforge li { @apply mb-1; }
+  .prose-gitforge blockquote {
+    @apply border-l-4 border-border pl-4 my-4 text-fg-muted italic;
+  }
+  .prose-gitforge table {
+    @apply w-full text-sm border-collapse mb-4;
+  }
+  .prose-gitforge th {
+    @apply text-left p-2 border border-border bg-canvas-subtle font-semibold;
+  }
+  .prose-gitforge td {
+    @apply p-2 border border-border;
+  }
+  .prose-gitforge img {
+    @apply max-w-full rounded-lg;
+  }
+  .prose-gitforge a {
+    @apply text-accent-fg hover:underline;
+  }
+  .prose-gitforge pre {
+    @apply bg-canvas-inset border border-border rounded-lg p-4 overflow-x-auto mb-4;
+  }
+  .prose-gitforge pre code {
+    @apply bg-transparent text-fg text-sm;
+  }
+
+  /* Contribution graph */
+  .contribution-cell {
+    @apply w-3 h-3 rounded-sm transition-all duration-150;
+  }
+
+  .contribution-0 { @apply bg-canvas-subtle border border-border; }
+  .contribution-1 { background-color: #0e4429; }
+  .contribution-2 { background-color: #006d32; }
+  .contribution-3 { background-color: #26a641; }
+  .contribution-4 { background-color: #39d353; }
+
+  /* Diff viewer */
+  .diff-added { @apply bg-success-subtle; }
+  .diff-removed { @apply bg-danger-subtle; }
+  .diff-added-line { @apply text-success-fg; }
+  .diff-removed-line { @apply text-danger-fg; }
+
+  /* Page container */
+  .page-container {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+}
+
+/* ─── Utility Layer ──────────────────────────────────────────────────── */
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-accent-fg to-done-fg;
+  }
+
+  .glass {
+    backdrop-filter: blur(12px);
+    background: rgba(22, 27, 34, 0.8);
+  }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+
+

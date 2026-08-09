@@ -1,0 +1,249 @@
+import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import { useAuthStore } from '@store/authStore';
+
+const API_BASE_URL = '/api';
+
+export const api = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 30000,
+  withCredentials: true,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// ─── Request Interceptor ──────────────────────────────────────────────────────
+
+api.interceptors.request.use(
+  (config: InternalAxiosRequestConfig) => {
+    const token = useAuthStore.getState().accessToken;
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
+
+// ─── Response Interceptor ─────────────────────────────────────────────────────
+
+let isRefreshing = false;
+let failedQueue: { resolve: (value: unknown) => void; reject: (reason?: unknown) => void }[] = [];
+
+const processQueue = (error: Error | null, token: string | null = null) => {
+  failedQueue.forEach(({ resolve, reject }) => {
+    if (error) reject(error);
+    else resolve(token);
+  });
+  failedQueue = [];
+};
+
+api.interceptors.response.use(
+  (response: AxiosResponse) => response,
+  async (error: AxiosError) => {
+    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        }).then((token) => {
+          originalRequest.headers.Authorization = `Bearer ${token}`;
+          return api(originalRequest);
+        });
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        const response = await api.post<{ data: { accessToken: string } }>('/auth/refresh');
+        const { accessToken } = response.data.data!;
+        useAuthStore.getState().setAccessToken(accessToken);
+        originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+        processQueue(null, accessToken);
+        return api(originalRequest);
+      } catch (refreshError) {
+        processQueue(refreshError as Error, null);
+        useAuthStore.getState().logout();
+        window.location.href = '/login';
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+// ─── API Error Helper ─────────────────────────────────────────────────────────
+
+export const getApiError = (error: unknown): string => {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data;
+    if (data?.message) return data.message;
+    if (data?.errors?.[0]?.message) return data.errors[0].message;
+    return error.message;
+  }
+  if (error instanceof Error) return error.message;
+  return 'An unexpected error occurred';
+};
+
+// ─── Auth API ─────────────────────────────────────────────────────────────────
+
+export const authApi = {
+  register: (data: { username: string; email: string; password: string; displayName?: string }) =>
+    api.post('/auth/register', data),
+  login: (data: { identifier: string; password: string; rememberMe?: boolean }) =>
+    api.post('/auth/login', data),
+  logout: () => api.post('/auth/logout'),
+  getMe: () => api.get('/auth/me'),
+  refresh: () => api.post('/auth/refresh'),
+  verifyEmail: (token: string) => api.get(`/auth/verify-email?token=${token}`),
+  resendVerification: () => api.post('/auth/resend-verification'),
+  forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
+  resetPassword: (data: { token: string; password: string; confirmPassword: string }) =>
+    api.post('/auth/reset-password', data),
+  changePassword: (data: { currentPassword: string; newPassword: string; confirmPassword: string }) =>
+    api.post('/auth/change-password', data),
+};
+
+// ─── Users API ────────────────────────────────────────────────────────────────
+
+export const usersApi = {
+  getProfile: (username: string) => api.get(`/users/${username}`),
+  updateProfile: (data: Record<string, unknown>) => api.put('/users/me/profile', data),
+  uploadAvatar: (file: File) => {
+    const form = new FormData();
+    form.append('avatar', file);
+    return api.post('/users/me/avatar', form, { headers: { 'Content-Type': 'multipart/form-data' } });
+  },
+  follow: (username: string) => api.post(`/users/${username}/follow`),
+  getFollowers: (username: string, page = 1) => api.get(`/users/${username}/followers?page=${page}`),
+  getFollowing: (username: string, page = 1) => api.get(`/users/${username}/following?page=${page}`),
+  getStarredRepos: (username: string, page = 1) => api.get(`/users/${username}/starred?page=${page}`),
+  getContributions: (username: string) => api.get(`/users/${username}/contributions`),
+  getDashboard: () => api.get('/users/me/dashboard'),
+  pinRepository: (repoId: string) => api.post('/users/me/pin', { repoId }),
+  unpinRepository: (repoId: string) => api.delete(`/users/me/pin/${repoId}`),
+  searchUsers: (q: string, page = 1) => api.get(`/users/search?q=${q}&page=${page}`),
+  getTrendingDevelopers: () => api.get('/users/trending'),
+};
+
+// ─── Repositories API ─────────────────────────────────────────────────────────
+
+export const reposApi = {
+  create: (data: Record<string, unknown>) => api.post('/repositories', data),
+  getByFullName: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}`),
+  getFiles: (owner: string, repo: string, branch = 'main', path = '') =>
+    api.get(`/repositories/${owner}/${repo}/files?branch=${branch}&path=${encodeURIComponent(path)}`),
+  getFile: (owner: string, repo: string, branch: string, path: string) =>
+    api.get(`/repositories/${owner}/${repo}/file?branch=${branch}&path=${encodeURIComponent(path)}`),
+  createOrUpdateFile: (owner: string, repo: string, data: Record<string, unknown>) =>
+    api.post(`/repositories/${owner}/${repo}/files`, data),
+  deleteFile: (owner: string, repo: string, data: Record<string, unknown>) =>
+    api.delete(`/repositories/${owner}/${repo}/files`, { data }),
+  getCommits: (owner: string, repo: string, branch = 'main', page = 1) =>
+    api.get(`/repositories/${owner}/${repo}/commits?branch=${branch}&page=${page}`),
+  star: (owner: string, repo: string) => api.post(`/repositories/${owner}/${repo}/star`),
+  fork: (owner: string, repo: string) => api.post(`/repositories/${owner}/${repo}/fork`),
+  getUserRepos: (username: string, page = 1) =>
+    api.get(`/repositories/user/${username}?page=${page}`),
+  getTrending: (period = 'weekly', language?: string) =>
+    api.get(`/repositories/trending?period=${period}${language ? `&language=${language}` : ''}`),
+  search: (q: string, filters: Record<string, string>, page = 1) => {
+    const params = new URLSearchParams({ q, page: String(page), ...filters });
+    return api.get(`/repositories/search?${params.toString()}`);
+  },
+  createBranch: (owner: string, repo: string, data: { branchName: string; fromBranch?: string }) =>
+    api.post(`/repositories/${owner}/${repo}/branches`, data),
+  deleteBranch: (owner: string, repo: string, branch: string) =>
+    api.delete(`/repositories/${owner}/${repo}/branches/${branch}`),
+  updateSettings: (owner: string, repo: string, data: Record<string, unknown>) =>
+    api.patch(`/repositories/${owner}/${repo}/settings`, data),
+  delete: (owner: string, repo: string) => api.delete(`/repositories/${owner}/${repo}`),
+};
+
+// ─── Issues API ───────────────────────────────────────────────────────────────
+
+export const issuesApi = {
+  list: (owner: string, repo: string, params: Record<string, string> = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return api.get(`/repositories/${owner}/${repo}/issues?${qs}`);
+  },
+  get: (owner: string, repo: string, number: number) =>
+    api.get(`/repositories/${owner}/${repo}/issues/${number}`),
+  create: (owner: string, repo: string, data: Record<string, unknown>) =>
+    api.post(`/repositories/${owner}/${repo}/issues`, data),
+  update: (owner: string, repo: string, number: number, data: Record<string, unknown>) =>
+    api.patch(`/repositories/${owner}/${repo}/issues/${number}`, data),
+  toggleState: (owner: string, repo: string, number: number, reason?: string) =>
+    api.post(`/repositories/${owner}/${repo}/issues/${number}/state`, { reason }),
+  addComment: (owner: string, repo: string, number: number, body: string) =>
+    api.post(`/repositories/${owner}/${repo}/issues/${number}/comments`, { body }),
+  listLabels: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/issues/labels`),
+  createLabel: (owner: string, repo: string, data: Record<string, unknown>) =>
+    api.post(`/repositories/${owner}/${repo}/issues/labels`, data),
+  listMilestones: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/issues/milestones`),
+  createMilestone: (owner: string, repo: string, data: Record<string, unknown>) =>
+    api.post(`/repositories/${owner}/${repo}/issues/milestones`, data),
+};
+
+// ─── Pull Requests API ────────────────────────────────────────────────────────
+
+export const pullsApi = {
+  list: (owner: string, repo: string, params: Record<string, string> = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return api.get(`/repositories/${owner}/${repo}/pulls?${qs}`);
+  },
+  get: (owner: string, repo: string, number: number) =>
+    api.get(`/repositories/${owner}/${repo}/pulls/${number}`),
+  create: (owner: string, repo: string, data: Record<string, unknown>) =>
+    api.post(`/repositories/${owner}/${repo}/pulls`, data),
+  merge: (owner: string, repo: string, number: number, mergeMethod = 'merge') =>
+    api.post(`/repositories/${owner}/${repo}/pulls/${number}/merge`, { mergeMethod }),
+  toggleState: (owner: string, repo: string, number: number) =>
+    api.post(`/repositories/${owner}/${repo}/pulls/${number}/state`),
+  review: (owner: string, repo: string, number: number, data: { state: string; body?: string }) =>
+    api.post(`/repositories/${owner}/${repo}/pulls/${number}/reviews`, data),
+  addComment: (owner: string, repo: string, number: number, data: Record<string, unknown>) =>
+    api.post(`/repositories/${owner}/${repo}/pulls/${number}/comments`, data),
+};
+
+// ─── Notifications API ────────────────────────────────────────────────────────
+
+export const notificationsApi = {
+  list: (params: Record<string, string> = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return api.get(`/notifications?${qs}`);
+  },
+  getUnreadCount: () => api.get('/notifications/unread-count'),
+  markRead: (id: string) => api.patch(`/notifications/${id}/read`),
+  markAllRead: () => api.patch('/notifications/read-all'),
+  delete: (id: string) => api.delete(`/notifications/${id}`),
+};
+
+// ─── Search API ───────────────────────────────────────────────────────────────
+
+export const searchApi = {
+  search: (params: Record<string, string>) => {
+    const qs = new URLSearchParams(params).toString();
+    return api.get(`/search?${qs}`);
+  },
+  autocomplete: (q: string) => api.get(`/search/autocomplete?q=${encodeURIComponent(q)}`),
+};
+
+// ─── Admin API ────────────────────────────────────────────────────────────────
+
+export const adminApi = {
+  getDashboard: () => api.get('/admin/dashboard'),
+  getAnalytics: () => api.get('/admin/analytics'),
+  listUsers: (params: Record<string, string> = {}) => api.get(`/admin/users?${new URLSearchParams(params)}`),
+  banUser: (id: string, reason: string) => api.patch(`/admin/users/${id}/ban`, { reason }),
+  unbanUser: (id: string) => api.patch(`/admin/users/${id}/unban`),
+  updateRole: (id: string, role: string) => api.patch(`/admin/users/${id}/role`, { role }),
+  deleteUser: (id: string) => api.delete(`/admin/users/${id}`),
+  listRepositories: (params: Record<string, string> = {}) => api.get(`/admin/repositories?${new URLSearchParams(params)}`),
+  deleteRepository: (id: string) => api.delete(`/admin/repositories/${id}`),
+};

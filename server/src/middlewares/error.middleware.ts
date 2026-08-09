@@ -1,0 +1,81 @@
+import { Request, Response, NextFunction } from 'express';
+import { ApiError } from '@utils/ApiError';
+import { logger } from '@config/logger';
+import { env } from '@config/env';
+import { ZodError } from 'zod';
+import { Error as MongooseError } from 'mongoose';
+
+export const errorHandler = (
+  err: Error,
+  req: Request,
+  res: Response,
+  _next: NextFunction
+): void => {
+  let error = err;
+
+  // Handle Zod validation errors
+  if (err instanceof ZodError) {
+    const errors = err.errors.map((e) => ({
+      field: e.path.join('.'),
+      message: e.message,
+    }));
+    error = new ApiError(422, 'Validation failed', errors);
+  }
+
+  // Handle Mongoose cast errors (invalid ObjectId etc.)
+  if (err instanceof MongooseError.CastError) {
+    error = new ApiError(400, `Invalid ${err.path}: ${err.value}`);
+  }
+
+  // Handle Mongoose duplicate key errors
+  if ((err as NodeJS.ErrnoException).name === 'MongoServerError' && (err as any).code === 11000) {
+    const field = Object.keys((err as any).keyValue || {})[0];
+    error = new ApiError(409, `${field} already exists`);
+  }
+
+  // Handle Mongoose validation errors
+  if (err instanceof MongooseError.ValidationError) {
+    const errors = Object.values(err.errors).map((e) => ({
+      field: e.path,
+      message: e.message,
+    }));
+    error = new ApiError(422, 'Validation failed', errors);
+  }
+
+  // Handle JWT errors
+  if (err.name === 'JsonWebTokenError') {
+    error = new ApiError(401, 'Invalid token');
+  }
+
+  if (err.name === 'TokenExpiredError') {
+    error = new ApiError(401, 'Token expired');
+  }
+
+  if (!(error instanceof ApiError)) {
+    logger.error('Unhandled error:', err);
+    error = new ApiError(500, 'Internal server error', [], false);
+  }
+
+  const apiError = error as ApiError;
+
+  if (!apiError.isOperational) {
+    logger.error('Non-operational error:', {
+      message: err.message,
+      stack: err.stack,
+      url: req.url,
+      method: req.method,
+    });
+  }
+
+  res.status(apiError.statusCode).json({
+    success: false,
+    statusCode: apiError.statusCode,
+    message: apiError.message,
+    errors: apiError.errors,
+    ...(env.NODE_ENV === 'development' && { stack: apiError.stack }),
+  });
+};
+
+export const notFoundHandler = (req: Request, _res: Response, next: NextFunction): void => {
+  next(new ApiError(404, `Route ${req.originalUrl} not found`));
+};
