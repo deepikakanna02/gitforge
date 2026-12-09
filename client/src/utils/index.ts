@@ -122,7 +122,7 @@ export const getAvatarUrl = (avatar?: string, username?: string): string => {
   for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
   const hue = MONOGRAM_HUES[Math.abs(hash) % MONOGRAM_HUES.length];
   const letters = key.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="oklch(0.48 0.09 ${hue})"/><text x="32" y="32" dy=".35em" text-anchor="middle" font-family="Hanken Grotesk Variable, system-ui, sans-serif" font-weight="600" font-size="26" fill="#fff">${letters}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="oklch(0.48 0.09 ${hue})"/><text x="32" y="32" dy=".35em" text-anchor="middle" font-family="Plus Jakarta Sans Variable, system-ui, sans-serif" font-weight="600" font-size="26" fill="#fff">${letters}</text></svg>`;
   const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
   monogramCache.set(key, url);
   return url;

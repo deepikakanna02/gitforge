@@ -185,6 +185,8 @@ Review screenshots live in `.impeccable/review/` (not committed). DESIGN.md and 
 
 **Palette change (your request, after the review).** The copper accent is now jade green (hue 160), and the neutrals moved from a warm orange-brown undertone to blue-green (hue 200 in light mode, 210 in dark). The open/success green moved slightly yellower (hue 138), so it doesn't blend into the accent. Default avatars, the favicon and the browser theme colour follow the new palette. Every text pair still passes WCAG AA in both themes: lowest 4.91:1 in light and 4.97:1 in dark. The design direction table below still describes the original copper world as it was planned; DESIGN.md is current.
 
+**Home page rebuild and font change (your request, with a reference image).** The font is now Plus Jakarta Sans. The signed-out home page was rebuilt as a dark stage with a three.js commit tree that reacts to the pointer, numbered steps that light parts of the tree, a feature marquee, a scroll-driven rail and 3D tilt cards. App-wide, buttons became pills and cards lift on hover. three.js and @react-three/fiber are new dependencies, loaded only on the home page (about 250 kB gzipped). See DESIGN.md, "Home page".
+
 **Still open from the redesign:** the PR "Files changed" tab shows counts only, with honest copy; the line-by-line diff is Phase 3 work (branch compare). The file view's syntax highlighter is a 230 kB gzipped chunk, loaded only on file pages.
 
 ## Phase 3 scope (what I will and won't build)

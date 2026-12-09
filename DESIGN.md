@@ -78,41 +78,41 @@ colors:
   grow-4-dark: "oklch(78% 0.15 142)"
 typography:
   display:
-    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Plus Jakarta Sans Variable, Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "56px"
     fontWeight: 700
     lineHeight: 1.05
     letterSpacing: "-0.03em"
   headline:
-    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Plus Jakarta Sans Variable, Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "24px"
     fontWeight: 600
     lineHeight: "30px"
     letterSpacing: "-0.015em"
   title:
-    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Plus Jakarta Sans Variable, Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "20px"
     fontWeight: 600
     lineHeight: "28px"
     letterSpacing: "-0.015em"
   body:
-    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Plus Jakarta Sans Variable, Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: "21px"
     fontFeature: "'ss01', 'cv11'"
   body-prose:
-    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Plus Jakarta Sans Variable, Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.65
   control:
-    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Plus Jakarta Sans Variable, Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "13px"
     fontWeight: 500
     lineHeight: "20px"
   label:
-    fontFamily: "Hanken Grotesk Variable, Hanken Grotesk, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontFamily: "Plus Jakarta Sans Variable, Plus Jakarta Sans, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif"
     fontSize: "12px"
     fontWeight: 500
     lineHeight: "16px"
@@ -302,11 +302,11 @@ The palette is cool blue-green low-chroma neutrals with one jade-green accent an
 
 ## Typography
 
-**Display Font:** Hanken Grotesk Variable (with ui-sans-serif, system-ui, Segoe UI)
-**Body Font:** Hanken Grotesk Variable (same stack)
+**Display Font:** Plus Jakarta Sans Variable (with ui-sans-serif, system-ui, Segoe UI)
+**Body Font:** Plus Jakarta Sans Variable (same stack)
 **Label/Mono Font:** JetBrains Mono Variable (with ui-monospace, Cascadia Code, Consolas), for code, SHAs and file contents only
 
-**Character:** One grotesk does everything from the 56px home headline down to 12px badges, with stylistic sets `ss01` and `cv11` on. The mono stays in code, with ligatures off. Both fonts are self-hosted with `@fontsource-variable`, so the page makes no third-party font requests.
+**Character:** One grotesk does everything from the 56px home headline down to 12px badges. The mono stays in code, with ligatures off. Both fonts are self-hosted with `@fontsource-variable`, so the page makes no third-party font requests.
 
 The scale is fixed in `tailwind.config.ts` (size / line height): 12/16, 13/20, 14/21, 16/24, 18/26, 20/28, 24/30, 32/38, 40/46, 56/60.
 
@@ -428,3 +428,17 @@ The motif in full: lanes, nodes and a curved branch that draws in once (700ms ea
 - **Don't** set UI labels in JetBrains Mono, or in uppercase with letter-spacing.
 - **Don't** animate keyboard actions, route changes or list entrances, and don't loop any animation except the page loader.
 - **Don't** load fonts from a third-party CDN.
+
+## Home page: stage, depth and interaction (added 2026-12-09, owner request)
+
+The signed-out home page is the one Persuade surface, and it takes a bolder register than the app:
+- **Stage:** an always-dark rounded panel (28px radius) washed with jade, teal and blue light. One wash follows the pointer.
+- **3D subject:** a three.js commit tree (`components/brand/BranchScene.tsx`). It has a trunk, a branch that leaves and merges back inside the 3D growth rings of the mark, an open branch ending on a hollow node, and lights travelling the branch like commits in flight. The tree leans toward the pointer. It is lazy-loaded (about 250 kB gzipped, home page only), hidden when WebGL is missing, and frozen in its resting pose under reduced motion.
+- **Steps 01–04:** Share, Branch, Review, Merge. The sequence carries meaning, so it is numbered. They play through on their own every 3.6s, with a filling line. Hovering or focusing one holds it and lights that part of the tree.
+- **Display type:** Plus Jakarta Sans ExtraBold, `clamp(3rem, 7.4vw, 6rem)`, leading 0.95, tracking -0.035em. Headline lines rise out of their own mask once (1100ms, ease-out, 110ms stagger); the resting state is the finished line.
+- **Pill CTA:** a 48px pill with a round arrow badge that turns 45° on hover, and drifts toward the cursor on fine pointers.
+- **Feature marquee:** a 38s linear loop that pauses on hover; under reduced motion it is a static wrapped list.
+- **Scroll rail:** in "How work moves", the jade rail grows with scroll progress, driven by a spring.
+- **Tilt cards:** public projects lean up to 8° toward the pointer in 3D, with a soft jade light under the cursor. There is no tilt on touch or under reduced motion.
+
+App-wide refresh at the same time: buttons are pills with semibold labels, primary buttons gain a soft accent shadow on hover, cards use a 12px radius, and interactive cards rise 2px with an accent edge on hover. Inputs are 36px with an 8px radius.

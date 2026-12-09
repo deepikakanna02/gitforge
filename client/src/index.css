@@ -23,7 +23,7 @@
   body {
     @apply bg-canvas text-fg font-sans antialiased text-base;
     min-height: 100dvh;
-    font-feature-settings: 'ss01', 'cv11';
+    font-feature-settings: normal;
     caret-color: oklch(var(--accent-fg));
   }
 
@@ -101,8 +101,8 @@
 
   /* Buttons: press to 0.97 for feedback; colour changes are a plain ease. */
   .btn {
-    @apply inline-flex items-center justify-center gap-1.5 h-8 px-3 text-sm font-medium rounded border select-none whitespace-nowrap cursor-pointer no-underline;
-    transition: transform 120ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    @apply inline-flex items-center justify-center gap-1.5 h-8 px-3.5 text-sm font-semibold rounded-full border select-none whitespace-nowrap cursor-pointer no-underline;
+    transition: transform 160ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 200ms var(--ease-out);
   }
   .btn:hover { text-decoration: none; }
   .btn:active:not(:disabled) { transform: scale(0.97); }
@@ -112,6 +112,9 @@
 
   .btn-primary {
     @apply btn bg-accent-emphasis border-transparent text-fg-onEmphasis hover:bg-btn-primary-hover hover:text-fg-onEmphasis;
+  }
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: 0 8px 20px -8px oklch(var(--accent-emphasis) / 0.7);
   }
   .btn-secondary {
     @apply btn bg-canvas-overlay border-border text-fg hover:bg-canvas-subtle hover:text-fg;
@@ -123,11 +126,11 @@
     @apply btn bg-transparent border-transparent text-fg-muted hover:bg-canvas-subtle hover:text-fg;
   }
   .btn-sm { @apply h-7 px-2.5 text-xs; }
-  .btn-lg { @apply h-10 px-4 text-base; }
+  .btn-lg { @apply h-11 px-5 text-base; }
   .btn-icon { @apply btn w-8 px-0 bg-canvas-overlay border-border text-fg-muted hover:text-fg hover:bg-canvas-subtle; }
 
   .input {
-    @apply w-full h-8 px-2.5 text-sm bg-canvas-overlay border border-border rounded text-fg;
+    @apply w-full h-9 px-3 text-sm bg-canvas-overlay border border-border rounded-lg text-fg;
     transition: border-color 150ms ease, box-shadow 150ms ease;
   }
   textarea.input { @apply h-auto py-2 leading-relaxed; }
@@ -166,14 +169,83 @@
   .state-draft { @apply state-pill bg-fg-subtle; }
 
   .card {
-    @apply bg-canvas-overlay border border-border rounded-lg;
+    @apply bg-canvas-overlay border border-border rounded-xl;
   }
   .card-header {
-    @apply flex items-center gap-2 px-4 py-2.5 bg-canvas-subtle border-b border-border rounded-t-lg text-sm;
+    @apply flex items-center gap-2 px-4 py-2.5 bg-canvas-subtle border-b border-border rounded-t-xl text-sm;
   }
+  /* Interactive cards rise toward the reader and pick up the accent on their edge. */
   .card-hover {
-    @apply card transition-colors duration-150 hover:border-fg-subtle;
+    @apply card;
+    transition: transform 260ms var(--ease-out), border-color 200ms ease, box-shadow 260ms var(--ease-out);
   }
+  .card-hover:hover {
+    transform: translateY(-2px);
+    border-color: oklch(var(--accent-fg) / 0.45);
+    box-shadow: 0 14px 32px -16px oklch(var(--shadow) / 0.35);
+  }
+
+  /* ─── Home page: pill CTA with a round arrow badge (magnetic on fine pointers) ─── */
+  .pill {
+    @apply inline-flex items-center gap-3 h-12 pl-6 pr-1.5 rounded-full text-[15px] font-semibold no-underline whitespace-nowrap select-none;
+    transform: translate(var(--mx, 0px), var(--my, 0px));
+    transition: transform 380ms var(--ease-out), background-color 200ms ease, color 200ms ease, box-shadow 300ms var(--ease-out);
+  }
+  .pill:hover { text-decoration: none; }
+  .pill:active { transform: translate(var(--mx, 0px), var(--my, 0px)) scale(0.97); transition-duration: 120ms; }
+  .pill-arrow {
+    @apply grid place-items-center w-9 h-9 rounded-full;
+    transition: transform 380ms var(--ease-out);
+  }
+  .pill:hover .pill-arrow { transform: rotate(45deg); }
+  .pill-solid { background: oklch(0.86 0.15 162); color: oklch(0.2 0.04 200); }
+  .pill-solid .pill-arrow { background: oklch(0.2 0.04 200); color: oklch(0.86 0.15 162); }
+  .pill-solid:hover { color: oklch(0.2 0.04 200); box-shadow: 0 12px 32px -10px oklch(0.8 0.16 162 / 0.65); }
+  .pill-light { background: oklch(1 0 0); color: oklch(0.2 0.03 200); }
+  .pill-light .pill-arrow { background: oklch(var(--accent-emphasis)); color: oklch(var(--fg-on-emphasis)); }
+  .pill-light:hover { color: oklch(0.2 0.03 200); }
+  .pill-ghost { color: oklch(0.96 0.01 190); box-shadow: inset 0 0 0 1px oklch(1 0 0 / 0.28); }
+  .pill-ghost .pill-arrow { background: oklch(1 0 0 / 0.12); }
+  .pill-ghost:hover { color: oklch(1 0 0); background: oklch(1 0 0 / 0.08); }
+
+  /* ─── Home page: 3D tilt card. The light follows the pointer. ─── */
+  .tilt-card {
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transform-style: preserve-3d;
+    transition: transform 500ms var(--ease-out), border-color 200ms ease, box-shadow 400ms var(--ease-out);
+    position: relative;
+    isolation: isolate;
+  }
+  .tilt-card.tilt-live:hover { transition: transform 120ms linear, border-color 200ms ease, box-shadow 400ms var(--ease-out); }
+  .tilt-card::after {
+    content: '';
+    position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+    background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 0%), oklch(var(--accent-fg) / 0.14), transparent 60%);
+    opacity: 0; transition: opacity 300ms ease;
+  }
+  .tilt-card.tilt-live:hover::after { opacity: 1; }
+  .tilt-lift { transform: translateZ(28px); }
+
+  /* ─── Home page: hero panel (always dark, like a stage) ─── */
+  .hero-stage {
+    --stage: 0.19 0.035 205;
+    background:
+      radial-gradient(900px circle at var(--hx, 70%) var(--hy, 35%), oklch(0.62 0.16 162 / 0.55), transparent 55%),
+      radial-gradient(700px circle at 8% 110%, oklch(0.55 0.12 200 / 0.55), transparent 60%),
+      radial-gradient(600px circle at 100% 0%, oklch(0.5 0.1 230 / 0.45), transparent 60%),
+      oklch(var(--stage));
+    color: oklch(0.97 0.01 190);
+  }
+  .hero-muted { color: oklch(0.86 0.03 185); }
+
+  /* Marquee: content duplicated once, slides by half its width. */
+  .marquee { mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .marquee-track { display: flex; width: max-content; animation: marquee 38s linear infinite; }
+  .marquee:hover .marquee-track { animation-play-state: paused; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+  /* The active hero step fills its line while the steps play on their own. */
+  .step-progress { animation: stepFill 3600ms linear both; }
+  @keyframes stepFill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
   .divider { @apply border-t border-border; }
 
@@ -314,6 +386,15 @@
   @media (prefers-reduced-motion: no-preference) {
     .rail-draw { animation: railDraw 700ms var(--ease-out) backwards; }
   }
+  /* Headline lines rise out of their own mask, once. The resting state is the finished line. */
+  .line-mask { display: block; overflow: hidden; padding-bottom: 0.06em; }
+  .line-mask > span { display: block; }
+  @media (prefers-reduced-motion: no-preference) {
+    .line-mask > span { animation: lineUp 1100ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 110ms + 120ms); }
+    .fade-up { animation: fadeUp 900ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 90ms + 450ms); }
+  }
+  @keyframes lineUp { from { transform: translateY(105%) rotate(2deg); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); filter: blur(6px); } }
   @keyframes railDraw { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
   /* Page loader: the rail grows, then starts again. */
   .rail-grow {
@@ -337,4 +418,7 @@
     scroll-behavior: auto !important;
   }
   .btn:active:not(:disabled) { transform: none; }
+  .marquee-track { animation: none; flex-wrap: wrap; width: auto; }
+  .marquee-track > [aria-hidden='true'] { display: none; }
+  .tilt-card, .pill, .card-hover:hover { transform: none !important; }
 }

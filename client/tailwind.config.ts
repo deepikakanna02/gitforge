@@ -35,7 +35,7 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['"Hanken Grotesk Variable"', '"Hanken Grotesk"', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans Variable"', '"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
         mono: ['"JetBrains Mono Variable"', '"JetBrains Mono"', 'ui-monospace', 'Cascadia Code', 'Consolas', 'monospace'],
       },
       fontSize: {
@@ -56,6 +56,8 @@ export default {
         md: '6px',
         lg: '10px',
         xl: '12px',
+        '2xl': '16px',
+        '3xl': '28px',
         full: '9999px',
       },
       boxShadow: {

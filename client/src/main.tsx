@@ -5,7 +5,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { ToastProvider } from '@components/ui/Toast';
 import App from './App';
 
-import '@fontsource-variable/hanken-grotesk';
+import '@fontsource-variable/plus-jakarta-sans';
 import '@fontsource-variable/jetbrains-mono';
 import { MotionConfig } from 'framer-motion';
 import './store/themeStore';
