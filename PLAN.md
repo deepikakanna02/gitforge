@@ -1,0 +1,150 @@
+# GitForge improvement plan
+
+Working branch: `redesign-and-fixes`. This file is the hand-off document: whoever resumes the work (human or agent) should start here, then read FEATURES.md.
+
+## Progress
+
+| Phase | Status | Notes |
+|---|---|---|
+| 0. Understand | **Done, awaiting approval** | FEATURES.md + this plan. Branch created. |
+| 1. Backend & correctness (P0) | Not started | |
+| 2. Redesign | Not started | |
+| 3. Missing features (P1 → P2) | Not started | |
+
+### Environment facts (verified 2026-12-09)
+
+- Node 24.14, npm 11.11, Windows 11. MongoDB runs as a Windows service on `localhost:27017`. The `gitforge` DB is **empty**.
+- Run it: `cd server; npm run dev` (port 5000) and `cd client; npx vite` (port 5173, proxies `/api`, `/uploads` and `/socket.io`).
+- Config: `server/.env` holds all keys. The root `.env` is used only by docker-compose. Both are git-ignored. **Never print or commit them.**
+- Checks that work today: `server: npx tsc --noEmit`, `server: npm run build`, `client: npx tsc --noEmit`, `client: npm run build`.
+- Checks that are broken today: `npm run lint` (eslint not installed, no config), `server: npm test` (no tests), and `client: npm test` (jest not installed).
+- The working tree carried ~35 **uncommitted changes from `main`** onto this branch (App, Navbar, controllers, Dockerfiles, new pages, `RepositoryCounter`…). They are the baseline. They will be committed as a separate "baseline: pre-existing work-in-progress" commit before the Phase 1 changes, so the diffs stay readable.
+
+## Bugs and security issues found
+
+Severity: **P0** = security or data correctness, or a core flow is dead. **P1** = an important flow is wrong. **P2** = polish or hygiene.
+
+### P0: security
+
+1. **Missing write authorization.** File create/update/delete and branch create/delete only check *read* access, so any logged-in user can write to any public repo (`repository.controller.ts`). Issue edit, close/reopen, labels and milestones are open to anyone (`issue.controller.ts`). PR merge and close are open to anyone (`pullrequest.controller.ts`).
+   → Add a single `resolveRepoAccess(fullName, user)` service returning `none | read | triage | write | admin | owner`, plus `requireRepoPermission(level)` middleware applied to **every** repo/issue/PR route. Rules: issue authors may edit their own issue, close it and comment. Write is needed for files, branches, labels, milestones, merge and close of others' items. Admin/owner is needed for settings and collaborators. Owner only can delete.
+2. **Socket repo rooms are unauthenticated.** Anyone can `repository:join` a private repo. → Check access on join and ack with an error; anonymous sockets may join only public rooms.
+3. **Regex injection / ReDoS in global search and autocomplete** (`search.controller.ts`). → Escape the input and cap its length.
+4. **Avatar upload trusts the client** for extension and mimetype, and serves the file from `/uploads`. → Sniff magic bytes and re-encode through `sharp` to a fixed `.webp` (strips EXIF and kills polyglots). Serve `/uploads` with `X-Content-Type-Options: nosniff` and `Content-Disposition` for non-images.
+5. **Access token in `localStorage`.** → Keep the access token in memory only and rehydrate via the httpOnly refresh cookie on load (`/auth/refresh` then `/auth/me`). The API contract is unchanged.
+6. **Hard-coded fallback JWT email/reset secrets** (`config/env.ts`). → Require them in production; in dev, generate a random value per process and log a warning.
+7. **Stack traces in error responses** whenever `NODE_ENV=development`. → Only for 5xx, and only when `EXPOSE_STACK=true`.
+8. **Refresh tokens stored in plaintext, unbounded.** → Store SHA-256 hashes, cap at 10 sessions (oldest evicted). Existing users get logged out once; acceptable since the DB is empty.
+
+### P0: broken core flows
+
+9. Anonymous users get **401 on public repo issue lists, labels and milestones** (router order in `issue.routes.ts`).
+10. **Nested files are never listed** and the tree route ignores the path → derive directories from file paths with an aggregation (no schema change).
+11. **No `/blob/` route** → clicking any file leads to a 404.
+12. **Fork throws** on duplicate commit SHAs, and fails if the name is taken → fresh SHAs, `name-1` suffixing, and respect the source's visibility.
+13. **Repo rename breaks the repo** (`fullName` is not updated) → recompute `fullName`, check conflicts, and validate `defaultBranch` against `branches`.
+14. **Re-creating a deleted branch fails** (soft-deleted files collide with the unique index) → hard-delete the branch's file docs on branch delete (branch deletion is already user-confirmed and destructive by design).
+15. **Lint and tests don't run at all.**
+
+### P1
+
+16. No input validation on most write endpoints → add Zod schemas via the existing `validate()` middleware: repo create/settings, file path (no `..`, no leading `/`, no empty segments, ≤ 255 chars), content ≤ 1 MB, commit message, branch names (git ref rules), issue/PR/comment/label/milestone bodies, and ObjectId params.
+17. Issue/PR state endpoints toggle → accept an explicit `{ state }`. If the body has no state, keep the current toggle behaviour, so the contract is unchanged.
+18. Reviews: validate `state`, forbid self-approval, no self-notification.
+19. Star is not atomic → use upsert/delete with a counter computed from the result.
+20. `viewsCount` is incremented on every API call, writes included → increment only on the repo GET.
+21. Repo delete leaves orphans (issues, PRs, comments, labels, milestones, counters, notifications) → cascade.
+22. Starred-repos list leaks private repos; private issue counts leak through search → filter at query time.
+23. Labels: a missing `color` returns 500; milestone numbering is racy → validate input and use the counter.
+24. Binary uploads in AddFile are corrupted (`readAsText`) → detect binary files and reject them with a clear message for now (binary storage would be a storage-layer decision).
+25. Real-time events are not sent for star and follow; there are no repo-room events → see the Socket.IO plan below.
+26. README has merge-conflict markers and overstated claims → rewrite it truthfully at the end.
+
+### P2
+
+27. **11,213 `server/node_modules` files are tracked in git** → `git rm -r --cached server/node_modules` (files stay on disk; repo history unchanged). *This rewrites what the repo tracks, so I'll ask before doing it.*
+28. Stale `client/tsconfig.app.json` / `tsconfig.node.json` from the Vite template → remove, or fix to match.
+29. `user.contributions` is never written → compute contributions from commits, issues and PRs by day (aggregation), so no stored field is needed.
+
+### Socket.IO plan (additive; existing events unchanged)
+
+Keep `notification:new` and `notification:unread_count` exactly as they are. Add authorized repo rooms and these server-emitted events, all scoped to `repo:<id>`:
+
+- `issue:created`, `issue:updated`, `issue:comment`
+- `pr:created`, `pr:updated`, `pr:merged`, `pr:review`, `pr:comment`
+- `repo:push` (file commit or branch change)
+
+The client joins the room on repo pages and invalidates the matching TanStack Query caches. Together with the existing two, that gives ten event types, which makes the "8+" claim true and keeps it tested.
+
+### Testing plan
+
+- Server: Jest + supertest + `mongodb-memory-server` (a new dev dependency; tests never touch the real DB). Cover auth (register, login, refresh rotation, logout), the permission matrix for every write route (anonymous / stranger / reader / writer / owner), each bug above as a regression test, file tree nesting, fork, rename, and socket room authorization (via `socket.io-client`).
+- Client: Vitest + Testing Library for the API refresh interceptor, auth bootstrap, and key form validation. The Phase 2 visual check is done in the browser at 375 / 768 / 1280 widths in both themes.
+- Lint: ESLint 9 flat config with `typescript-eslint` for the server and `typescript-eslint` + `react-hooks` for the client. Or wire up the existing oxlint config, which is faster; I'll pick ESLint unless you prefer oxlint.
+
+## Phase 3 scope (what I will and won't build)
+
+**P1 (planned):** branch switcher and branch management UI; commit history; **per-commit diffs from now on** (additive `changes[].before/after` or a unified patch stored on new commits); **branch compare + PR Files-changed** (diff of branch snapshots); **real PR merge** (apply head files to base, with conflict detection using a fork-point snapshot recorded at branch creation); PR review comments anchored to diff lines; labels and milestones UI and filters; repo collaborators (invite by username, set permission); repo settings; issue/PR search and filters; activity feed (new `Event` collection written alongside existing actions); profile contributions.
+
+**P2 (if time allows):** releases/tags (tag = named snapshot of a branch's file set), Download ZIP, outgoing webhooks (HMAC-signed, with a delivery log), organizations (the model exists; needs routes, membership and ownership of repos).
+
+**Out of scope, documented only:**
+- *git clone/push over HTTP/SSH* would need bare repos on disk per repository, `git` on the server, smart-HTTP (`git-upload-pack` / `git-receive-pack`) behind auth, a one-way migration of the Mongo snapshots into real commits, and then making git the source of truth. That replaces the storage layer.
+- *CI runners* would need a job queue, isolated executors (containers), log streaming, and secrets management.
+
+I will not claim GitHub parity anywhere in the UI or README.
+
+## Design direction (Phase 2)
+
+**Mode:** Operate. People come here to get work done, so precision beats spectacle. The brand lives in details, not decoration. The current UI is a near-copy of GitHub's dark theme (`#0d1117`, blue accent, green primary button). That look is treated as the thing to move away from, while GitHub's *conventions* (open = green, merged = purple, closed = red, URL structure) stay, because users rely on them.
+
+**Concept: "rings and roots".** Version control *is* a tree: history grows outward from a root, branches split and rejoin. The motif shows up only where it carries meaning:
+
+- **Commit / branch graph:** branches drawn as calm, slightly organic rails (rounded joins, not hard right angles), with commits as nodes. This is the hero of the motif.
+- **Navigation:** the repo breadcrumb `owner / repo / src / file.ts` drawn as connected nodes on a thin rail; the active sidebar/tab item marked by a small node on a rail rather than a pill.
+- **Empty states:** single-stroke line drawings of root systems and seedlings (custom SVG, monochrome, using `currentColor`); one per context (no repos, no issues, no PRs, empty folder).
+- **Loading:** a rail that grows (a stroke-dashoffset draw) instead of generic spinners, for page-level loads only; skeletons for content.
+- **Profile:** contribution history as concentric growth rings in the profile header (decorative), alongside the functional heatmap.
+
+No leaves-and-trunks clip-art, no green-everything, no wood textures.
+
+**Palette (OKLCH tokens, light + dark, both first-class):**
+
+| Role | Light | Dark | Intent |
+|---|---|---|---|
+| Canvas | warm paper `oklch(98.5% 0.006 85)` | deep bark-ink `oklch(17% 0.012 70)` (warm, not navy) | |
+| Surface / raised | `oklch(96% 0.008 85)` / white | `oklch(21% 0.012 70)` / `oklch(25% 0.012 70)` | |
+| Border | `oklch(89% 0.01 80)` | `oklch(32% 0.012 70)` | |
+| Text / muted | `oklch(24% 0.015 60)` / `oklch(48% 0.015 60)` | `oklch(93% 0.01 80)` / `oklch(70% 0.012 75)` | |
+| **Brand accent: heartwood** | copper `oklch(55% 0.13 50)` | `oklch(72% 0.12 55)` | links, focus, primary actions (not GitHub blue) |
+| Open / success: moss | `oklch(52% 0.12 145)` | `oklch(72% 0.13 145)` | |
+| Merged: plum | `oklch(50% 0.14 310)` | `oklch(72% 0.12 310)` | |
+| Closed / danger: rust | `oklch(52% 0.17 28)` | `oklch(70% 0.15 28)` | |
+| Attention | ochre `oklch(65% 0.14 80)` | `oklch(80% 0.13 85)` | |
+
+All text pairs are checked against WCAG AA (4.5:1 body, 3:1 large text and UI). The values are starting points and get tuned against the checker.
+
+**Type (proposed, to be confirmed by rendering):** a characterful humanist sans for UI (candidates: *Instrument Sans* or *Hanken Grotesk*), a mono for code and SHAs (*JetBrains Mono* or *Commit Mono*), and an optional soft serif (*Fraunces*) only for page titles and empty-state headlines. Self-hosted with `font-display: swap` and size-adjusted fallbacks to avoid layout shift.
+
+Scale (dense Operate UI, base 14px): 12 · 13 · **14** · 16 · 20 · 24 · 32 · 40, line-height 1.5 for body and 1.2 for headings, tabular numerals for counts.
+
+**Spacing and shape:** 4px base grid (4, 8, 12, 16, 24, 32, 48, 64). Radius 6px on controls and 10px on cards and overlays. Hairline borders do the separating instead of heavy shadows; one soft shadow tier for overlays only.
+
+**Motion principles (from emil-design-eng):**
+
+- Animate only for feedback, spatial continuity or state change; never because it looks cool on a surface seen 100× a day.
+- **No animation on keyboard-initiated actions** (command palette, shortcuts, tab switches by key).
+- Curves: `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` for enter/exit, `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)` for on-screen movement. Never `ease-in`.
+- Durations: press feedback 120ms (`scale(0.97)`), tooltips 125–150ms (instant on subsequent hovers), menus 160–200ms from their trigger origin, modals/drawers 240ms. Exits are faster than entries.
+- Only `transform`, `opacity` and `clip-path` are animated. CSS transitions (interruptible) are preferred over keyframes; framer-motion is kept only where its presence/exit handling is needed.
+- The branch-graph "grow" draw plays once on first view, never on refetch.
+- `prefers-reduced-motion`: all movement is removed; short opacity fades stay. Hover effects are gated behind `(hover: hover) and (pointer: fine)`.
+
+**Coverage checklist for Phase 2:** light/dark with a system default plus manual toggle, responsive at 375/768/1280+ (repo nav collapses to a scrollable tab rail on mobile), empty/loading/error states for every list and page, forms with inline validation, accessible menus/dialogs (focus trap, Escape, roving focus), visible `:focus-visible` rings in the accent, skip link, and a keyboard shortcut layer (`/` search, `g i` issues, `g p` PRs).
+
+## Open questions for you
+
+1. **Product name:** keep "GitForge", or rename to fit the tree concept? Branding is your call; I won't rename without a yes.
+2. **Untracking `server/node_modules`** (item 27): OK to `git rm --cached` it?
+3. **Linter:** ESLint (conventional) or the existing oxlint config (faster)? I default to ESLint.
+4. **New dev dependencies** I plan to add: `mongodb-memory-server`, `vitest`, `@testing-library/react`, `eslint` + `typescript-eslint`. Runtime: none new for Phase 1 (`sharp` is already installed).
