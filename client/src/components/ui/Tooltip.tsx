@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useEffect, useId } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useId, cloneElement } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@utils/index';
 
@@ -8,7 +8,7 @@ export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
 
 export interface TooltipProps {
   content: React.ReactNode;
-  children: React.ReactElement;
+  children: React.ReactElement<any>;
   placement?: TooltipPlacement;
   delayMs?: number;
   className?: string;
@@ -71,25 +71,25 @@ const Tooltip: React.FC<TooltipProps> = ({
   const config = placementConfig[placement];
 
   // Clone the child to inject ARIA and events
-  const child = React.cloneElement(children, {
-    'aria-describedby': visible ? tooltipId : undefined,
-    onMouseEnter: (e: React.MouseEvent) => {
-      show();
+  const child = cloneElement(children, {
+    "aria-describedby": visible ? tooltipId : undefined,
+    onMouseEnter: (e: React.MouseEvent<Element>) => {
       children.props.onMouseEnter?.(e);
-    },
-    onMouseLeave: (e: React.MouseEvent) => {
-      hide();
-      children.props.onMouseLeave?.(e);
-    },
-    onFocus: (e: React.FocusEvent) => {
       show();
-      children.props.onFocus?.(e);
     },
-    onBlur: (e: React.FocusEvent) => {
+    onMouseLeave: (e: React.MouseEvent<Element>) => {
+      children.props.onMouseLeave?.(e);
       hide();
-      children.props.onBlur?.(e);
     },
-  });
+    onFocus: (e: React.FocusEvent<Element>) => {
+      children.props.onFocus?.(e);
+      show();
+    },
+    onBlur: (e: React.FocusEvent<Element>) => {
+      children.props.onBlur?.(e);
+      hide();
+    },
+  } as any);
 
   return (
     <div className="relative inline-flex">

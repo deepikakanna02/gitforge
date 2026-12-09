@@ -97,11 +97,17 @@ export const RepositoryService = {
       );
 
       await Repository.findByIdAndUpdate(repo._id, {
-        totalCommits: 1,
-        size: Math.ceil(Buffer.byteLength(readmeContent) / 1024),
-        language: 'Markdown',
-        $set: { languages: { Markdown: 100 } },
+        $set: {
+          totalCommits: 1,
+          size: Math.ceil(Buffer.byteLength(readmeContent) / 1024),
+          language: 'Markdown',
+          languages: new Map([['Markdown', 100]]),
+        },
       });
+
+      // Return the fully updated repository instead of the stale original
+      const updatedRepo = await Repository.findById(repo._id).populate('owner', 'username displayName avatar');
+      return updatedRepo!;
     }
 
     return repo;
@@ -237,7 +243,7 @@ export const RepositoryService = {
 
     await Repository.findByIdAndUpdate(data.repoId, {
       $inc: { totalCommits: 1 },
-      pushedAt: new Date(),
+      $set: { pushedAt: new Date() },
     });
 
     return { file, commit };
@@ -327,6 +333,7 @@ export const RepositoryService = {
     const existing = await Fork.findOne({ user: userId, parentRepository: repoId });
     if (existing) throw ApiError.conflict('You have already forked this repository');
 
+    // Create the forked repository (without README since we'll copy parent files)
     const forkedRepo = await this.create({
       name: parent.name,
       description: parent.description,
@@ -338,12 +345,57 @@ export const RepositoryService = {
     await Repository.findByIdAndUpdate(forkedRepo._id, {
       isFork: true,
       forkedFrom: repoId,
+      defaultBranch: parent.defaultBranch,
+      branches: parent.branches,
+      language: parent.language,
+      languages: parent.languages,
+      topics: parent.topics,
+      license: parent.license,
+      homepage: parent.homepage,
+    });
+
+    // Copy all files from all branches of the parent
+    const parentFiles = await File.find({ repository: repoId, isDeleted: false }).lean();
+    if (parentFiles.length > 0) {
+      await File.insertMany(
+        parentFiles.map((f) => ({
+          ...f,
+          _id: new mongoose.Types.ObjectId(),
+          repository: forkedRepo._id,
+          createdBy: userId,
+          lastModifiedBy: userId,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }))
+      );
+    }
+
+    // Copy all commits from parent (reference history)
+    const parentCommits = await Commit.find({ repository: repoId }).lean();
+    if (parentCommits.length > 0) {
+      await Commit.insertMany(
+        parentCommits.map((c) => ({
+          ...c,
+          _id: new mongoose.Types.ObjectId(),
+          repository: forkedRepo._id,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        }))
+      );
+    }
+
+    // Update forked repo with accurate commit/size metadata from parent
+    await Repository.findByIdAndUpdate(forkedRepo._id, {
+      totalCommits: parent.totalCommits,
+      size: parent.size,
     });
 
     await Fork.create({ user: userId, parentRepository: repoId, forkedRepository: forkedRepo._id });
     await Repository.findByIdAndUpdate(repoId, { $inc: { forksCount: 1 } });
 
-    return forkedRepo;
+    // Return fully updated fork
+    const updatedFork = await Repository.findById(forkedRepo._id);
+    return updatedFork!;
   },
 
   async getUserRepositories(userId: string, viewerId?: string, page = 1, limit = 30): Promise<any> {
@@ -387,10 +439,12 @@ export const RepositoryService = {
     const filter: any = { isPrivate: false };
 
     if (query) {
+      // Escape special regex characters to prevent ReDoS
+      const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       filter.$or = [
-        { name: { $regex: query, $options: 'i' } },
-        { description: { $regex: query, $options: 'i' } },
-        { topics: { $in: [new RegExp(query, 'i')] } },
+        { name: { $regex: escapedQuery, $options: 'i' } },
+        { description: { $regex: escapedQuery, $options: 'i' } },
+        { topics: { $in: [new RegExp(escapedQuery, 'i')] } },
       ];
     }
 
@@ -446,7 +500,7 @@ export const RepositoryService = {
     await Repository.findByIdAndUpdate(repoId, { $pull: { branches: branchName } });
   },
 
-  async updateSettings(repoId: string, data: Partial<IRepository>): Promise<IRepository> {
+  async updateSettings(repoId: string, data: Record<string, unknown>): Promise<IRepository> {
     const repo = await Repository.findByIdAndUpdate(repoId, data, { new: true, runValidators: true });
     if (!repo) throw ApiError.notFound('Repository not found');
     return repo;

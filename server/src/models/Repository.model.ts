@@ -95,11 +95,16 @@ const repositorySchema = new Schema<IRepository>(
   { timestamps: true }
 );
 
-repositorySchema.index({ fullName: 1 });
 repositorySchema.index({ owner: 1 });
 repositorySchema.index({ isPrivate: 1 });
 repositorySchema.index({ starsCount: -1 });
-repositorySchema.index({ name: 'text', description: 'text', topics: 'text' });
+repositorySchema.index(
+  { name: 'text', description: 'text', topics: 'text' },
+  {
+    default_language: 'none',
+    language_override: 'textLanguage',
+  }
+);
 repositorySchema.index({ topics: 1 });
 repositorySchema.index({ language: 1 });
 repositorySchema.index({ createdAt: -1 });

@@ -56,8 +56,15 @@ const CreateRepoPage: React.FC = () => {
   const onSubmit = async (data: FormData) => {
     setServerError('');
     try {
-      const res = await reposApi.create({ ...data, topics });
-      const repo = res.data.data.repository;
+      const res = await reposApi.create({
+    ...data,
+    initWithReadme: data.initReadme,
+     topics,
+    });
+      const repo = res.data.data?.repository;
+      if (!repo?.fullName) {
+        throw new Error('Repository created but no fullName returned');
+      }
       navigate(`/${repo.fullName}`);
     } catch (err) {
       setServerError(getApiError(err));

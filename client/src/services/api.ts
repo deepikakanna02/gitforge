@@ -43,7 +43,10 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Never retry the refresh endpoint itself — prevents infinite loop
+    const isRefreshRequest = originalRequest?.url?.includes('/auth/refresh');
+
+    if (error.response?.status === 401 && !originalRequest._retry && !isRefreshRequest) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -88,6 +91,24 @@ export const getApiError = (error: unknown): string => {
   }
   if (error instanceof Error) return error.message;
   return 'An unexpected error occurred';
+};
+
+/**
+ * Resolve avatar/upload URLs.
+ * Uploaded files are served by the Express backend at /uploads/...
+ * Since nginx doesn't proxy /uploads to the backend in the current setup,
+ * we construct the full backend URL for any path starting with /uploads/.
+ */
+export const getUploadUrl = (path: string | null | undefined): string => {
+  if (!path) return '';
+  // Already a full URL (http/https) or external avatar — return as-is
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  // Local upload path — prefix with backend origin
+  if (path.startsWith('/uploads/')) {
+    const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+    return `${backendUrl}${path}`;
+  }
+  return path;
 };
 
 // ─── Auth API ─────────────────────────────────────────────────────────────────

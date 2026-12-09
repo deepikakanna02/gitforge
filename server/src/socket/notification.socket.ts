@@ -2,6 +2,7 @@ import { Server, Socket } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import { env } from '@config/env';
 import { Notification } from '@models/Notification.model';
+import { User } from '@models/User.model';
 import { logger } from '@config/logger';
 
 interface AuthSocket extends Socket {
@@ -12,8 +13,8 @@ interface AuthSocket extends Socket {
 const userSockets = new Map<string, Set<string>>();
 
 export const initializeSocket = (io: Server): void => {
-  // Authenticate socket connections
-  io.use((socket: AuthSocket, next) => {
+  // Authenticate socket connections — also checks account status
+  io.use(async (socket: AuthSocket, next) => {
     const token = socket.handshake.auth?.token || socket.handshake.headers?.authorization?.split(' ')[1];
 
     if (!token) {
@@ -23,10 +24,26 @@ export const initializeSocket = (io: Server): void => {
 
     try {
       const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET) as { userId: string };
+
+      // Load user and verify account is active and not banned
+      const user = await User.findById(decoded.userId).select('isActive isBanned').lean();
+      if (!user) {
+        return next(new Error('User not found'));
+      }
+      if (!user.isActive) {
+        return next(new Error('Account is deactivated'));
+      }
+      if (user.isBanned) {
+        return next(new Error('Account is banned'));
+      }
+
       socket.userId = decoded.userId;
       next();
-    } catch {
-      next(new Error('Invalid token'));
+    } catch (err) {
+      if ((err as any).name === 'JsonWebTokenError' || (err as any).name === 'TokenExpiredError') {
+        return next(new Error('Invalid token'));
+      }
+      next(err as Error);
     }
   });
 

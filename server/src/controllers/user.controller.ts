@@ -25,9 +25,16 @@ export const UserController = {
       ? req.user.following.some((id) => id.toString() === user._id.toString())
       : false;
 
+    // Respect email visibility setting
+    const isSelf = req.user && req.user._id.toString() === user._id.toString();
+    const userObj = user.toJSON() as any;
+    if (!isSelf && user.emailVisibility === 'private') {
+      delete userObj.email;
+    }
+
     res.json(
       ApiResponse.ok('Profile retrieved', {
-        user,
+        user: userObj,
         stats: { repositories: repoCount, starred: starredCount },
         isFollowing,
       }).toJSON()

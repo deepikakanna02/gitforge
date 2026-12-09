@@ -4,7 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { ToastProvider } from '@components/ui/Toast';
 import App from './App';
+
 import './index.css';
+
 
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -20,7 +20,7 @@ const SearchBar: React.FC = () => {
   const [focused, setFocused] = useState(false);
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
-  const timerRef = useRef<NodeJS.Timeout>();
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -40,7 +40,10 @@ const SearchBar: React.FC = () => {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setQuery(val);
+    if (timerRef.current) {
     clearTimeout(timerRef.current);
+    timerRef.current = null;
+    }
     if (val.length >= 2) {
       timerRef.current = setTimeout(async () => {
         try {

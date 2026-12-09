@@ -20,11 +20,14 @@ const EditProfilePage = lazy(() => import('@pages/profile/EditProfilePage'));
 
 const CreateRepoPage = lazy(() => import('@pages/repository/CreateRepoPage'));
 const RepoPage = lazy(() => import('@pages/repository/RepoPage'));
+const AddFilePage = lazy(() => import('@pages/repository/AddFilePage'));
 const RepoSettingsPage = lazy(() => import('@pages/repository/RepoSettingsPage'));
 const IssuesPage = lazy(() => import('@pages/repository/IssuesPage'));
 const IssuePage = lazy(() => import('@pages/repository/IssuePage'));
+const NewIssuePage = lazy(() => import('@pages/repository/NewIssuePage'));
 const PullRequestsPage = lazy(() => import('@pages/repository/PullRequestsPage'));
 const PullRequestPage = lazy(() => import('@pages/repository/PullRequestPage'));
+const NewPullRequestPage = lazy(() => import('@pages/repository/NewPullRequestPage'));
 
 const ExplorePage = lazy(() => import('@pages/explore/ExplorePage'));
 const SearchPage = lazy(() => import('@pages/search/SearchPage'));
@@ -130,10 +133,14 @@ const App: React.FC = () => {
               <Route path="/:owner/:repo" element={<RepoPage />} />
               <Route path="/:owner/:repo/tree/:branch" element={<RepoPage />} />
               <Route path="/:owner/:repo/tree/:branch/*" element={<RepoPage />} />
+              {/* Add file route — matches /:owner/:repo/new/:branch */}
+              <Route path="/:owner/:repo/new/:branch" element={<ProtectedRoute><AddFilePage /></ProtectedRoute>} />
               <Route path="/:owner/:repo/settings" element={<ProtectedRoute><RepoSettingsPage /></ProtectedRoute>} />
               <Route path="/:owner/:repo/issues" element={<IssuesPage />} />
+              <Route path="/:owner/:repo/issues/new" element={<ProtectedRoute><NewIssuePage /></ProtectedRoute>} />
               <Route path="/:owner/:repo/issues/:number" element={<IssuePage />} />
               <Route path="/:owner/:repo/pull" element={<PullRequestsPage />} />
+              <Route path="/:owner/:repo/compare" element={<ProtectedRoute><NewPullRequestPage /></ProtectedRoute>} />
               <Route path="/:owner/:repo/pull/:number" element={<PullRequestPage />} />
 
               {/* 404 */}

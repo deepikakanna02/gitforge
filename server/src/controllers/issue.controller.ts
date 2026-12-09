@@ -9,22 +9,51 @@ import { ApiResponse, buildPaginationMeta } from '@utils/ApiResponse';
 import { ApiError } from '@utils/ApiError';
 import { AuthRequest } from '@middlewares/auth.middleware';
 import { User } from '@models/User.model';
+import { getNextIssueNumber } from '@models/RepositoryCounter.model';
+
+// ─── Helper: find repo and enforce private access ────────────────────────────
+
+async function findRepoAndCheckAccess(fullName: string, userId?: string) {
+  const repository = await Repository.findOne({ fullName: fullName.toLowerCase() });
+  if (!repository) throw ApiError.notFound('Repository not found');
+
+  if (repository.isPrivate) {
+    if (!userId) throw ApiError.forbidden('This repository is private');
+    const isOwner = repository.owner.toString() === userId;
+    const isCollab = repository.collaborators.some((c) => c.user.toString() === userId);
+    if (!isOwner && !isCollab) throw ApiError.forbidden('This repository is private');
+  }
+
+  return repository;
+}
+
+// ─── Helper: escape regex input ──────────────────────────────────────────────
+
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 export const IssueController = {
   create: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, repo } = req.params;
     const fullName = `${owner}/${repo}`.toLowerCase();
-    const repository = await Repository.findOne({ fullName });
-    if (!repository) throw ApiError.notFound('Repository not found');
+    const repository = await findRepoAndCheckAccess(fullName, req.user!._id.toString());
 
-    // Get next issue number
-    const lastIssue = await Issue.findOne({ repository: repository._id }).sort({ number: -1 });
-    const number = (lastIssue?.number || 0) + 1;
+    // Validate required fields
+    if (!req.body.title || typeof req.body.title !== 'string' || req.body.title.trim().length === 0) {
+      throw ApiError.badRequest('Issue title is required');
+    }
+    if (req.body.title.length > 256) {
+      throw ApiError.badRequest('Issue title must be 256 characters or less');
+    }
+
+    // Atomic number generation — race-safe
+    const number = await getNextIssueNumber(repository._id.toString());
 
     const issue = await Issue.create({
       number,
       repository: repository._id,
-      title: req.body.title,
+      title: req.body.title.trim(),
       body: req.body.body || '',
       author: req.user!._id,
       assignees: req.body.assignees || [],
@@ -36,7 +65,7 @@ export const IssueController = {
 
     // Notify repo owner
     if (repository.owner.toString() !== req.user!._id.toString()) {
-      await Notification.create({
+      const notification = await Notification.create({
         recipient: repository.owner,
         sender: req.user!._id,
         type: 'issue',
@@ -47,6 +76,13 @@ export const IssueController = {
         resourceId: issue._id,
         resourceType: 'Issue',
       });
+
+      // Emit real-time notification
+      const io = (req as any).app.get('io');
+      if (io) {
+        const { emitNotification } = await import('@socket/notification.socket');
+        emitNotification(io, repository.owner.toString(), notification);
+      }
     }
 
     const populated = await issue.populate([
@@ -60,11 +96,23 @@ export const IssueController = {
 
   list: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, repo } = req.params;
-    const { state = 'open', label, assignee, milestone, page = '1', limit = '30', sort = 'created', q } = req.query as any;
+    const {
+      state = 'open',
+      label,
+      assignee,
+      milestone,
+      page = '1',
+      limit = '30',
+      sort = 'created',
+      q,
+    } = req.query as any;
 
     const fullName = `${owner}/${repo}`.toLowerCase();
-    const repository = await Repository.findOne({ fullName });
-    if (!repository) throw ApiError.notFound('Repository not found');
+    const repository = await findRepoAndCheckAccess(fullName, req.user?._id.toString());
+
+    // Clamp pagination limits
+    const pageNum = Math.max(1, parseInt(page));
+    const limitNum = Math.min(100, Math.max(1, parseInt(limit)));
 
     const filter: any = { repository: repository._id };
     if (state !== 'all') filter.state = state;
@@ -74,10 +122,20 @@ export const IssueController = {
       if (assigneeUser) filter.assignees = assigneeUser._id;
     }
     if (milestone) filter.milestone = milestone;
-    if (q) filter.$or = [{ title: { $regex: q, $options: 'i' } }, { body: { $regex: q, $options: 'i' } }];
+    if (q) {
+      const escapedQ = escapeRegex(String(q));
+      filter.$or = [
+        { title: { $regex: escapedQ, $options: 'i' } },
+        { body: { $regex: escapedQ, $options: 'i' } },
+      ];
+    }
 
-    const sortMap: any = { created: { createdAt: -1 }, updated: { updatedAt: -1 }, comments: { comments: -1 } };
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const sortMap: any = {
+      created: { createdAt: -1 },
+      updated: { updatedAt: -1 },
+      comments: { comments: -1 },
+    };
+    const skip = (pageNum - 1) * limitNum;
 
     const [issues, total] = await Promise.all([
       Issue.find(filter)
@@ -86,19 +144,20 @@ export const IssueController = {
         .populate('labels')
         .sort(sortMap[sort] || { createdAt: -1 })
         .skip(skip)
-        .limit(parseInt(limit))
+        .limit(limitNum)
         .exec(),
       Issue.countDocuments(filter),
     ]);
 
-    res.json(ApiResponse.ok('Issues retrieved', { issues }, buildPaginationMeta(total, parseInt(page), parseInt(limit))).toJSON());
+    res.json(
+      ApiResponse.ok('Issues retrieved', { issues }, buildPaginationMeta(total, pageNum, limitNum)).toJSON()
+    );
   }),
 
   getOne: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, repo, number } = req.params;
     const fullName = `${owner}/${repo}`.toLowerCase();
-    const repository = await Repository.findOne({ fullName });
-    if (!repository) throw ApiError.notFound('Repository not found');
+    const repository = await findRepoAndCheckAccess(fullName, req.user?._id.toString());
 
     const issue = await Issue.findOne({ repository: repository._id, number: parseInt(number) })
       .populate('author', 'username displayName avatar')
@@ -121,8 +180,7 @@ export const IssueController = {
   update: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, repo, number } = req.params;
     const fullName = `${owner}/${repo}`.toLowerCase();
-    const repository = await Repository.findOne({ fullName });
-    if (!repository) throw ApiError.notFound('Repository not found');
+    const repository = await findRepoAndCheckAccess(fullName, req.user?._id.toString());
 
     const issue = await Issue.findOne({ repository: repository._id, number: parseInt(number) });
     if (!issue) throw ApiError.notFound('Issue not found');
@@ -143,8 +201,7 @@ export const IssueController = {
   closeOrReopen: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, repo, number } = req.params;
     const fullName = `${owner}/${repo}`.toLowerCase();
-    const repository = await Repository.findOne({ fullName });
-    if (!repository) throw ApiError.notFound('Repository not found');
+    const repository = await findRepoAndCheckAccess(fullName, req.user?._id.toString());
 
     const issue = await Issue.findOne({ repository: repository._id, number: parseInt(number) });
     if (!issue) throw ApiError.notFound('Issue not found');
@@ -172,11 +229,14 @@ export const IssueController = {
   addComment: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, repo, number } = req.params;
     const fullName = `${owner}/${repo}`.toLowerCase();
-    const repository = await Repository.findOne({ fullName });
-    if (!repository) throw ApiError.notFound('Repository not found');
+    const repository = await findRepoAndCheckAccess(fullName, req.user?._id.toString());
 
     const issue = await Issue.findOne({ repository: repository._id, number: parseInt(number) });
     if (!issue) throw ApiError.notFound('Issue not found');
+
+    if (!req.body.body || typeof req.body.body !== 'string' || req.body.body.trim().length === 0) {
+      throw ApiError.badRequest('Comment body is required');
+    }
 
     const comment = await Comment.create({
       body: req.body.body,
@@ -190,7 +250,7 @@ export const IssueController = {
 
     // Notify issue author
     if (issue.author.toString() !== req.user!._id.toString()) {
-      await Notification.create({
+      const notification = await Notification.create({
         recipient: issue.author,
         sender: req.user!._id,
         type: 'issue_comment',
@@ -201,6 +261,13 @@ export const IssueController = {
         resourceId: issue._id,
         resourceType: 'Issue',
       });
+
+      // Emit real-time notification
+      const io = (req as any).app.get('io');
+      if (io) {
+        const { emitNotification } = await import('@socket/notification.socket');
+        emitNotification(io, issue.author.toString(), notification);
+      }
     }
 
     const populated = await comment.populate('author', 'username displayName avatar');
@@ -211,8 +278,7 @@ export const IssueController = {
   createLabel: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, repo } = req.params;
     const fullName = `${owner}/${repo}`.toLowerCase();
-    const repository = await Repository.findOne({ fullName });
-    if (!repository) throw ApiError.notFound('Repository not found');
+    const repository = await findRepoAndCheckAccess(fullName, req.user?._id.toString());
 
     const label = await Label.create({
       name: req.body.name,
@@ -227,8 +293,7 @@ export const IssueController = {
   listLabels: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, repo } = req.params;
     const fullName = `${owner}/${repo}`.toLowerCase();
-    const repository = await Repository.findOne({ fullName });
-    if (!repository) throw ApiError.notFound('Repository not found');
+    const repository = await findRepoAndCheckAccess(fullName, req.user?._id.toString());
 
     const labels = await Label.find({ repository: repository._id }).sort({ name: 1 }).exec();
     res.json(ApiResponse.ok('Labels retrieved', { labels }).toJSON());
@@ -238,8 +303,7 @@ export const IssueController = {
   createMilestone: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, repo } = req.params;
     const fullName = `${owner}/${repo}`.toLowerCase();
-    const repository = await Repository.findOne({ fullName });
-    if (!repository) throw ApiError.notFound('Repository not found');
+    const repository = await findRepoAndCheckAccess(fullName, req.user?._id.toString());
 
     const last = await Milestone.findOne({ repository: repository._id }).sort({ number: -1 });
     const number = (last?.number || 0) + 1;
@@ -259,8 +323,7 @@ export const IssueController = {
   listMilestones: asyncHandler(async (req: AuthRequest, res: Response) => {
     const { owner, repo } = req.params;
     const fullName = `${owner}/${repo}`.toLowerCase();
-    const repository = await Repository.findOne({ fullName });
-    if (!repository) throw ApiError.notFound('Repository not found');
+    const repository = await findRepoAndCheckAccess(fullName, req.user?._id.toString());
 
     const milestones = await Milestone.find({ repository: repository._id }).sort({ dueDate: 1 }).exec();
     res.json(ApiResponse.ok('Milestones retrieved', { milestones }).toJSON());

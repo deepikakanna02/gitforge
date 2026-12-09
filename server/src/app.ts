@@ -16,8 +16,6 @@ import { errorHandler, notFoundHandler } from '@middlewares/error.middleware';
 import authRoutes from '@routes/auth.routes';
 import userRoutes from '@routes/user.routes';
 import repositoryRoutes from '@routes/repository.routes';
-import issueRoutes from '@routes/issue.routes';
-import pullRequestRoutes from '@routes/pullrequest.routes';
 import notificationRoutes from '@routes/notification.routes';
 import searchRoutes from '@routes/search.routes';
 import adminRoutes from '@routes/admin.routes';
@@ -89,8 +87,6 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/repositories', repositoryRoutes);
-app.use('/api/:owner/:repo/issues', issueRoutes);
-app.use('/api/:owner/:repo/pulls', pullRequestRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/admin', adminRoutes);

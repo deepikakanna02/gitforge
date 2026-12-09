@@ -9,10 +9,27 @@ interface MailOptions {
   text?: string;
 }
 
+// Escape user-controlled values to prevent HTML injection in emails
+const escapeHtml = (str: string): string =>
+  str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
+
 const createTransporter = () => {
   if (env.NODE_ENV === 'test') {
     return nodemailer.createTransport({ jsonTransport: true });
   }
+
+  if (!env.SMTP_USER || !env.SMTP_PASS || !env.SMTP_HOST) {
+    logger.warn(
+      '⚠️  SMTP credentials are not configured (SMTP_HOST/SMTP_USER/SMTP_PASS). ' +
+      'Email sending will be silently skipped. Configure SMTP credentials to enable emails.'
+    );
+  }
+
   return nodemailer.createTransport({
     host: env.SMTP_HOST,
     port: parseInt(env.SMTP_PORT),
@@ -24,6 +41,12 @@ const createTransporter = () => {
 const transporter = createTransporter();
 
 const sendMail = async (options: MailOptions): Promise<void> => {
+  // If SMTP is not configured, skip sending silently
+  if (!env.SMTP_USER || !env.SMTP_PASS || !env.SMTP_HOST) {
+    logger.debug(`Email skipped (SMTP not configured): ${options.subject} to ${options.to}`);
+    return;
+  }
+
   try {
     await transporter.sendMail({
       from: `"${env.FROM_NAME}" <${env.FROM_EMAIL}>`,
@@ -77,11 +100,12 @@ const baseTemplate = (content: string): string => `
 export const EmailService = {
   async sendVerificationEmail(to: string, username: string, token: string): Promise<void> {
     const verifyUrl = `${env.CLIENT_URL}/verify-email?token=${token}`;
+    const safeUsername = escapeHtml(username);
     await sendMail({
       to,
       subject: 'Verify your GitForge email address',
       html: baseTemplate(`
-        <h2>Welcome to GitForge, ${username}! 👋</h2>
+        <h2>Welcome to GitForge, ${safeUsername}! 👋</h2>
         <p>Thanks for signing up. Please verify your email address to get started.</p>
         <a href="${verifyUrl}" class="btn">Verify Email Address</a>
         <p class="warning">This link expires in 24 hours. If you didn't create an account, you can safely ignore this email.</p>
@@ -91,12 +115,13 @@ export const EmailService = {
 
   async sendPasswordResetEmail(to: string, username: string, token: string): Promise<void> {
     const resetUrl = `${env.CLIENT_URL}/reset-password?token=${token}`;
+    const safeUsername = escapeHtml(username);
     await sendMail({
       to,
       subject: 'Reset your GitForge password',
       html: baseTemplate(`
         <h2>Reset your password</h2>
-        <p>Hi ${username}, we received a request to reset your password.</p>
+        <p>Hi ${safeUsername}, we received a request to reset your password.</p>
         <a href="${resetUrl}" class="btn">Reset Password</a>
         <p class="warning">This link expires in 1 hour. If you didn't request a password reset, please ignore this email and your password will remain unchanged.</p>
       `),

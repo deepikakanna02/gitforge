@@ -8,7 +8,15 @@ import { cn } from '@utils/index';
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps
+  extends Omit<
+    React.ButtonHTMLAttributes<HTMLButtonElement>,
+    "onDrag" | "onAnimationStart"
+      | "onDragStart"
+      | "onDragEnd"
+      | "onDragEnter"
+      | "onDragLeave"
+  > {
   variant?: ButtonVariant;
   size?: ButtonSize;
   isLoading?: boolean;
@@ -63,7 +71,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         )}
         disabled={isDisabled}
         aria-busy={isLoading}
-        {...(props as React.HTMLAttributes<HTMLElement>)}
+        {...props}
       >
         {isLoading ? (
           <Loader2

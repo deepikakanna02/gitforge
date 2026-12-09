@@ -106,7 +106,7 @@ const RepoPage: React.FC = () => {
   const { owner, repo, branch: branchParam } = useParams<{ owner: string; repo: string; branch?: string }>();
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
-  const [starred, setStarred] = useState(false);
+  const [starredOverride, setStarredOverride] = useState<boolean | null>(null);
   const [showClone, setShowClone] = useState(false);
 
   const { data: repoData, isLoading, isError } = useQuery({
@@ -117,6 +117,9 @@ const RepoPage: React.FC = () => {
 
   const repository: Repository | null = repoData?.repository || null;
   const branch = branchParam || repository?.defaultBranch || 'main';
+
+  // Derive starred state: use manual override if set, otherwise use API response
+  const starred = starredOverride !== null ? starredOverride : (repoData?.isStarred ?? false);
 
   const { data: filesData, isLoading: filesLoading } = useQuery({
     queryKey: ['repo-files', owner, repo, branch],
@@ -148,7 +151,7 @@ const RepoPage: React.FC = () => {
   const starMutation = useMutation({
     mutationFn: () => reposApi.star(owner!, repo!),
     onSuccess: () => {
-      setStarred(!starred);
+      setStarredOverride(!starred);
       queryClient.invalidateQueries({ queryKey: ['repo', owner, repo] });
     },
   });

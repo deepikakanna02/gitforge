@@ -62,7 +62,7 @@ const EditProfilePage: React.FC = () => {
 
   const onSubmit = async (data: ProfileFormData) => {
     try {
-      const res = await usersApi.updateProfile(data);
+      const res = await usersApi.updateProfile(data as unknown as Record<string, unknown>);
       updateUser(res.data.data.user);
       queryClient.invalidateQueries({ queryKey: ['profile', user?.username] });
       success('Profile updated!');

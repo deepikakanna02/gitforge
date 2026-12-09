@@ -13,7 +13,7 @@ export const RepositoryController = {
       ...req.body,
       owner: req.user!._id.toString(),
     });
-    res.status(201).json(ApiResponse.created('Repository created', repo).toJSON());
+    res.status(201).json(ApiResponse.created('Repository created', { repository: repo }).toJSON());
   }),
 
   getByFullName: asyncHandler(async (req: AuthRequest, res: Response) => {
@@ -39,10 +39,17 @@ export const RepositoryController = {
   }),
 
   getFile: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { owner, repo, branch = 'main' } = req.params;
-    const { path } = req.query as { path: string };
+    const { owner, repo } = req.params;
+    const { branch = 'main', path } = req.query as { branch?: string; path: string };
     const fullName = `${owner}/${repo}`;
     const repository = await RepositoryService.findByFullName(fullName, req.user?._id.toString());
+
+    if (!path) throw ApiError.badRequest('path query parameter is required');
+
+    // Validate branch name (alphanumeric, hyphens, underscores, dots, slashes)
+    if (branch && !/^[a-zA-Z0-9._\-/]+$/.test(branch)) {
+      throw ApiError.badRequest('Invalid branch name');
+    }
 
     const file = await RepositoryService.getFile(repository._id.toString(), branch, path);
     res.json(ApiResponse.ok('File retrieved', { file }).toJSON());
@@ -172,7 +179,33 @@ export const RepositoryController = {
     const fullName = `${owner}/${repo}`;
     const repository = await RepositoryService.findByFullName(fullName, req.user?._id.toString());
 
-    const updated = await RepositoryService.updateSettings(repository._id.toString(), req.body);
+    // Only the owner or admin collaborator can update settings
+    const isOwner = repository.owner._id.toString() === req.user!._id.toString();
+    const isAdmin = repository.collaborators.some(
+      (c) => c.user.toString() === req.user!._id.toString() && c.permission === 'admin'
+    );
+    if (!isOwner && !isAdmin) throw ApiError.forbidden('Only the owner or admin collaborators can update settings');
+
+    // Explicit allowlist — never allow protected fields to be set from request body
+    const ALLOWED_SETTINGS = [
+      'name', 'description', 'isPrivate', 'visibility', 'homepage',
+      'topics', 'license', 'hasIssues', 'hasProjects', 'hasWiki',
+      'hasDiscussions', 'defaultBranch', 'isArchived',
+    ];
+
+    const safeData: Record<string, unknown> = {};
+    for (const field of ALLOWED_SETTINGS) {
+      if (req.body[field] !== undefined) safeData[field] = req.body[field];
+    }
+
+    // Keep isPrivate and visibility in sync
+    if (safeData.isPrivate !== undefined) {
+      safeData.visibility = safeData.isPrivate ? 'private' : 'public';
+    } else if (safeData.visibility !== undefined) {
+      safeData.isPrivate = safeData.visibility === 'private';
+    }
+
+    const updated = await RepositoryService.updateSettings(repository._id.toString(), safeData);
     res.json(ApiResponse.ok('Settings updated', { repository: updated }).toJSON());
   }),
 
