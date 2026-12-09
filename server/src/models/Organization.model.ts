@@ -58,7 +58,6 @@ const organizationSchema = new Schema<IOrganization>(
   { timestamps: true }
 );
 
-organizationSchema.index({ name: 1 });
 organizationSchema.index({ 'members.user': 1 });
 organizationSchema.index({ name: 'text', displayName: 'text', description: 'text' });
 

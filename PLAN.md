@@ -114,12 +114,14 @@ The client joins the room on repo pages and invalidates the matching TanStack Qu
 
 **Not checked in the browser yet:** live updates between two browser windows (covered by `tests/socket.test.ts` on the server side), avatar upload UI, merge UI.
 
-### Database action needed (not done; needs your OK)
+### Database indexes (applied 2026-12-09, approved by you)
 
-Existing databases keep the old indexes. On the `gitforge` DB the `repositories` text index uses the default `language_override: "language"`, so **creating a repository fails** ("language override unsupported: Markdown") until the indexes are synced. `npm run db:sync-indexes` (in `server/`) prints what would change; `npm run db:sync-indexes -- --apply` applies it. Only indexes change; no documents are touched. Dry run on 2026-12-09:
+Existing databases keep the old indexes. On the `gitforge` DB the `repositories` text index uses the default `language_override: "language"`, so **creating a repository fails** ("language override unsupported: Markdown") until the indexes are synced. `npm run db:sync-indexes` (in `server/`) prints what would change; `npm run db:sync-indexes -- --apply` applies it. Only indexes change; no documents are touched. **Applied to `gitforge` on 2026-12-09**; a follow-up dry run reports nothing to change. The `Organization` model declared its `name` index twice (unique on the field, plain via `schema.index`), which blocked the sync; the duplicate declaration was removed. What changed:
 - `repositories`: drop and recreate the text index with `language_override` fixed.
 - `files`: drop `content_text`.
 - `organizations` and `teams`: create missing indexes.
+
+Any other existing database (staging, a teammate's machine) needs the same `npm run db:sync-indexes -- --apply` once.
 
 ### API changes (for anyone calling the API directly)
 

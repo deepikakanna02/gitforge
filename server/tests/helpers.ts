@@ -18,6 +18,8 @@ export async function connectTestDb(): Promise<void> {
   }
   // Build indexes so unique constraints behave like production.
   await Promise.all(Object.values(mongoose.models).map((m) => m.syncIndexes()));
+  // Start every test file from an empty database, whatever ran before it.
+  await clearTestDb();
 }
 
 export async function clearTestDb(): Promise<void> {

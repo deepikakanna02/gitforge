@@ -8,7 +8,7 @@ const cookieValue = (res: { headers: Record<string, unknown> }, name: string): s
 };
 
 beforeAll(connectTestDb);
-afterEach(clearTestDb);
+beforeEach(clearTestDb);
 afterAll(disconnectTestDb);
 
 const registration = { username: 'alice', email: 'alice@example.test', password: 'Password123' };
