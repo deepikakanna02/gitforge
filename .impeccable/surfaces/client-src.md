@@ -15,7 +15,7 @@ Audience and job: small teams, learners and portfolio viewers browse repositorie
 
 THESIS: Version history is a tree, so the interface draws its structure as rails and nodes: breadcrumbs, the active tab and the commit/branch history sit on thin connected rails. It refuses the category default of a GitHub dark-theme clone (navy canvas, blue links, green primary button).
 
-OWN-WORLD: Warm paper (light) and bark-ink (dark) grounds, hairline warm borders, one copper "heartwood" accent for links, focus and primary actions; moss/plum/rust/ochre only for states. Hanken Grotesk for UI and titles, JetBrains Mono only for code and SHAs. 6px controls, 10-12px cards, border-or-shadow never both.
+OWN-WORLD: Cool paper (light) and deep teal-ink (dark) grounds with a blue-green undertone, hairline cool borders, one jade-green "sapwood" accent (owner request, 2026-12-09) for links, focus and primary actions; moss/plum/rust/ochre only for states. Hanken Grotesk for UI and titles, JetBrains Mono only for code and SHAs. 6px controls, 10-12px cards, border-or-shadow never both.
 
 STORY: A visitor lands on a repository or profile, understands what it holds from the path rail and README, moves through files, issues and PRs, and (signed in, with access) edits, reviews and merges.
 

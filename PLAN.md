@@ -146,7 +146,7 @@ Additive:
 **Skills.** impeccable and emil-design-eng were used. **design-taste-frontend is not installed** in this project (not in `.claude/skills` and not offered by the harness), so it could not be loaded. impeccable's shipped reviewer and documenter agents aren't installed either; its documented fallback ran instead (a fresh agent following `reference/degraded/finish-reviewer.md`).
 
 **System**
-- Tokens: `client/src/styles/tokens.css` holds OKLCH triplets for light (warm paper) and dark (bark ink); Tailwind reads them via `oklch(var(--x) / <alpha-value>)`, so every existing class name kept working and the whole app re-skinned at once. Contrast for every text/background pair was checked to WCAG AA.
+- Tokens: `client/src/styles/tokens.css` holds OKLCH triplets for light and dark; Tailwind reads them via `oklch(var(--x) / <alpha-value>)`, so every existing class name kept working and the whole app re-skinned at once. Contrast for every text/background pair was checked to WCAG AA.
 - Fonts: Hanken Grotesk (UI) and JetBrains Mono (code), self-hosted with `@fontsource-variable`, so there are no Google Fonts requests. Instrument Sans and Fraunces were rejected as overused defaults.
 - Theme: system, light or dark, chosen in the navbar and stored in `localStorage` (`gitforge-theme`); applied before first paint, so there is no flash.
 - Motion: one signature, the history rail drawing in once. Buttons press to 0.97, and menus grow from their trigger. Page and list entrance fades were removed (seen too often to earn motion). `prefers-reduced-motion` turns animation off, and framer respects it (`MotionConfig reducedMotion="user"`).
@@ -182,6 +182,8 @@ Additive:
 7. "Repository not found" was a dead end. It now has the rail, plus links to your dashboard, the owner's profile and Explore.
 
 Review screenshots live in `.impeccable/review/` (not committed). DESIGN.md and `.impeccable/design.json` document the system.
+
+**Palette change (your request, after the review).** The copper accent is now jade green (hue 160), and the neutrals moved from a warm orange-brown undertone to blue-green (hue 200 in light mode, 210 in dark). The open/success green moved slightly yellower (hue 138), so it doesn't blend into the accent. Default avatars, the favicon and the browser theme colour follow the new palette. Every text pair still passes WCAG AA in both themes: lowest 4.91:1 in light and 4.97:1 in dark. The design direction table below still describes the original copper world as it was planned; DESIGN.md is current.
 
 **Still open from the redesign:** the PR "Files changed" tab shows counts only, with honest copy; the line-by-line diff is Phase 3 work (branch compare). The file view's syntax highlighter is a 230 kB gzipped chunk, loaded only on file pages.
 

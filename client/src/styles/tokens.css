@@ -1,7 +1,7 @@
 /*
- * GitForge design tokens: "rings and roots".
+ * GitForge design tokens: "rings and roots", blue-green edition.
  * Colours are OKLCH "L C H" triplets consumed as oklch(var(--x) / alpha) by Tailwind.
- * Light: warm paper. Dark: bark-ink (warm, never navy). One accent, copper "heartwood".
+ * Light: cool paper with a blue-green undertone. Dark: deep teal ink. One accent, jade green "sapwood".
  * States keep GitHub's conventions: open = moss, merged = plum, closed = rust, attention = ochre.
  * All text pairs were checked for WCAG AA (4.5:1) in both themes.
  */
@@ -9,28 +9,28 @@
 :root {
   color-scheme: light;
 
-  --canvas: 98.5% 0.006 85;
-  --canvas-subtle: 96.2% 0.008 85;
-  --canvas-inset: 94.6% 0.009 85;
+  --canvas: 98.5% 0.006 200;
+  --canvas-subtle: 96.2% 0.008 200;
+  --canvas-inset: 94.6% 0.01 200;
   --canvas-overlay: 100% 0 0;
-  --border: 87.5% 0.012 80;
-  --border-muted: 92% 0.01 80;
+  --border: 87.5% 0.014 205;
+  --border-muted: 92% 0.01 205;
 
-  --fg: 24% 0.015 60;
-  --fg-muted: 47% 0.015 60;
-  --fg-subtle: 53% 0.014 60;
-  --fg-on-emphasis: 99% 0.004 85;
+  --fg: 24% 0.02 215;
+  --fg-muted: 46% 0.02 212;
+  --fg-subtle: 52% 0.018 212;
+  --fg-on-emphasis: 99% 0.004 200;
 
-  --accent-fg: 51% 0.13 46;
-  --accent-emphasis: 53% 0.14 46;
-  --accent-hover: 48% 0.14 46;
-  --accent-muted: 88% 0.06 55;
-  --accent-subtle: 94.5% 0.028 60;
+  --accent-fg: 49% 0.12 160;
+  --accent-emphasis: 50% 0.12 160;
+  --accent-hover: 45% 0.115 160;
+  --accent-muted: 88% 0.06 165;
+  --accent-subtle: 95% 0.028 170;
 
-  --success-fg: 47% 0.12 145;
-  --success-emphasis: 49% 0.13 145;
-  --success-muted: 88% 0.07 145;
-  --success-subtle: 94.5% 0.04 145;
+  --success-fg: 47% 0.12 138;
+  --success-emphasis: 49% 0.13 138;
+  --success-muted: 88% 0.07 138;
+  --success-subtle: 94.5% 0.04 138;
 
   --danger-fg: 50% 0.17 28;
   --danger-emphasis: 52% 0.18 28;
@@ -47,10 +47,10 @@
   --done-muted: 89% 0.06 310;
   --done-subtle: 95% 0.03 310;
 
-  --shadow: 30% 0.02 60;
+  --shadow: 30% 0.02 215;
 
   /* Contribution levels: moss, from bare ground to full growth. */
-  --grow-0: 93% 0.01 85;
+  --grow-0: 93% 0.01 200;
   --grow-1: 85% 0.08 140;
   --grow-2: 72% 0.12 142;
   --grow-3: 58% 0.13 145;
@@ -63,28 +63,28 @@
 .dark {
   color-scheme: dark;
 
-  --canvas: 17% 0.012 70;
-  --canvas-subtle: 20.5% 0.012 70;
-  --canvas-inset: 15% 0.011 70;
-  --canvas-overlay: 23.5% 0.013 70;
-  --border: 33% 0.013 70;
-  --border-muted: 26% 0.012 70;
+  --canvas: 17% 0.014 210;
+  --canvas-subtle: 20.5% 0.015 210;
+  --canvas-inset: 15% 0.013 210;
+  --canvas-overlay: 23.5% 0.016 210;
+  --border: 33% 0.016 210;
+  --border-muted: 26% 0.015 210;
 
-  --fg: 93% 0.01 80;
-  --fg-muted: 73% 0.012 75;
-  --fg-subtle: 64% 0.012 75;
-  --fg-on-emphasis: 17% 0.012 70;
+  --fg: 93% 0.01 200;
+  --fg-muted: 73% 0.015 205;
+  --fg-subtle: 64% 0.015 205;
+  --fg-on-emphasis: 17% 0.014 210;
 
-  --accent-fg: 75% 0.12 58;
-  --accent-emphasis: 73% 0.13 55;
-  --accent-hover: 78% 0.12 58;
-  --accent-muted: 33% 0.06 55;
-  --accent-subtle: 26% 0.04 55;
+  --accent-fg: 78% 0.13 162;
+  --accent-emphasis: 74% 0.14 160;
+  --accent-hover: 81% 0.12 162;
+  --accent-muted: 33% 0.06 165;
+  --accent-subtle: 26% 0.04 170;
 
-  --success-fg: 75% 0.14 145;
-  --success-emphasis: 71% 0.14 145;
-  --success-muted: 32% 0.06 145;
-  --success-subtle: 25% 0.04 145;
+  --success-fg: 75% 0.14 138;
+  --success-emphasis: 71% 0.14 138;
+  --success-muted: 32% 0.06 138;
+  --success-subtle: 25% 0.04 138;
 
   --danger-fg: 72% 0.15 28;
   --danger-emphasis: 67% 0.17 28;
@@ -101,9 +101,9 @@
   --done-muted: 32% 0.07 310;
   --done-subtle: 25% 0.05 310;
 
-  --shadow: 5% 0.01 70;
+  --shadow: 5% 0.012 210;
 
-  --grow-0: 29% 0.012 70;
+  --grow-0: 29% 0.015 210;
   --grow-1: 36% 0.07 145;
   --grow-2: 50% 0.11 145;
   --grow-3: 64% 0.14 145;

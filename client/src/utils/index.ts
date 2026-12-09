@@ -105,8 +105,8 @@ export const getContrastColor = (hexColor: string): string => {
 };
 
 /** Get avatar URL with fallback */
-// Monogram hues from the palette: copper, moss, plum, rust, slate, ochre-brown.
-const MONOGRAM_HUES = [55, 145, 320, 30, 250, 75];
+// Monogram hues stay in the cool blue-green family: jade, teal, slate, leaf, indigo, cyan.
+const MONOGRAM_HUES = [165, 200, 235, 150, 265, 185];
 const monogramCache = new Map<string, string>();
 
 /**

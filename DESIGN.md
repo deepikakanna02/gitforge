@@ -1,26 +1,26 @@
 ---
 name: GitForge
-description: A browser-based home for code, issues and reviews, drawn as rails and nodes on warm paper and bark ink.
+description: A browser-based home for code, issues and reviews, drawn as rails and nodes on cool paper and deep teal ink.
 colors:
-  canvas: "oklch(98.5% 0.006 85)"
-  canvas-subtle: "oklch(96.2% 0.008 85)"
-  canvas-inset: "oklch(94.6% 0.009 85)"
+  canvas: "oklch(98.5% 0.006 200)"
+  canvas-subtle: "oklch(96.2% 0.008 200)"
+  canvas-inset: "oklch(94.6% 0.01 200)"
   canvas-overlay: "oklch(100% 0 0)"
-  border: "oklch(87.5% 0.012 80)"
-  border-muted: "oklch(92% 0.01 80)"
-  fg: "oklch(24% 0.015 60)"
-  fg-muted: "oklch(47% 0.015 60)"
-  fg-subtle: "oklch(53% 0.014 60)"
-  fg-on-emphasis: "oklch(99% 0.004 85)"
-  accent-fg: "oklch(51% 0.13 46)"
-  accent-emphasis: "oklch(53% 0.14 46)"
-  accent-hover: "oklch(48% 0.14 46)"
-  accent-muted: "oklch(88% 0.06 55)"
-  accent-subtle: "oklch(94.5% 0.028 60)"
-  success-fg: "oklch(47% 0.12 145)"
-  success-emphasis: "oklch(49% 0.13 145)"
-  success-muted: "oklch(88% 0.07 145)"
-  success-subtle: "oklch(94.5% 0.04 145)"
+  border: "oklch(87.5% 0.014 205)"
+  border-muted: "oklch(92% 0.01 205)"
+  fg: "oklch(24% 0.02 215)"
+  fg-muted: "oklch(46% 0.02 212)"
+  fg-subtle: "oklch(52% 0.018 212)"
+  fg-on-emphasis: "oklch(99% 0.004 200)"
+  accent-fg: "oklch(49% 0.12 160)"
+  accent-emphasis: "oklch(50% 0.12 160)"
+  accent-hover: "oklch(45% 0.115 160)"
+  accent-muted: "oklch(88% 0.06 165)"
+  accent-subtle: "oklch(95% 0.028 170)"
+  success-fg: "oklch(47% 0.12 138)"
+  success-emphasis: "oklch(49% 0.13 138)"
+  success-muted: "oklch(88% 0.07 138)"
+  success-subtle: "oklch(94.5% 0.04 138)"
   danger-fg: "oklch(50% 0.17 28)"
   danger-emphasis: "oklch(52% 0.18 28)"
   danger-muted: "oklch(89% 0.06 28)"
@@ -33,31 +33,31 @@ colors:
   done-emphasis: "oklch(50% 0.15 310)"
   done-muted: "oklch(89% 0.06 310)"
   done-subtle: "oklch(95% 0.03 310)"
-  shadow: "oklch(30% 0.02 60)"
-  grow-0: "oklch(93% 0.01 85)"
+  shadow: "oklch(30% 0.02 215)"
+  grow-0: "oklch(93% 0.01 200)"
   grow-1: "oklch(85% 0.08 140)"
   grow-2: "oklch(72% 0.12 142)"
   grow-3: "oklch(58% 0.13 145)"
   grow-4: "oklch(44% 0.11 148)"
-  canvas-dark: "oklch(17% 0.012 70)"
-  canvas-subtle-dark: "oklch(20.5% 0.012 70)"
-  canvas-inset-dark: "oklch(15% 0.011 70)"
-  canvas-overlay-dark: "oklch(23.5% 0.013 70)"
-  border-dark: "oklch(33% 0.013 70)"
-  border-muted-dark: "oklch(26% 0.012 70)"
-  fg-dark: "oklch(93% 0.01 80)"
-  fg-muted-dark: "oklch(73% 0.012 75)"
-  fg-subtle-dark: "oklch(64% 0.012 75)"
-  fg-on-emphasis-dark: "oklch(17% 0.012 70)"
-  accent-fg-dark: "oklch(75% 0.12 58)"
-  accent-emphasis-dark: "oklch(73% 0.13 55)"
-  accent-hover-dark: "oklch(78% 0.12 58)"
-  accent-muted-dark: "oklch(33% 0.06 55)"
-  accent-subtle-dark: "oklch(26% 0.04 55)"
-  success-fg-dark: "oklch(75% 0.14 145)"
-  success-emphasis-dark: "oklch(71% 0.14 145)"
-  success-muted-dark: "oklch(32% 0.06 145)"
-  success-subtle-dark: "oklch(25% 0.04 145)"
+  canvas-dark: "oklch(17% 0.014 210)"
+  canvas-subtle-dark: "oklch(20.5% 0.015 210)"
+  canvas-inset-dark: "oklch(15% 0.013 210)"
+  canvas-overlay-dark: "oklch(23.5% 0.016 210)"
+  border-dark: "oklch(33% 0.016 210)"
+  border-muted-dark: "oklch(26% 0.015 210)"
+  fg-dark: "oklch(93% 0.01 200)"
+  fg-muted-dark: "oklch(73% 0.015 205)"
+  fg-subtle-dark: "oklch(64% 0.015 205)"
+  fg-on-emphasis-dark: "oklch(17% 0.014 210)"
+  accent-fg-dark: "oklch(78% 0.13 162)"
+  accent-emphasis-dark: "oklch(74% 0.14 160)"
+  accent-hover-dark: "oklch(81% 0.12 162)"
+  accent-muted-dark: "oklch(33% 0.06 165)"
+  accent-subtle-dark: "oklch(26% 0.04 170)"
+  success-fg-dark: "oklch(75% 0.14 138)"
+  success-emphasis-dark: "oklch(71% 0.14 138)"
+  success-muted-dark: "oklch(32% 0.06 138)"
+  success-subtle-dark: "oklch(25% 0.04 138)"
   danger-fg-dark: "oklch(72% 0.15 28)"
   danger-emphasis-dark: "oklch(67% 0.17 28)"
   danger-muted-dark: "oklch(32% 0.07 28)"
@@ -70,8 +70,8 @@ colors:
   done-emphasis-dark: "oklch(69% 0.14 310)"
   done-muted-dark: "oklch(32% 0.07 310)"
   done-subtle-dark: "oklch(25% 0.05 310)"
-  shadow-dark: "oklch(5% 0.01 70)"
-  grow-0-dark: "oklch(29% 0.012 70)"
+  shadow-dark: "oklch(5% 0.012 210)"
+  grow-0-dark: "oklch(29% 0.015 210)"
   grow-1-dark: "oklch(36% 0.07 145)"
   grow-2-dark: "oklch(50% 0.11 145)"
   grow-3-dark: "oklch(64% 0.14 145)"
@@ -255,13 +255,13 @@ components:
 
 Version history is a tree, so GitForge draws its structure as thin rails with nodes on them. The breadcrumb is a path of connected nodes, the active tab sits on the tab bar's rail with a node, conversations hang off one vertical rail, empty states are a rail whose next node is still open, and the signature history rail shows a branch leaving the main line on a soft curve and merging back. The motif carries meaning wherever it appears. It is never decoration, and there is no leaf or wood clip-art.
 
-The ground is warm paper in light mode and bark ink in dark mode. Dark is warm brown-black, never navy. One copper "heartwood" accent carries links, focus and primary actions. Moss, plum, rust and ochre appear only as states, and they keep GitHub's conventions: open is green, merged is purple, closed is red. The UI is dense and quiet because people come back to it many times a day. The brand shows in the details: the rails, the copper and the type. It does not come from chrome.
+The ground is cool paper with a blue-green undertone in light mode and deep teal ink in dark mode. Dark is a deep blue-green ink, never flat navy. One jade-green "sapwood" accent carries links, focus and primary actions. Moss, plum, rust and ochre appear only as states, and they keep GitHub's conventions: open is green, merged is purple, closed is red. The UI is dense and quiet because people come back to it many times a day. The brand shows in the details: the rails, the jade and the type. It does not come from chrome.
 
-The system rejects the category default, a GitHub dark-theme clone with a navy canvas, blue links and a green primary button. It keeps GitHub's conventions for navigation and states.
+The system rejects the category default, a GitHub dark-theme clone with a flat navy canvas and blue links. It keeps GitHub's conventions for navigation and states.
 
 **Key Characteristics:**
-- Warm neutral grounds in both themes. Both themes are first-class, and every text pair meets WCAG AA.
-- One accent (copper), used for links, focus, the primary button and the current node.
+- Cool blue-green neutral grounds in both themes. Both themes are first-class, and every text pair meets WCAG AA.
+- One accent (jade), used for links, focus, the primary button and the current node.
 - State colours appear only on states, never as decoration.
 - Hairline borders and tonal layering. Shadows are kept for floating layers.
 - Thin 1–2px rails with hollow and filled nodes as the single structural motif.
@@ -269,11 +269,11 @@ The system rejects the category default, a GitHub dark-theme clone with a navy c
 
 ## Colors
 
-The palette is warm low-chroma neutrals with one copper accent and four state families. Each family has four steps: `fg` (text and icons), `emphasis` (solid fills), `muted` (borders and selection) and `subtle` (tinted backgrounds). Every value is an OKLCH triplet in `client/src/styles/tokens.css`, consumed through Tailwind as `oklch(var(--x) / <alpha-value>)`. Light values sit on `:root` and dark values on `.dark`. In the frontmatter, keys ending in `-dark` are the `.dark` values of the same variable.
+The palette is cool blue-green low-chroma neutrals with one jade-green accent and four state families. Each family has four steps: `fg` (text and icons), `emphasis` (solid fills), `muted` (borders and selection) and `subtle` (tinted backgrounds). Every value is an OKLCH triplet in `client/src/styles/tokens.css`, consumed through Tailwind as `oklch(var(--x) / <alpha-value>)`. Light values sit on `:root` and dark values on `.dark`. In the frontmatter, keys ending in `-dark` are the `.dark` values of the same variable.
 
 ### Primary
-- **Heartwood Copper** (accent-fg / accent-emphasis / accent-hover): link text, the focus outline, the caret, the primary button fill, the active tab's segment and node, the current node in a path rail, and the branch lane in the history rail. In dark mode it lifts to a lighter copper, and text on it flips to bark ink (`fg-on-emphasis` dark).
-- **Heartwood Wash** (accent-muted / accent-subtle): text selection, highlighted comment borders and headers, and accent badges.
+- **Sapwood Jade** (accent-fg / accent-emphasis / accent-hover): link text, the focus outline, the caret, the primary button fill, the active tab's segment and node, the current node in a path rail, and the branch lane in the history rail. In dark mode it lifts to a lighter jade, and text on it flips to teal ink (`fg-on-emphasis` dark).
+- **Sapwood Wash** (accent-muted / accent-subtle): text selection, highlighted comment borders and headers, and accent badges.
 
 ### Secondary (states only)
 - **Moss** (success-*): open issues and PRs, the open state pill, added diff lines, strings in code.
@@ -285,20 +285,20 @@ The palette is warm low-chroma neutrals with one copper accent and four state fa
 - **Growth** (grow-0 … grow-4): the contribution heatmap only. It runs from bare ground (grow-0) to full moss (grow-4). In dark mode the ramp runs dark to bright.
 
 ### Neutral
-- **Warm Paper / Bark Ink** (canvas): the page ground.
+- **Cool Paper / Teal Ink** (canvas): the page ground.
 - **Raised Paper** (canvas-subtle): card headers, hovered rows, secondary-button hover, the selected state tab.
 - **Inset** (canvas-inset): code blocks, inline code, skeletons, tab counters.
-- **Overlay** (canvas-overlay): cards, menus, inputs and secondary buttons. Pure white in light mode and the lightest bark in dark mode.
+- **Overlay** (canvas-overlay): cards, menus, inputs and secondary buttons. Pure white in light mode and the lightest teal ink in dark mode.
 - **Hairline** (border / border-muted): `border` for card, control and rail edges; `border-muted` for dividers inside cards and the timeline rail.
 - **Ink** (fg / fg-muted / fg-subtle): primary text, secondary text, and placeholders, inactive rail nodes and line numbers.
 - **Shadow tint** (shadow): the base for every box-shadow, used at 8–28% alpha.
 
 ### Named Rules
-**The One Heartwood Rule.** Copper is the only accent. If something is clickable, focused, primary or "you are here", it is copper. Nothing else is.
+**The One Sapwood Rule.** Jade is the only accent. If something is clickable, focused, primary or "you are here", it is jade. Nothing else is.
 
-**The States Are Conventions Rule.** Moss, plum, rust and ochre mean open, merged, closed and attention. Never use them to decorate.
+**The States Are Conventions Rule.** Leaf green, plum, rust and ochre mean open, merged, closed and attention. Never use them to decorate.
 
-**The Warm Dark Rule.** Dark-mode grounds stay at hue 70 with chroma near 0.012. A navy or blue-grey dark theme is off-system.
+**The Teal Dark Rule.** Dark-mode grounds stay at hue 210 with chroma near 0.015: blue-green ink. A warm brown or neutral grey dark theme is off-system.
 
 ## Typography
 
@@ -306,7 +306,7 @@ The palette is warm low-chroma neutrals with one copper accent and four state fa
 **Body Font:** Hanken Grotesk Variable (same stack)
 **Label/Mono Font:** JetBrains Mono Variable (with ui-monospace, Cascadia Code, Consolas), for code, SHAs and file contents only
 
-**Character:** One warm grotesk does everything from the 56px home headline down to 12px badges, with stylistic sets `ss01` and `cv11` on. The mono stays in code, with ligatures off. Both fonts are self-hosted with `@fontsource-variable`, so the page makes no third-party font requests.
+**Character:** One grotesk does everything from the 56px home headline down to 12px badges, with stylistic sets `ss01` and `cv11` on. The mono stays in code, with ligatures off. Both fonts are self-hosted with `@fontsource-variable`, so the page makes no third-party font requests.
 
 The scale is fixed in `tailwind.config.ts` (size / line height): 12/16, 13/20, 14/21, 16/24, 18/26, 20/28, 24/30, 32/38, 40/46, 56/60.
 
@@ -338,7 +338,7 @@ Measures: prose 75ch, empty-state copy 42ch, auth forms 22rem.
 
 ## Elevation & Depth
 
-Depth comes from tones, and a hairline border marks each surface. Resting surfaces (cards, inputs, buttons, table rows) have a border and no shadow. They read as raised because `canvas-overlay` is lighter than `canvas`, or warmer in dark mode. Shadows belong to things that float above the page: menus, popovers, tooltips, modals and toasts. Floating layers keep their hairline border as well, so their edge stays crisp in dark mode. Every shadow is tinted with the `shadow` token, never pure black.
+Depth comes from tones, and a hairline border marks each surface. Resting surfaces (cards, inputs, buttons, table rows) have a border and no shadow. They read as raised because `canvas-overlay` is lighter than `canvas`, or lighter in dark mode. Shadows belong to things that float above the page: menus, popovers, tooltips, modals and toasts. Floating layers keep their hairline border as well, so their edge stays crisp in dark mode. Every shadow is tinted with the `shadow` token, never pure black.
 
 ### Shadow Vocabulary
 - **sm** (`0 1px 2px oklch(var(--shadow) / 0.08)`): the selected segment in a segmented control.
@@ -357,20 +357,20 @@ Corners are small and consistent: 6px on controls (buttons, inputs, the default 
 Lines are thin. Borders and path-rail segments are 1px. The tab segment, history-rail strokes and node outlines are 2px, always with round caps. Nodes are circles: hollow (a 2px border around the canvas colour) for past or inactive points, filled for the current point. A merge node is a plum ring with a 2px plum dot inside.
 
 ### The rail motif
-- **Path rail** (breadcrumb): each item has a node before it. Items are joined by a 1px `fg-subtle` segment, 12px wide on mobile and 16px from 640px. The current item has a filled copper node and semibold `fg` text, and is not a link. Earlier items have hollow `fg-subtle` nodes and muted links that turn copper on hover. Nodes are 8px, or 10px in the large header size.
-- **Tab rail**: the tab bar's bottom border is the rail. The active tab gets a 2px copper segment inset 12px on each side, which scales in from the centre over 200ms, and an 8px hollow copper node centred on the rail that fades in over 150ms.
-- **History rail** (signature): the main lane sits at x=14 and the branch lane at x=44. Rows default to 56px. The main line is a 2px `border` stroke. The branch is a 2px copper stroke that leaves and rejoins on cubic curves, never right angles, and draws in once. Commit nodes have a 5px radius on the `canvas-overlay` fill. On the home page the history is labelled "Example".
+- **Path rail** (breadcrumb): each item has a node before it. Items are joined by a 1px `fg-subtle` segment, 12px wide on mobile and 16px from 640px. The current item has a filled jade node and semibold `fg` text, and is not a link. Earlier items have hollow `fg-subtle` nodes and muted links that turn jade on hover. Nodes are 8px, or 10px in the large header size.
+- **Tab rail**: the tab bar's bottom border is the rail. The active tab gets a 2px jade segment inset 12px on each side, which scales in from the centre over 200ms, and an 8px hollow jade node centred on the rail that fades in over 150ms.
+- **History rail** (signature): the main lane sits at x=14 and the branch lane at x=44. Rows default to 56px. The main line is a 2px `fg-subtle` stroke. The branch is a 2px jade stroke that leaves and rejoins on cubic curves, never right angles, and draws in once. Commit nodes have a 5px radius on the `canvas-overlay` fill. On the home page the history is labelled "Example".
 - **Timeline**: a 1px `border-muted` rail runs 20px from the left behind the avatars. Each 40px avatar carries a 4px canvas-coloured ring so it sits on the rail. Events use 24px round chips on the rail.
 - **Empty state**: a hollow 8px node, a 40px hairline, then a 48px dashed open node that holds the context icon.
-- **Loader**: a 120px rail grows from a copper node. It appears only after 200ms, so fast loads show nothing.
-- **Logo**: two open growth rings around a heartwood node, on an 8px-radius copper tile.
+- **Loader**: a 120px rail grows from a jade node. It appears only after 200ms, so fast loads show nothing.
+- **Logo**: two open growth rings around a sapwood node, on an 8px-radius jade tile.
 
 ## Components
 
 ### Buttons
 Compact and tactile: they press, and nothing bounces.
 - **Shape:** gently rounded (6px), 32px tall by default, 28px small, 40px large. The label is 13px medium with a 6px icon gap.
-- **Primary:** copper fill with paper text (bark text in dark mode), and no visible border. Hover goes one step darker (`accent-hover`). In dark mode hover goes lighter.
+- **Primary:** jade fill with paper text (teal-ink text in dark mode), and no visible border. Hover goes one step darker (`accent-hover`). In dark mode hover goes lighter.
 - **Secondary:** an overlay surface with a hairline border and ink text. Hover moves to `canvas-subtle`.
 - **Danger:** looks like secondary with rust text, and turns solid rust with on-emphasis text on hover.
 - **Ghost:** transparent, with muted text. Hover gives a subtle ground and full ink.
@@ -390,12 +390,12 @@ Compact and tactile: they press, and nothing bounces.
 
 ### Inputs / Fields
 - **Style:** 32px tall, overlay ground, 1px hairline border, 6px corners, 13px text. Placeholders use `fg-subtle`.
-- **Focus:** the border turns copper and gains a 3px copper halo at 18% opacity, both over 150ms. Elsewhere, focus is a 2px copper outline offset by 2px.
+- **Focus:** the border turns jade and gains a 3px jade halo at 18% opacity, both over 150ms. Elsewhere, focus is a 2px jade outline offset by 2px.
 - **Error:** a rust border and a rust halo on focus, a 12px rust message below, and `aria-invalid` set. The label is 13px semibold and the hint is 12px muted.
 
 ### Navigation
 - **Top bar:** sticky, 56px, translucent canvas with blur and a hairline below. It holds the logo, text links, search with a `/` hint, the theme switch, the New menu, notifications and the avatar menu.
-- **Tabs:** 44px tall, 13px medium muted text. The active tab is semibold ink with the copper rail node. Counters are 20px inset pills.
+- **Tabs:** 44px tall, 13px medium muted text. The active tab is semibold ink with the jade rail node. Counters are 20px inset pills.
 - **Sidebar items:** 32px rows. Hover uses the subtle ground. The active item is semibold ink on the subtle ground.
 - **Menus:** 10px corners, hairline border, overlay shadow, 32px items. They open from their trigger corner with a 180ms pop-in (scale 0.96, rise 4px). Escape or an outside click closes them and returns focus to the trigger.
 
@@ -412,8 +412,8 @@ The motif in full: lanes, nodes and a curved branch that draws in once (700ms ea
 
 ### Do:
 - **Do** take every colour from the tokens as `oklch(var(--token))`, and check new text pairs against WCAG AA in both themes.
-- **Do** use copper for links, focus, primary actions and the current node, and for nothing else.
-- **Do** draw structure with the rail grammar: 1–2px round-capped strokes, hollow nodes for the past, a filled copper node for "here", and curves where a branch leaves or rejoins.
+- **Do** use jade for links, focus, primary actions and the current node, and for nothing else.
+- **Do** draw structure with the rail grammar: 1–2px round-capped strokes, hollow nodes for the past, a filled jade node for "here", and curves where a branch leaves or rejoins.
 - **Do** keep GitHub's state colours: moss for open, plum for merged, rust for closed.
 - **Do** give resting surfaces a hairline border and floating layers the overlay shadow.
 - **Do** use 6px corners on controls and 10px on cards and menus.
