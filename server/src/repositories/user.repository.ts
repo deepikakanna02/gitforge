@@ -1,4 +1,13 @@
+import crypto from 'crypto';
 import mongoose from 'mongoose';
+import { escapeRegex } from '@validators/common.validator';
+
+/** Refresh tokens are stored as SHA-256 hashes, never in plaintext. */
+const hashToken = (token: string): string => crypto.createHash('sha256').update(token).digest('hex');
+/** Oldest sessions are dropped beyond this many. */
+const MAX_SESSIONS = 10;
+/** Window in which a just-rotated token may be presented again without counting as reuse. */
+const ROTATION_GRACE_MS = 60 * 1000;
 import { User, IUser } from '@models/User.model';
 
 export class UserRepository {
@@ -52,34 +61,50 @@ export class UserRepository {
     return User.findByIdAndUpdate(id, data, { new: true, runValidators: true }).exec();
   }
 
-  static async addRefreshToken(userId: string, token: string): Promise<void> {
+  static async addRefreshToken(userId: string, token: string, isLogin = true): Promise<void> {
     await User.findByIdAndUpdate(userId, {
-      $addToSet: { refreshTokens: token },
-      lastLoginAt: new Date(),
-      $inc: { loginCount: 1 },
-    })
-      .select('+refreshTokens')
-      .exec();
+      $push: { refreshTokens: { $each: [hashToken(token)], $slice: -MAX_SESSIONS } },
+      ...(isLogin ? { lastLoginAt: new Date(), $inc: { loginCount: 1 } } : {}),
+    }).exec();
   }
 
-  static async removeRefreshToken(userId: string, token: string): Promise<void> {
-    await User.findByIdAndUpdate(userId, {
-      $pull: { refreshTokens: token },
-    })
-      .select('+refreshTokens')
-      .exec();
+  /** Remove a refresh token (logout). */
+  static async removeRefreshToken(userId: string, token: string): Promise<boolean> {
+    const res = await User.updateOne({ _id: userId, refreshTokens: hashToken(token) }, { $pull: { refreshTokens: hashToken(token) } }).exec();
+    return res.modifiedCount > 0;
   }
 
-  static async findWithRefreshToken(userId: string, token: string): Promise<IUser | null> {
-    return User.findOne({ _id: userId, refreshTokens: token }).select('+refreshTokens').exec();
+  /**
+   * Consume a refresh token for rotation. Returns:
+   * - 'ok' when it was stored and is now removed,
+   * - 'recent' when it was rotated moments ago (another tab refreshed first; not an attack),
+   * - 'unknown' otherwise (revoked, or replayed later: treat as theft).
+   */
+  static async consumeRefreshToken(userId: string, token: string): Promise<'ok' | 'recent' | 'unknown'> {
+    const hash = hashToken(token);
+    const res = await User.updateOne(
+      { _id: userId, refreshTokens: hash },
+      { $pull: { refreshTokens: hash }, $push: { recentlyRotated: { $each: [{ hash, at: new Date() }], $slice: -MAX_SESSIONS } } }
+    ).exec();
+    if (res.modifiedCount > 0) return 'ok';
+    const recent = await User.exists({
+      _id: userId,
+      recentlyRotated: { $elemMatch: { hash, at: { $gte: new Date(Date.now() - ROTATION_GRACE_MS) } } },
+    });
+    return recent ? 'recent' : 'unknown';
+  }
+
+  static async revokeAllRefreshTokens(userId: string): Promise<void> {
+    await User.updateOne({ _id: userId }, { $set: { refreshTokens: [], recentlyRotated: [] } }).exec();
   }
 
   static async searchUsers(query: string, limit = 10, skip = 0): Promise<{ users: IUser[]; total: number }> {
+    const q = escapeRegex(String(query ?? '').trim().slice(0, 100));
     const filter = {
       $or: [
-        { username: { $regex: query, $options: 'i' } },
-        { displayName: { $regex: query, $options: 'i' } },
-        { bio: { $regex: query, $options: 'i' } },
+        { username: { $regex: q, $options: 'i' } },
+        { displayName: { $regex: q, $options: 'i' } },
+        { bio: { $regex: q, $options: 'i' } },
       ],
       isActive: true,
       isBanned: false,
@@ -92,10 +117,16 @@ export class UserRepository {
   }
 
   static async getTrendingDevelopers(limit = 10): Promise<IUser[]> {
-    return User.find({ isActive: true, isBanned: false })
-      .sort({ 'followers.length': -1 })
-      .limit(limit)
-      .exec();
+    // Sorting on an array length needs an aggregation; 'followers.length' is not a real field.
+    const ids = await User.aggregate<{ _id: mongoose.Types.ObjectId }>([
+      { $match: { isActive: true, isBanned: false } },
+      { $project: { followerCount: { $size: { $ifNull: ['$followers', []] } } } },
+      { $sort: { followerCount: -1, _id: 1 } },
+      { $limit: limit },
+    ]);
+    const users = await User.find({ _id: { $in: ids.map((u) => u._id) } }).exec();
+    const order = new Map(ids.map((u, i) => [u._id.toString(), i]));
+    return users.sort((a, b) => order.get(a._id.toString())! - order.get(b._id.toString())!);
   }
 
   static async existsByUsername(username: string): Promise<boolean> {

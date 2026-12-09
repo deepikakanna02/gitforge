@@ -1,40 +1,64 @@
 import { Router } from 'express';
 import { RepositoryController } from '@controllers/repository.controller';
 import { authenticate, optionalAuth } from '@middlewares/auth.middleware';
+import { repoAccess } from '@middlewares/repoAccess.middleware';
+import { validate } from '@middlewares/validate.middleware';
+import {
+  createRepoSchema,
+  updateSettingsSchema,
+  fileQuerySchema,
+  writeFileSchema,
+  deleteFileSchema,
+  createBranchSchema,
+  branchParamSchema,
+  commitsQuerySchema,
+  collaboratorSchema,
+} from '@validators/repository.validator';
 import issueRoutes from '@routes/issue.routes';
 import pullRequestRoutes from '@routes/pullrequest.routes';
 
 const router = Router();
 
-// ─── Public routes (no auth or optional auth) ────────────────────────────────
+// ─── Discovery (no repository context) ───────────────────────────────────────
 
 router.get('/trending', RepositoryController.getTrending);
 router.get('/search', RepositoryController.search);
-
-// IMPORTANT: /user/:username must come BEFORE /:owner/:repo to avoid shadowing
+// /user/:username must come before /:owner/:repo to avoid shadowing
 router.get('/user/:username', optionalAuth, RepositoryController.getUserRepositories);
+router.post('/', authenticate, validate(createRepoSchema), RepositoryController.create);
 
-router.get('/:owner/:repo', optionalAuth, RepositoryController.getByFullName);
-router.get('/:owner/:repo/files', optionalAuth, RepositoryController.getFiles);
-router.get('/:owner/:repo/file', optionalAuth, RepositoryController.getFile);
-router.get('/:owner/:repo/commits', optionalAuth, RepositoryController.getCommits);
+// ─── Read access ─────────────────────────────────────────────────────────────
+// Private repositories answer 404 to anyone without access.
 
-// ─── Issue and PR sub-routes (mounted under /:owner/:repo) ───────────────────
-// These are mounted with mergeParams so they can access :owner and :repo
+const read = [optionalAuth, repoAccess('read')];
+
+router.get('/:owner/:repo', ...read, RepositoryController.getByFullName);
+router.get('/:owner/:repo/files', ...read, validate(fileQuerySchema), RepositoryController.getFiles);
+router.get('/:owner/:repo/file', ...read, validate(fileQuerySchema), RepositoryController.getFile);
+router.get('/:owner/:repo/commits', ...read, validate(commitsQuerySchema), RepositoryController.getCommits);
+router.get('/:owner/:repo/collaborators', ...read, RepositoryController.listCollaborators);
+
+// Issues and pull requests enforce their own per-route access (mergeParams).
 router.use('/:owner/:repo/issues', issueRoutes);
 router.use('/:owner/:repo/pulls', pullRequestRoutes);
 
-// ─── Protected routes ────────────────────────────────────────────────────────
+// ─── Signed-in actions ───────────────────────────────────────────────────────
 
-router.use(authenticate);
-router.post('/', RepositoryController.create);
-router.post('/:owner/:repo/star', RepositoryController.star);
-router.post('/:owner/:repo/fork', RepositoryController.fork);
-router.post('/:owner/:repo/files', RepositoryController.createOrUpdateFile);
-router.delete('/:owner/:repo/files', RepositoryController.deleteFile);
-router.post('/:owner/:repo/branches', RepositoryController.createBranch);
-router.delete('/:owner/:repo/branches/:branch', RepositoryController.deleteBranch);
-router.patch('/:owner/:repo/settings', RepositoryController.updateSettings);
-router.delete('/:owner/:repo', RepositoryController.delete);
+router.post('/:owner/:repo/star', authenticate, repoAccess('read'), RepositoryController.star);
+router.post('/:owner/:repo/fork', authenticate, repoAccess('read'), RepositoryController.fork);
+
+// Write access: code and branches
+router.post('/:owner/:repo/files', authenticate, repoAccess('write'), validate(writeFileSchema), RepositoryController.createOrUpdateFile);
+router.delete('/:owner/:repo/files', authenticate, repoAccess('write'), validate(deleteFileSchema), RepositoryController.deleteFile);
+router.post('/:owner/:repo/branches', authenticate, repoAccess('write'), validate(createBranchSchema), RepositoryController.createBranch);
+router.delete('/:owner/:repo/branches/:branch', authenticate, repoAccess('write'), validate(branchParamSchema), RepositoryController.deleteBranch);
+
+// Admin access: settings and collaborators
+router.patch('/:owner/:repo/settings', authenticate, repoAccess('admin'), validate(updateSettingsSchema), RepositoryController.updateSettings);
+router.put('/:owner/:repo/collaborators', authenticate, repoAccess('admin'), validate(collaboratorSchema), RepositoryController.addCollaborator);
+router.delete('/:owner/:repo/collaborators/:username', authenticate, repoAccess('admin'), RepositoryController.removeCollaborator);
+
+// Owner only
+router.delete('/:owner/:repo', authenticate, repoAccess('owner'), RepositoryController.delete);
 
 export default router;

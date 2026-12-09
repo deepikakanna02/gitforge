@@ -357,3 +357,13 @@ export interface BreadcrumbItem {
   label: string;
   href?: string;
 }
+
+// ─── Permissions (returned by GET /repositories/:owner/:repo) ─────────────────
+
+export interface RepoPermissions {
+  role: 'none' | 'read' | 'triage' | 'write' | 'admin' | 'owner';
+  canWrite: boolean;
+  canTriage: boolean;
+  canAdmin: boolean;
+  isOwner: boolean;
+}

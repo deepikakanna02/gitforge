@@ -1,5 +1,5 @@
-import React, { useState, useRef, useCallback } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -11,20 +11,24 @@ import { cn } from '@utils/index';
 
 type Mode = 'create' | 'upload';
 
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+// Must match the server limit (validators/common.validator.ts MAX_FILE_BYTES).
+const MAX_FILE_SIZE_BYTES = 1024 * 1024; // 1 MB
 
 const AddFilePage: React.FC = () => {
-  const { owner, repo, branch = 'main' } = useParams<{
-    owner: string;
-    repo: string;
-    branch?: string;
-  }>();
+  const params = useParams<{ owner: string; repo: string; '*': string }>();
+  const { owner, repo } = params;
+  // The whole splat is the branch (branch names may contain "/").
+  const branch = params['*'] || 'main';
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // ?path=a/b.ts edits an existing file; ?dir=src pre-fills the folder for a new one.
+  const editPath = searchParams.get('path') || '';
+  const dir = searchParams.get('dir') || '';
 
   const [mode, setMode] = useState<Mode>('create');
 
   // ── Create-file state ─────────────────────────────────────────────────────
-  const [filePath, setFilePath] = useState('');
+  const [filePath, setFilePath] = useState(editPath || (dir ? `${dir}/` : ''));
   const [content, setContent] = useState('');
 
   // ── Upload-file state ─────────────────────────────────────────────────────
@@ -49,11 +53,31 @@ const AddFilePage: React.FC = () => {
   const repository = repoData?.repository;
   const branches: string[] = repository?.branches || [branch];
 
+  // ── Existing file (edit mode) ─────────────────────────────────────────────
+  const { data: existingFile, isLoading: existingLoading } = useQuery({
+    queryKey: ['repo-file', owner, repo, branch, editPath],
+    queryFn: () => reposApi.getFile(owner!, repo!, branch, editPath).then((r) => r.data.data.file),
+    enabled: !!editPath,
+  });
+
+  useEffect(() => {
+    if (existingFile) {
+      setContent(existingFile.content ?? '');
+      setCommitMessage((m) => m || `Update ${editPath}`);
+    }
+  }, [existingFile, editPath]);
+
   // ── Helpers ───────────────────────────────────────────────────────────────
   const handlePathChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const path = e.target.value;
     setFilePath(path);
     if (path && !commitMessage) setCommitMessage(`Create ${path}`);
+  };
+
+  /** Text files only for now: storage keeps UTF-8 text, so binaries would be corrupted. */
+  const isProbablyBinary = async (file: File): Promise<boolean> => {
+    const head = new Uint8Array(await file.slice(0, 8000).arrayBuffer());
+    return head.includes(0);
   };
 
   const readFileAsText = (file: File): Promise<string> =>
@@ -68,7 +92,12 @@ const AddFilePage: React.FC = () => {
     setError('');
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      setError(`File is too large. Maximum allowed size is 5 MB.`);
+      setError('File is too large. The maximum size is 1 MB.');
+      return;
+    }
+
+    if (await isProbablyBinary(file)) {
+      setError("Binary files (images, archives, executables) aren't supported yet. Upload a text file.");
       return;
     }
 
@@ -116,6 +145,7 @@ const AddFilePage: React.FC = () => {
     if (!path.trim()) return 'File name / path is required';
     if (path.startsWith('/')) return 'Path must not start with /';
     if (path.includes('..')) return 'Path must not contain ..';
+    // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
     if (/[<>:"|?*\x00-\x1F]/.test(path)) return 'Path contains invalid characters';
     return null;
   };
@@ -135,7 +165,8 @@ const AddFilePage: React.FC = () => {
       });
     },
     onSuccess: () => {
-      navigate(`/${owner}/${repo}/tree/${commitBranch}`);
+      const path = mode === 'create' ? filePath.trim() : uploadPath.trim();
+      navigate(`/${owner}/${repo}/blob/${commitBranch}/${path}`);
     },
     onError: (err) => {
       setError(getApiError(err));
@@ -160,6 +191,16 @@ const AddFilePage: React.FC = () => {
       return;
     }
 
+    if (commitMessage.trim().length > 72) {
+      setError('Keep the commit summary to 72 characters or fewer');
+      return;
+    }
+
+    if (editPath && existingFile && content === existingFile.content && filePath.trim() === editPath) {
+      setError('No changes to commit');
+      return;
+    }
+
     saveMutation.mutate();
   };
 
@@ -178,8 +219,9 @@ const AddFilePage: React.FC = () => {
         </Link>
         <span className="text-fg-subtle">/</span>
         <span className="text-fg-DEFAULT font-medium">
-          {mode === 'create' ? 'Create new file' : 'Upload file'}
+          {editPath ? `Edit ${editPath}` : mode === 'create' ? 'Create new file' : 'Upload file'}
         </span>
+        {editPath && existingLoading && <Loader2 className="w-4 h-4 animate-spin text-fg-muted" />}
       </div>
 
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>

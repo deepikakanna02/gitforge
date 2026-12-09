@@ -9,7 +9,7 @@ import fs from 'fs';
 import path from 'path';
 
 // Ensure upload directories exist
-const uploadDirs = ['uploads', 'uploads/avatars', 'uploads/covers', 'uploads/files', 'logs'];
+const uploadDirs = [path.join(env.UPLOAD_DIR, 'avatars'), 'logs'];
 uploadDirs.forEach((dir) => {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 });

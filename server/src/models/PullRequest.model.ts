@@ -28,6 +28,7 @@ export interface IPullRequest extends Document {
   commits: number;
   isLocked: boolean;
   isMergeable: boolean;
+  mergeInProgress: boolean;
   mergeMethod: 'merge' | 'squash' | 'rebase';
   reactions: { emoji: string; users: mongoose.Types.ObjectId[] }[];
   statusChecks: { name: string; state: 'pending' | 'success' | 'failure' | 'error'; url: string }[];
@@ -76,6 +77,7 @@ const pullRequestSchema = new Schema<IPullRequest>(
     commits: { type: Number, default: 0 },
     isLocked: { type: Boolean, default: false },
     isMergeable: { type: Boolean, default: true },
+    mergeInProgress: { type: Boolean, default: false, select: false },
     mergeMethod: { type: String, enum: ['merge', 'squash', 'rebase'], default: 'merge' },
     reactions: [{ emoji: String, users: [{ type: Schema.Types.ObjectId, ref: 'User' }] }],
     statusChecks: [

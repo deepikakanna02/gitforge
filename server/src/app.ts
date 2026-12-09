@@ -8,6 +8,7 @@ import mongoSanitize from 'express-mongo-sanitize';
 import hpp from 'hpp';
 import path from 'path';
 import { env } from '@config/env';
+import { ApiError } from '@utils/ApiError';
 import { logger } from '@config/logger';
 import { globalRateLimit } from '@middlewares/rateLimit.middleware';
 import { errorHandler, notFoundHandler } from '@middlewares/error.middleware';
@@ -38,7 +39,8 @@ app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin || corsOrigins.includes(origin)) callback(null, true);
-      else callback(new Error('Not allowed by CORS'));
+      // A 403, not a 500: an unknown origin is a client problem, not a server fault.
+      else callback(ApiError.forbidden('Origin not allowed'));
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -74,7 +76,17 @@ app.use('/api', globalRateLimit);
 
 // ─── Static Files ────────────────────────────────────────────────────────────
 
-app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+// Uploaded files are user content: never let the browser sniff them into HTML or script.
+app.use(
+  '/uploads',
+  (_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
+  },
+  express.static(path.join(process.cwd(), env.UPLOAD_DIR), { dotfiles: 'deny', index: false })
+);
 
 // ─── Health Check ────────────────────────────────────────────────────────────
 

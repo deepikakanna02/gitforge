@@ -26,6 +26,8 @@ export interface IUser extends Document {
   pinnedRepositories: mongoose.Types.ObjectId[];
   organizations: mongoose.Types.ObjectId[];
   refreshTokens: string[];
+  /** Hashes of refresh tokens rotated in the last minute (multi-tab grace window). */
+  recentlyRotated: { hash: string; at: Date }[];
   emailVerificationToken?: string;
   emailVerificationExpires?: Date;
   passwordResetToken?: string;
@@ -73,6 +75,7 @@ const userSchema = new Schema<IUser>(
     pinnedRepositories: [{ type: Schema.Types.ObjectId, ref: 'Repository' }],
     organizations: [{ type: Schema.Types.ObjectId, ref: 'Organization' }],
     refreshTokens: { type: [String], select: false, default: [] },
+    recentlyRotated: { type: [{ _id: false, hash: String, at: Date }], select: false, default: [] },
     emailVerificationToken: { type: String, select: false },
     emailVerificationExpires: { type: Date, select: false },
     passwordResetToken: { type: String, select: false },
@@ -93,6 +96,7 @@ const userSchema = new Schema<IUser>(
       transform: (_doc: any, ret: any) => {
         delete ret.password;
         delete ret.refreshTokens;
+        delete ret.recentlyRotated;
         delete ret.emailVerificationToken;
         delete ret.emailVerificationExpires;
         delete ret.passwordResetToken;

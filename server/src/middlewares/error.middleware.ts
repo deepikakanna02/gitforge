@@ -24,7 +24,20 @@ export const errorHandler = (
 
   // Handle Mongoose cast errors (invalid ObjectId etc.)
   if (err instanceof MongooseError.CastError) {
-    error = new ApiError(400, `Invalid ${err.path}: ${err.value}`);
+    error = new ApiError(400, `Invalid ${err.path}`);
+  }
+
+  // Malformed JSON bodies and oversized payloads from body-parser
+  const status = (err as { status?: number; type?: string }).status;
+  if (status === 400 && (err as { type?: string }).type === 'entity.parse.failed') {
+    error = new ApiError(400, 'Request body is not valid JSON');
+  } else if (status === 413) {
+    error = new ApiError(413, 'Request body is too large');
+  }
+
+  // Multer upload errors (file too large, unexpected field)
+  if (err.name === 'MulterError') {
+    error = new ApiError(400, err.message);
   }
 
   // Handle Mongoose duplicate key errors
@@ -72,7 +85,8 @@ export const errorHandler = (
     statusCode: apiError.statusCode,
     message: apiError.message,
     errors: apiError.errors,
-    ...(env.NODE_ENV === 'development' && { stack: apiError.stack }),
+    // Stack traces only for server errors, and only when explicitly enabled outside production.
+    ...(apiError.statusCode >= 500 && env.EXPOSE_STACK === 'true' && env.NODE_ENV !== 'production' && { stack: err.stack }),
   });
 };
 

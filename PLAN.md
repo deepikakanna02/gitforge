@@ -6,8 +6,8 @@ Working branch: `redesign-and-fixes`. This file is the hand-off document: whoeve
 
 | Phase | Status | Notes |
 |---|---|---|
-| 0. Understand | **Done, awaiting approval** | FEATURES.md + this plan. Branch created. |
-| 1. Backend & correctness (P0) | Not started | |
+| 0. Understand | **Done** (approved) | FEATURES.md + this plan. Branch created. |
+| 1. Backend & correctness (P0) | **Done** | All P0 items and P1 16–25 and 29. See "Phase 1 log" below. |
 | 2. Redesign | Not started | |
 | 3. Missing features (P1 → P2) | Not started | |
 
@@ -16,8 +16,11 @@ Working branch: `redesign-and-fixes`. This file is the hand-off document: whoeve
 - Node 24.14, npm 11.11, Windows 11. MongoDB runs as a Windows service on `localhost:27017`. The `gitforge` DB is **empty**.
 - Run it: `cd server; npm run dev` (port 5000) and `cd client; npx vite` (port 5173, proxies `/api`, `/uploads` and `/socket.io`).
 - Config: `server/.env` holds all keys. The root `.env` is used only by docker-compose. Both are git-ignored. **Never print or commit them.**
-- Checks that work today: `server: npx tsc --noEmit`, `server: npm run build`, `client: npx tsc --noEmit`, `client: npm run build`.
-- Checks that are broken today: `npm run lint` (eslint not installed, no config), `server: npm test` (no tests), and `client: npm test` (jest not installed).
+- Checks (all pass after Phase 1):
+  - server: `npm run lint`, `npm run typecheck`, `npm run build`, `npm test` (Jest, 111 tests; needs local MongoDB, uses DB `gitforge_test`).
+  - client: `npm run lint`, `npm run typecheck`, `npm run build`, `npm test` (Vitest).
+- Client lint has ~57 warnings (mostly unused imports in pages Phase 2 rewrites); `no-unused-vars` is a warning on the client until then.
+- `.claude/launch.json` has an isolated stack for browser checks: server on 5001 against DB `gitforge_e2e_test`, client on 5174 (`API_PROXY_TARGET` points Vite's proxy at it). Something else was already listening on 5000 and 5173 during Phase 1 and was left alone.
 - The working tree carried ~35 **uncommitted changes from `main`** onto this branch (App, Navbar, controllers, Dockerfiles, new pages, `RepositoryCounter`…). They are the baseline. They will be committed as a separate "baseline: pre-existing work-in-progress" commit before the Phase 1 changes, so the diffs stay readable.
 
 ## Bugs and security issues found
@@ -78,9 +81,63 @@ The client joins the room on repo pages and invalidates the matching TanStack Qu
 
 ### Testing plan
 
-- Server: Jest + supertest + `mongodb-memory-server` (a new dev dependency; tests never touch the real DB). Cover auth (register, login, refresh rotation, logout), the permission matrix for every write route (anonymous / stranger / reader / writer / owner), each bug above as a regression test, file tree nesting, fork, rename, and socket room authorization (via `socket.io-client`).
+- Server: Jest + supertest against the **local MongoDB, database `gitforge_test`** (decision in Phase 1: `mongodb-memory-server` would download a ~600 MB mongod binary; the helpers refuse to run unless the DB name ends in `_test`, so the real DB is never touched; override with `MONGODB_URI`). Cover auth (register, login, refresh rotation, logout), the permission matrix for every write route (anonymous / stranger / reader / writer / owner), each bug above as a regression test, file tree nesting, fork, rename, and socket room authorization (via `socket.io-client`).
 - Client: Vitest + Testing Library for the API refresh interceptor, auth bootstrap, and key form validation. The Phase 2 visual check is done in the browser at 375 / 768 / 1280 widths in both themes.
 - Lint: ESLint 9 flat config with `typescript-eslint` for the server and `typescript-eslint` + `react-hooks` for the client. Or wire up the existing oxlint config, which is faster; I'll pick ESLint unless you prefer oxlint.
+
+## Phase 1 log (done 2026-12-09)
+
+**Permissions.** `services/permission.service.ts` resolves `none < read < triage < write < admin < owner` (site admins get `admin`; archived repos are read-only) and `middlewares/repoAccess.middleware.ts` applies it to every repo, issue and PR route. Issue authors can edit their own issue, close it and comment; labels, assignees and milestones need triage; files, branches, labels/milestones and merge need write; settings and collaborators need admin; delete needs owner.
+
+**Validation.** Zod schemas in `validators/` for every write endpoint (paths, branch names, 1 MB content, 72-char commit summary, bodies, colours, ObjectIds).
+
+**Fixed (each has a regression test in `server/tests`):** items 1–14 and 16–25 above, plus:
+- PR merge now actually merges (3-way per file, using a `BranchBase` snapshot recorded at branch creation; conflicts return 409 and change nothing).
+- PR creation validates branches, rejects duplicates and empty diffs, and computes real stats (Myers line diff in `utils/diff.ts`).
+- Refresh tokens: hashed, `jti`, capped at 10, reuse of a consumed token revokes every session. A **60-second grace window** lets a second tab present a just-rotated token without being treated as theft (it gets 401 "retry" and the client retries once).
+- Admins can't ban, demote or delete themselves; deleting a user or repo cascades.
+- Search: escaped, users never expose email, private issues are filtered before counting; search now honours the signed-in user (it ignored auth before).
+- Contributions are computed from commits, issues and PRs.
+- Disallowed CORS origins get 403 instead of a 500 with a logged stack.
+- The `files` collection had a text index on `content` that nothing used and that rejected files whose `language` (e.g. "Markdown") isn't a MongoDB text-search language. Removed from the schema.
+
+**Client.**
+- Access token in memory only; the session is restored from the httpOnly refresh cookie on load. Protected routes wait for the restore, and login returns to `?next=`.
+- New `/:owner/:repo/blob/<branch>/<path>` file viewer.
+- The tree view follows folders, with a breadcrumb and a branch switcher; branch names may contain `/` (`utils/ref.ts`).
+- Add-file page edits existing files (`?path=`), pre-fills folders (`?dir=`) and rejects binaries and files over 1 MB.
+- Controls are driven by the server's `permissions` object.
+- Repo pages join the repo's socket room and refresh on live events.
+- The Clone box no longer offers a fake `.git` URL.
+
+**Checked in the browser** (isolated stack): sign-up, then a full reload restores the session; nested tree; blob view on branch `feature/x`; edit mode loads the file.
+
+**Not checked in the browser yet:** live updates between two browser windows (covered by `tests/socket.test.ts` on the server side), avatar upload UI, merge UI.
+
+### Database action needed (not done; needs your OK)
+
+Existing databases keep the old indexes. On the `gitforge` DB the `repositories` text index uses the default `language_override: "language"`, so **creating a repository fails** ("language override unsupported: Markdown") until the indexes are synced. `npm run db:sync-indexes` (in `server/`) prints what would change; `npm run db:sync-indexes -- --apply` applies it. Only indexes change; no documents are touched. Dry run on 2026-12-09:
+- `repositories`: drop and recreate the text index with `language_override` fixed.
+- `files`: drop `content_text`.
+- `organizations` and `teams`: create missing indexes.
+
+### API changes (for anyone calling the API directly)
+
+Breaking (deliberate, for security or correctness):
+- Private repos return **404** (not 403) to users without access, so their existence isn't revealed.
+- Validation failures return **422** with `errors[]`.
+- `PATCH /settings` rejects unknown fields.
+- Opening a PR needs two existing, different branches with a non-empty diff (400) and no other open PR for the same pair (409).
+- Commit summary ≤ 72 characters; file content ≤ 1 MB, text only.
+- Writes that used to work for any signed-in user now need the right role (403).
+
+Additive:
+- `permissions` on the repo, issue and PR GETs.
+- `counts {open, closed}` on issue lists.
+- Collaborator endpoints (`GET`/`PUT /:owner/:repo/collaborators`, `DELETE .../collaborators/:username`).
+- Explicit `{state}` on the state endpoints; no body still toggles.
+- Socket events listed below; an optional ack on `repository:join`, which also accepts `owner/name`.
+- `GET /search` now uses the token if one is sent.
 
 ## Phase 3 scope (what I will and won't build)
 

@@ -2,7 +2,7 @@ import React, { useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { SocketProvider } from '@contexts/SocketContext';
 import { useAuthStore } from '@store/authStore';
-import { authApi } from '@services/api';
+import { authApi, refreshSession } from '@services/api';
 import MainLayout from '@layouts/MainLayout';
 import AuthLayout from '@layouts/AuthLayout';
 import LoadingSpinner from '@components/ui/LoadingSpinner';
@@ -21,6 +21,7 @@ const EditProfilePage = lazy(() => import('@pages/profile/EditProfilePage'));
 const CreateRepoPage = lazy(() => import('@pages/repository/CreateRepoPage'));
 const RepoPage = lazy(() => import('@pages/repository/RepoPage'));
 const AddFilePage = lazy(() => import('@pages/repository/AddFilePage'));
+const FileViewPage = lazy(() => import('@pages/repository/FileViewPage'));
 const RepoSettingsPage = lazy(() => import('@pages/repository/RepoSettingsPage'));
 const IssuesPage = lazy(() => import('@pages/repository/IssuesPage'));
 const IssuePage = lazy(() => import('@pages/repository/IssuePage'));
@@ -39,35 +40,50 @@ const NotFoundPage = lazy(() => import('@pages/NotFoundPage'));
 
 // ─── Protected Route ──────────────────────────────────────────────────────────
 
+const loginRedirect = () => {
+  const here = window.location.pathname + window.location.search;
+  return here === '/' ? '/login' : `/login?next=${encodeURIComponent(here)}`;
+};
+
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated } = useAuthStore();
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  const { status } = useAuthStore();
+  // Wait for the session restore instead of bouncing signed-in users to /login on reload.
+  if (status === 'restoring') return <LoadingSpinner fullScreen />;
+  if (status !== 'authenticated') return <Navigate to={loginRedirect()} replace />;
   return <>{children}</>;
 };
 
 const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated, user } = useAuthStore();
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  const { status, user } = useAuthStore();
+  if (status === 'restoring') return <LoadingSpinner fullScreen />;
+  if (status !== 'authenticated') return <Navigate to={loginRedirect()} replace />;
   if (user?.role !== 'admin') return <Navigate to="/" replace />;
   return <>{children}</>;
+};
+
+/**
+ * Restore the session from the httpOnly refresh cookie. Runs once per page load; the
+ * module-level promise keeps React StrictMode's double effect from refreshing twice.
+ */
+let bootstrap: Promise<void> | null = null;
+const bootstrapSession = () => {
+  if (!bootstrap) {
+    const { setAuth, setAnonymous } = useAuthStore.getState();
+    bootstrap = refreshSession()
+      .then(async (token) => {
+        const res = await authApi.getMe();
+        setAuth(res.data.data.user, token);
+      })
+      .catch(() => setAnonymous());
+  }
+  return bootstrap;
 };
 
 // ─── App ──────────────────────────────────────────────────────────────────────
 
 const App: React.FC = () => {
-  const { setAuth, logout, accessToken } = useAuthStore();
-
-  // Rehydrate user on app load
   useEffect(() => {
-    if (accessToken) {
-      authApi.getMe()
-        .then((res) => {
-          setAuth(res.data.data.user, accessToken);
-        })
-        .catch(() => {
-          logout();
-        });
-    }
+    bootstrapSession();
   }, []);
 
   return (
@@ -131,10 +147,12 @@ const App: React.FC = () => {
 
               {/* Repository pages */}
               <Route path="/:owner/:repo" element={<RepoPage />} />
-              <Route path="/:owner/:repo/tree/:branch" element={<RepoPage />} />
-              <Route path="/:owner/:repo/tree/:branch/*" element={<RepoPage />} />
-              {/* Add file route — matches /:owner/:repo/new/:branch */}
-              <Route path="/:owner/:repo/new/:branch" element={<ProtectedRoute><AddFilePage /></ProtectedRoute>} />
+              {/* tree/<branch>/<path> and blob/<branch>/<path>: branch names may contain "/",
+                  so pages split the splat against the repository's branch list. */}
+              <Route path="/:owner/:repo/tree/*" element={<RepoPage />} />
+              <Route path="/:owner/:repo/blob/*" element={<FileViewPage />} />
+              {/* Add or edit a file: /:owner/:repo/new/<branch>[?path=<file to edit>|?dir=<folder>] */}
+              <Route path="/:owner/:repo/new/*" element={<ProtectedRoute><AddFilePage /></ProtectedRoute>} />
               <Route path="/:owner/:repo/settings" element={<ProtectedRoute><RepoSettingsPage /></ProtectedRoute>} />
               <Route path="/:owner/:repo/issues" element={<IssuesPage />} />
               <Route path="/:owner/:repo/issues/new" element={<ProtectedRoute><NewIssuePage /></ProtectedRoute>} />

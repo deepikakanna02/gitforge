@@ -44,6 +44,8 @@ const fileSchema = new Schema<IFile>(
 
 fileSchema.index({ repository: 1, branch: 1, path: 1 }, { unique: true });
 fileSchema.index({ repository: 1, branch: 1 });
-fileSchema.index({ content: 'text' });
+// No full-text index on file contents: nothing queries it, it is expensive on large files, and
+// with the default language_override it rejected every file whose "language" field (e.g.
+// "TypeScript") is not a MongoDB text-search language.
 
 export const File: Model<IFile> = mongoose.model<IFile>('File', fileSchema);

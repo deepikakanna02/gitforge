@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
 import {
   Star, GitFork, Eye, Lock, Globe, Code, GitBranch,
   AlertCircle, GitPullRequest, Settings, Plus, Copy,
-  Check, ChevronDown, File, Folder, Clock, Download
+  Check, ChevronDown, File, Folder, Download, BookOpen, ChevronRight
 } from 'lucide-react';
-import { reposApi, issuesApi, pullsApi, getApiError } from '@services/api';
+import { reposApi, issuesApi, pullsApi } from '@services/api';
 import { useAuthStore } from '@store/authStore';
-import { Repository, FileEntry } from '@/types';
-import { cn, formatCount, timeAgo, getLanguageColor, formatBytes } from '@utils/index';
-import { Tabs, Tab, TabList } from '@components/ui/Tabs';
+import { Repository, FileEntry, RepoPermissions } from '@/types';
+import { splitRef, refUrl } from '@utils/ref';
+import { useRepoEvents } from '@/hooks/useRepoEvents';
+import { cn, formatCount, timeAgo, getLanguageColor } from '@utils/index';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { SkeletonCard } from '@components/ui/Skeleton';
@@ -20,9 +20,7 @@ import EmptyState from '@components/ui/EmptyState';
 // ─── File Tree Row ────────────────────────────────────────────────────────────
 
 const FileRow: React.FC<{ file: FileEntry; owner: string; repo: string; branch: string }> = ({ file, owner, repo, branch }) => {
-  const to = file.type === 'directory'
-    ? `/${owner}/${repo}/tree/${branch}/${file.path}`
-    : `/${owner}/${repo}/blob/${branch}/${file.path}`;
+  const to = refUrl(owner, repo, file.type === 'directory' ? 'tree' : 'blob', branch, file.path);
 
   return (
     <tr className="hover:bg-canvas-subtle transition-colors">
@@ -50,10 +48,10 @@ const FileRow: React.FC<{ file: FileEntry; owner: string; repo: string; branch: 
 
 const CloneButton: React.FC<{ repoFullName: string }> = ({ repoFullName }) => {
   const [copied, setCopied] = useState(false);
-  const url = `${window.location.origin}/${repoFullName}.git`;
+  const url = `${window.location.origin}/${repoFullName}`;
 
   const copy = () => {
-    navigator.clipboard.writeText(url);
+    navigator.clipboard?.writeText(url).catch(() => undefined);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -61,7 +59,7 @@ const CloneButton: React.FC<{ repoFullName: string }> = ({ repoFullName }) => {
   return (
     <div className="flex items-center gap-1">
       <input readOnly value={url} className="input text-xs flex-1 min-w-0" />
-      <button onClick={copy} className="btn-secondary btn-sm shrink-0">
+      <button onClick={copy} className="btn-secondary btn-sm shrink-0" aria-label={copied ? 'Copied' : 'Copy link'}>
         {copied ? <Check className="w-3.5 h-3.5 text-success-fg" /> : <Copy className="w-3.5 h-3.5" />}
       </button>
     </div>
@@ -103,8 +101,11 @@ const LanguageBar: React.FC<{ languages: Record<string, number> }> = ({ language
 // ─── Main RepoPage ────────────────────────────────────────────────────────────
 
 const RepoPage: React.FC = () => {
-  const { owner, repo, branch: branchParam } = useParams<{ owner: string; repo: string; branch?: string }>();
+  const params = useParams<{ owner: string; repo: string; '*': string }>();
+  const { owner, repo } = params;
   const { user } = useAuthStore();
+  const navigate = useNavigate();
+  const [showBranches, setShowBranches] = useState(false);
   const queryClient = useQueryClient();
   const [starredOverride, setStarredOverride] = useState<boolean | null>(null);
   const [showClone, setShowClone] = useState(false);
@@ -116,21 +117,23 @@ const RepoPage: React.FC = () => {
   });
 
   const repository: Repository | null = repoData?.repository || null;
-  const branch = branchParam || repository?.defaultBranch || 'main';
+  const permissions: RepoPermissions | undefined = repoData?.permissions;
+  const { branch, path: dirPath } = splitRef(params['*'] || '', repository?.branches, repository?.defaultBranch || 'main');
+  useRepoEvents(owner, repo, repository?._id);
 
   // Derive starred state: use manual override if set, otherwise use API response
   const starred = starredOverride !== null ? starredOverride : (repoData?.isStarred ?? false);
 
   const { data: filesData, isLoading: filesLoading } = useQuery({
-    queryKey: ['repo-files', owner, repo, branch],
-    queryFn: () => reposApi.getFiles(owner!, repo!, branch).then((r) => r.data.data),
+    queryKey: ['repo-files', owner, repo, branch, dirPath],
+    queryFn: () => reposApi.getFiles(owner!, repo!, branch, dirPath).then((r) => r.data.data),
     enabled: !!repository,
   });
 
   const { data: readmeData } = useQuery({
-    queryKey: ['repo-readme', owner, repo, branch],
+    queryKey: ['repo-readme', owner, repo, branch, dirPath],
     queryFn: () =>
-      reposApi.getFile(owner!, repo!, branch, 'README.md')
+      reposApi.getFile(owner!, repo!, branch, dirPath ? `${dirPath}/README.md` : 'README.md')
         .then((r) => r.data.data?.file?.content || '')
         .catch(() => ''),
     enabled: !!repository,
@@ -158,6 +161,10 @@ const RepoPage: React.FC = () => {
 
   const forkMutation = useMutation({
     mutationFn: () => reposApi.fork(owner!, repo!),
+    onSuccess: (res) => {
+      const fork = res.data.data?.repository;
+      if (fork?.fullName) navigate(`/${fork.fullName}`);
+    },
   });
 
   if (isLoading) {
@@ -181,8 +188,11 @@ const RepoPage: React.FC = () => {
     );
   }
 
-  const isOwner = user?.username === owner;
+  const isOwner = !!permissions?.isOwner;
+  const canWrite = !!permissions?.canWrite;
+  const canAdmin = !!permissions?.canAdmin;
   const files: FileEntry[] = filesData?.files || [];
+  const crumbs = dirPath ? dirPath.split('/') : [];
 
   return (
     <div>
@@ -213,7 +223,7 @@ const RepoPage: React.FC = () => {
               <GitPullRequest className="w-4 h-4" /> Pull requests
               {prCount > 0 && <span className="tab-counter">{prCount}</span>}
             </Link>
-            {isOwner && (
+            {canAdmin && (
               <Link to={`/${owner}/${repo}/settings`} className="tab-item flex items-center gap-1.5">
                 <Settings className="w-4 h-4" /> Settings
               </Link>
@@ -231,21 +241,62 @@ const RepoPage: React.FC = () => {
             <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
               <div className="flex items-center gap-2">
                 {/* Branch selector */}
-                <button className="btn-secondary btn-sm flex items-center gap-1.5">
-                  <GitBranch className="w-3.5 h-3.5" />
-                  {branch}
-                  <ChevronDown className="w-3 h-3" />
-                </button>
+                <div className="relative">
+                  <button
+                    className="btn-secondary btn-sm flex items-center gap-1.5"
+                    aria-haspopup="listbox"
+                    aria-expanded={showBranches}
+                    onClick={() => setShowBranches((v) => !v)}
+                  >
+                    <GitBranch className="w-3.5 h-3.5" />
+                    <span className="max-w-[12rem] truncate">{branch}</span>
+                    <ChevronDown className="w-3 h-3" />
+                  </button>
+                  {showBranches && (
+                    <ul role="listbox" aria-label="Switch branch" className="absolute left-0 top-full mt-1 w-64 max-h-72 overflow-auto bg-canvas-overlay border border-border-DEFAULT rounded-lg py-1 shadow-overlay z-10">
+                      {repository.branches.map((b) => (
+                        <li key={b} role="option" aria-selected={b === branch}>
+                          <Link
+                            to={refUrl(owner!, repo!, 'tree', b, dirPath)}
+                            onClick={() => setShowBranches(false)}
+                            className={cn('flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-canvas-subtle', b === branch && 'font-semibold')}
+                          >
+                            {b === branch ? <Check className="w-3.5 h-3.5" /> : <span className="w-3.5" />}
+                            <span className="truncate">{b}</span>
+                            {b === repository.defaultBranch && <span className="badge-default badge ml-auto">default</span>}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                {crumbs.length > 0 && (
+                  <nav aria-label="Folder" className="flex items-center gap-1 text-sm flex-wrap">
+                    <Link to={refUrl(owner!, repo!, 'tree', branch)} className="text-accent-fg hover:underline font-medium">{repo}</Link>
+                    {crumbs.map((c, i) => (
+                      <React.Fragment key={i}>
+                        <ChevronRight className="w-3.5 h-3.5 text-fg-subtle" />
+                        {i === crumbs.length - 1
+                          ? <span className="font-medium text-fg-DEFAULT">{c}</span>
+                          : <Link to={refUrl(owner!, repo!, 'tree', branch, crumbs.slice(0, i + 1).join('/'))} className="text-accent-fg hover:underline">{c}</Link>}
+                      </React.Fragment>
+                    ))}
+                  </nav>
+                )}
               </div>
 
               <div className="flex items-center gap-2">
                 {user && !isOwner && (
-                  <button onClick={() => forkMutation.mutate()} className="btn-secondary btn-sm flex items-center gap-1.5">
+                  <button onClick={() => forkMutation.mutate()} disabled={forkMutation.isPending} className="btn-secondary btn-sm flex items-center gap-1.5">
                     <GitFork className="w-3.5 h-3.5" /> Fork
                     <span className="tab-counter">{formatCount(repository.forksCount)}</span>
                   </button>
                 )}
-                <button onClick={() => starMutation.mutate()} className={cn('btn-secondary btn-sm flex items-center gap-1.5', starred && 'text-warning-fg')}>
+                <button
+                  onClick={() => (user ? starMutation.mutate() : navigate(`/login?next=${encodeURIComponent(`/${owner}/${repo}`)}`))}
+                  disabled={starMutation.isPending}
+                  aria-pressed={starred}
+                  className={cn('btn-secondary btn-sm flex items-center gap-1.5', starred && 'text-warning-fg')}>
                   <Star className={cn('w-3.5 h-3.5', starred && 'fill-warning-fg')} />
                   {starred ? 'Unstar' : 'Star'}
                   <span className="tab-counter">{formatCount(repository.starsCount)}</span>
@@ -257,13 +308,16 @@ const RepoPage: React.FC = () => {
                   </button>
                   {showClone && (
                     <div className="absolute right-0 top-full mt-1 w-80 bg-canvas-overlay border border-border-DEFAULT rounded-lg p-3 shadow-overlay z-10">
-                      <p className="text-xs font-medium text-fg-DEFAULT mb-2">Clone with HTTPS</p>
+                      <p className="text-xs font-medium text-fg-DEFAULT mb-1">Repository address</p>
+                      <p className="text-xs text-fg-muted mb-2">
+                        GitForge stores files in its own database, so <code>git clone</code> over HTTPS is not available yet. Share this link to the repository instead.
+                      </p>
                       <CloneButton repoFullName={repository.fullName} />
                     </div>
                   )}
                 </div>
-                {isOwner && (
-                  <Link to={`/${owner}/${repo}/new/${branch}`} className="btn-primary btn-sm flex items-center gap-1.5">
+                {canWrite && !repository.isArchived && (
+                  <Link to={`/${owner}/${repo}/new/${branch}${dirPath ? `?dir=${encodeURIComponent(dirPath)}` : ''}`} className="btn-primary btn-sm flex items-center gap-1.5">
                     <Plus className="w-3.5 h-3.5" /> Add file
                   </Link>
                 )}
@@ -279,9 +333,15 @@ const RepoPage: React.FC = () => {
               ) : files.length > 0 ? (
                 <table className="w-full">
                   <tbody className="divide-y divide-border-muted">
-                    {files
-                      .sort((a, b) => (a.type === 'directory' ? -1 : b.type === 'directory' ? 1 : 0))
-                      .map((f) => (
+                    {crumbs.length > 0 && (
+                      <tr className="hover:bg-canvas-subtle">
+                        <td className="py-2 px-4 w-8"><Folder className="w-4 h-4 text-fg-subtle" /></td>
+                        <td className="py-2 px-2" colSpan={3}>
+                          <Link to={refUrl(owner!, repo!, 'tree', branch, crumbs.slice(0, -1).join('/'))} className="text-accent-fg hover:underline text-sm" aria-label="Parent folder">..</Link>
+                        </td>
+                      </tr>
+                    )}
+                    {files.map((f) => (
                         <FileRow key={f._id} file={f} owner={owner!} repo={repo!} branch={branch} />
                       ))}
                   </tbody>
@@ -290,7 +350,7 @@ const RepoPage: React.FC = () => {
                 <EmptyState
                   preset="noRepos"
                   title="Empty repository"
-                  description="This repository is empty. Add files to get started."
+                  description={canWrite ? 'This branch has no files yet. Add one to get started.' : 'This branch has no files yet.'}
                 />
               )}
             </div>
@@ -349,8 +409,5 @@ const RepoPage: React.FC = () => {
     </div>
   );
 };
-
-// This is needed since BookOpen was referenced but not imported above
-import { BookOpen } from 'lucide-react';
 
 export default RepoPage;

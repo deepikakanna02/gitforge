@@ -34,7 +34,9 @@ const LoginPage: React.FC = () => {
       const res = await authApi.login(data);
       const { user, accessToken } = res.data.data;
       setAuth(user, accessToken);
-      navigate('/');
+      // Return to the page that asked for sign-in. Only same-site paths are accepted.
+      const next = new URLSearchParams(window.location.search).get('next') || '/';
+      navigate(next.startsWith('/') && !next.startsWith('//') ? next : '/', { replace: true });
     } catch (err) {
       setServerError(getApiError(err));
     }

@@ -27,7 +27,7 @@ export interface IRepository extends Document {
   openIssuesCount: number;
   size: number; // KB
   visibility: 'public' | 'private' | 'internal';
-  collaborators: { user: mongoose.Types.ObjectId; permission: 'read' | 'write' | 'admin' }[];
+  collaborators: { user: mongoose.Types.ObjectId; permission: 'read' | 'triage' | 'write' | 'admin' }[];
   branches: string[];
   tags: { name: string; commitSha: string; createdAt: Date }[];
   totalCommits: number;
@@ -75,7 +75,7 @@ const repositorySchema = new Schema<IRepository>(
     collaborators: [
       {
         user: { type: Schema.Types.ObjectId, ref: 'User' },
-        permission: { type: String, enum: ['read', 'write', 'admin'], default: 'read' },
+        permission: { type: String, enum: ['read', 'triage', 'write', 'admin'], default: 'read' },
       },
     ],
     branches: { type: [String], default: ['main'] },
