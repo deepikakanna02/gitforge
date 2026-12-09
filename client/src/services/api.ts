@@ -78,6 +78,10 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return api(originalRequest);
       } catch (refreshError) {
+        // Only a rejected refresh token ends the session. A rate limit, a network
+        // blip or a server error leaves the person signed in; this request just fails.
+        const status = (refreshError as AxiosError).response?.status;
+        if (status !== 401 && status !== 403) return Promise.reject(error);
         useAuthStore.getState().logout();
         const here = window.location.pathname + window.location.search;
         if (!here.startsWith('/login')) window.location.href = `/login?next=${encodeURIComponent(here)}`;

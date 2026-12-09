@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
 import { Search, BookOpen, Users, AlertCircle } from 'lucide-react';
 import { searchApi } from '@services/api';
 import RepoCard from '@components/repository/RepoCard';
@@ -42,9 +41,9 @@ const SearchPage: React.FC = () => {
     <div className="page-container py-8">
       {/* Search header */}
       <div className="mb-6">
-        <h1 className="text-xl font-bold text-fg-DEFAULT">
+        <h1 className="text-xl font-bold text-fg">
           {q ? (
-            <>{total.toLocaleString()} results for "<span className="text-accent-fg">{q}</span>"</>
+            <>{total.toLocaleString()} {total === 1 ? "result" : "results"} for “{q}”</>
           ) : (
             'Search'
           )}
@@ -62,13 +61,13 @@ const SearchPage: React.FC = () => {
           <aside className="hidden md:block w-56 shrink-0">
             {/* Type filter */}
             <div className="mb-6">
-              <h3 className="text-sm font-semibold text-fg-DEFAULT mb-3">Type</h3>
+              <h3 className="text-sm font-semibold text-fg mb-3">Type</h3>
               {(['repositories', 'users', 'issues'] as SearchType[]).map((t) => (
                 <button
                   key={t}
                   onClick={() => setParam('type', t)}
                   className={cn('w-full text-left flex items-center gap-2 px-3 py-1.5 text-sm rounded-md mb-1 transition-all capitalize',
-                    type === t ? 'bg-accent-muted text-accent-fg font-medium' : 'text-fg-muted hover:bg-canvas-subtle hover:text-fg-DEFAULT')}
+                    type === t ? 'bg-accent-muted text-accent-fg font-medium' : 'text-fg-muted hover:bg-canvas-subtle hover:text-fg')}
                 >
                   {t === 'repositories' && <BookOpen className="w-4 h-4" />}
                   {t === 'users' && <Users className="w-4 h-4" />}
@@ -81,7 +80,7 @@ const SearchPage: React.FC = () => {
             {/* Language filter (repos only) */}
             {type === 'repositories' && (
               <div>
-                <h3 className="text-sm font-semibold text-fg-DEFAULT mb-3">Language</h3>
+                <h3 className="text-sm font-semibold text-fg mb-3">Language</h3>
                 <button
                   onClick={() => setParam('language', '')}
                   className={cn('w-full text-left px-3 py-1.5 text-sm rounded-md mb-1 transition-all', !language ? 'bg-accent-muted text-accent-fg font-medium' : 'text-fg-muted hover:bg-canvas-subtle')}
@@ -110,33 +109,33 @@ const SearchPage: React.FC = () => {
             ) : results.length === 0 ? (
               <EmptyState preset="noResults" />
             ) : (
-              <div className="card divide-y divide-border-DEFAULT">
-                {type === 'repositories' && results.map((repo: Repository, i: number) => (
-                  <motion.div key={repo._id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.04 }} className="px-4">
+              <div className="card divide-y divide-border">
+                {type === 'repositories' && results.map((repo: Repository, _i: number) => (
+                  <div key={repo._id} className="px-4">
                     <RepoCard repo={repo} showOwner />
-                  </motion.div>
+                  </div>
                 ))}
 
-                {type === 'users' && results.map((user: User, i: number) => (
-                  <motion.div key={user._id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.04 }}>
+                {type === 'users' && results.map((user: User, _i: number) => (
+                  <div key={user._id}>
                     <Link to={`/${user.username}`} className="flex items-center gap-4 p-4 hover:bg-canvas-subtle transition-colors no-underline">
                       <img src={getAvatarUrl(user.avatar, user.username)} alt={user.username} className="w-12 h-12 rounded-full avatar" />
                       <div>
-                        <p className="font-semibold text-fg-DEFAULT">{user.displayName}</p>
+                        <p className="font-semibold text-fg">{user.displayName}</p>
                         <p className="text-sm text-fg-muted">{user.username}</p>
                         {user.bio && <p className="text-sm text-fg-subtle mt-0.5">{user.bio}</p>}
                       </div>
                       <p className="ml-auto text-sm text-fg-muted shrink-0">{formatCount(user.followers.length)} followers</p>
                     </Link>
-                  </motion.div>
+                  </div>
                 ))}
 
-                {type === 'issues' && results.map((issue: Issue, i: number) => (
-                  <motion.div key={issue._id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.04 }}>
+                {type === 'issues' && results.map((issue: Issue, _i: number) => (
+                  <div key={issue._id}>
                     <div className="p-4 flex items-start gap-3">
                       <AlertCircle className="w-4 h-4 text-success-fg shrink-0 mt-0.5" />
                       <div>
-                        <Link to={`/${(issue.repository as any)?.fullName}/issues/${issue.number}`} className="font-medium text-fg-DEFAULT hover:text-accent-fg">
+                        <Link to={`/${(issue.repository as any)?.fullName}/issues/${issue.number}`} className="font-medium text-fg hover:text-accent-fg">
                           {issue.title}
                         </Link>
                         <p className="text-xs text-fg-muted mt-0.5">
@@ -144,7 +143,7 @@ const SearchPage: React.FC = () => {
                         </p>
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             )}

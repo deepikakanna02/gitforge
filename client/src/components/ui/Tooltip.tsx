@@ -103,7 +103,7 @@ const Tooltip: React.FC<TooltipProps> = ({
             className={cn(
               'absolute z-50 pointer-events-none whitespace-nowrap',
               'px-2 py-1 rounded text-xs font-medium',
-              'bg-canvas-inset border border-border-DEFAULT text-fg-DEFAULT shadow-lg',
+              'bg-canvas-inset border border-border text-fg shadow-lg',
               config.tooltip,
               className
             )}

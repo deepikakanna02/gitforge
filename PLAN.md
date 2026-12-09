@@ -8,7 +8,7 @@ Working branch: `redesign-and-fixes`. This file is the hand-off document: whoeve
 |---|---|---|
 | 0. Understand | **Done** (approved) | FEATURES.md + this plan. Branch created. |
 | 1. Backend & correctness (P0) | **Done** | All P0 items and P1 16–25 and 29. See "Phase 1 log" below. |
-| 2. Redesign | Not started | |
+| 2. Redesign | **Done** | "Rings and roots" direction. See "Phase 2 log" below. |
 | 3. Missing features (P1 → P2) | Not started | |
 
 ### Environment facts (verified 2026-12-09)
@@ -140,6 +140,50 @@ Additive:
 - Explicit `{state}` on the state endpoints; no body still toggles.
 - Socket events listed below; an optional ack on `repository:join`, which also accepts `owner/name`.
 - `GET /search` now uses the token if one is sent.
+
+## Phase 2 log (done 2026-12-09)
+
+**Skills.** impeccable and emil-design-eng were used. **design-taste-frontend is not installed** in this project (not in `.claude/skills` and not offered by the harness), so it could not be loaded. impeccable's shipped reviewer and documenter agents aren't installed either; its documented fallback ran instead (a fresh agent following `reference/degraded/finish-reviewer.md`).
+
+**System**
+- Tokens: `client/src/styles/tokens.css` holds OKLCH triplets for light (warm paper) and dark (bark ink); Tailwind reads them via `oklch(var(--x) / <alpha-value>)`, so every existing class name kept working and the whole app re-skinned at once. Contrast for every text/background pair was checked to WCAG AA.
+- Fonts: Hanken Grotesk (UI) and JetBrains Mono (code), self-hosted with `@fontsource-variable`, so there are no Google Fonts requests. Instrument Sans and Fraunces were rejected as overused defaults.
+- Theme: system, light or dark, chosen in the navbar and stored in `localStorage` (`gitforge-theme`); applied before first paint, so there is no flash.
+- Motion: one signature, the history rail drawing in once. Buttons press to 0.97, and menus grow from their trigger. Page and list entrance fades were removed (seen too often to earn motion). `prefers-reduced-motion` turns animation off, and framer respects it (`MotionConfig reducedMotion="user"`).
+- Tree motif: the history rail (home, sign-in aside), breadcrumbs as connected nodes (`PathRail`), the active tab marked with a node, conversations hanging off one rail (`Timeline`), empty states drawn as a rail whose next node is still open, and the 404 page as a branch that leads nowhere. Contribution cells use a moss "growth" scale.
+
+**Structure**
+- `RepoLayout` gives every repository page one header (path rail, Share/Fork/Star, tab rail with open counts). The repo routes are now nested under it; URLs are unchanged.
+- New signed-out home page at `/`, with truthful copy (it says git clone/push aren't available). Signed-in people still get their dashboard at `/`.
+- Accessible form fields (`TextField`: label, hint, error, `aria-invalid`/`aria-describedby`, password reveal), a skip link, a single `main` landmark per page, and keyboard-dismissable menus (`useDismiss`: Escape or outside click, focus returns to the trigger).
+
+**Behaviour changes and bugs fixed along the way**
+- **Sign-up now signs you straight in.** The server already started a session on register, but the page said "check your email", and no email is sent without SMTP. Email verification is still available where SMTP is set up.
+- Queries made while the session was being restored were cached as anonymous: a starred repo showed as unstarred. All queries now refetch when the signed-in user changes.
+- A rate-limited (429) or failed session refresh no longer signs you out; only a 401/403 does. Session restore retries twice on transient errors. A repository that fails to load for a reason other than 404/403 now says so (with "Try again") instead of "Repository not found".
+- **Global rate limit default raised from 100 to 1000 requests per 15 minutes.** One repository page makes about 7 requests, so 100 locked people out after a couple of minutes of normal browsing. The stricter auth, email and search limits are unchanged. **Your `server/.env` sets `RATE_LIMIT_MAX` itself; raise it there too** (I didn't open or edit that file).
+- Default avatars are now generated locally (initials monogram). They used to come from `ui-avatars.com`, which sent every displayed username to a third party. The unused server-side copy of that helper was removed.
+- Issue and PR pages use the server's `permissions` (edit, triage, merge, review, close) instead of comparing usernames. Issues can be closed as "completed" or "not planned", and titles and labels edited by people allowed to.
+- Issues list: label filter, sort, search, pagination and real open/closed counts, all kept in the URL. PR list: open/merged/closed counts and pagination.
+- Profile: removed "pinned repositories" placeholders that showed loading skeletons forever; made "Find a repository" actually filter; the Following tab no longer says "No followers yet"; tabs follow the URL.
+- Repo settings: removed the "Wiki" toggle (there is no wiki). The stored field is untouched.
+- Contribution graph: labels lined up with the cells, empty days visible in dark mode, scrolled to the current week on narrow screens, with a screen-reader summary.
+- "Mark all read" in the notification bell now calls the server (it only changed local state before).
+
+**Checks:** client `eslint` 0 errors (9 warnings, older `any` types and one hook dependency), `tsc` clean, `vitest` 6/6, `vite build` OK. Server `eslint` 0 errors, `tsc` clean, `jest` 111/111. Browser: checked at 375, 768 and 1280 wide, light and dark, against a seeded throwaway database (`gitforge_e2e_test`), including a real merge, the issue state flow, empty and error states, and the 429 recovery. impeccable's detector: no findings.
+
+**Finish review.** The fallback reviewer first returned "recapture": the first screenshots were signed out, dark only, and still showed the dev tools button. Its second pass returned "fix", with seven material issues. All seven were fixed:
+1. The direction contract had claimed a seed was rolled. It now says honestly that the composition roll was skipped (the visual world was pinned by your brief and this plan, but the home page layout was my call).
+2. The history rail was nearly invisible in dark mode. It now rests fully drawn, draws in only when motion is allowed, and its trunk uses a stronger stroke.
+3. The unread badge covered the bell. It now sits off its corner.
+4. On phones the dashboard opened on the contribution graph. It now opens on your repositories.
+5. The language bar used loud third-party language colours. It now uses copper steps, with legend dots that match each segment.
+6. The breadcrumb connector was invisible.
+7. "Repository not found" was a dead end. It now has the rail, plus links to your dashboard, the owner's profile and Explore.
+
+Review screenshots live in `.impeccable/review/` (not committed). DESIGN.md and `.impeccable/design.json` document the system.
+
+**Still open from the redesign:** the PR "Files changed" tab shows counts only, with honest copy; the line-by-line diff is Phase 3 work (branch compare). The file view's syntax highlighter is a 230 kB gzipped chunk, loaded only on file pages.
 
 ## Phase 3 scope (what I will and won't build)
 

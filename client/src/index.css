@@ -1,306 +1,340 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap');
+@import './styles/tokens.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ─── CSS Custom Properties ─────────────────────────────────────────── */
+/* ─── Base ──────────────────────────────────────────────────────────── */
 
-:root {
-  color-scheme: dark;
-  --scrollbar-thumb: #30363d;
-  --scrollbar-track: #161b22;
-}
-
-/* ─── Base Reset ────────────────────────────────────────────────────── */
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html {
-  scroll-behavior: smooth;
-  text-size-adjust: 100%;
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  @apply bg-canvas text-fg font-sans antialiased;
-  min-height: 100vh;
-  line-height: 1.5;
-}
-
-/* ─── Scrollbar ─────────────────────────────────────────────────────── */
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #484f58;
-}
-
-/* ─── Selection ─────────────────────────────────────────────────────── */
-
-::selection {
-  @apply bg-accent-muted text-fg;
-}
-
-/* ─── Links ─────────────────────────────────────────────────────────── */
-
-a {
-  @apply text-accent-fg no-underline;
-  transition: color 0.15s ease;
-}
-
-a:hover {
-  @apply text-accent-fg underline;
-}
-
-/* ─── Focus ──────────────────────────────────────────────────────────── */
-
-:focus-visible {
-  @apply outline-none ring-2 ring-accent-fg ring-offset-2 ring-offset-canvas;
-  border-radius: 4px;
-}
-
-/* ─── Code ───────────────────────────────────────────────────────────── */
-
-code, kbd, samp, pre {
-  @apply font-mono;
-}
-
-code:not([class]) {
-  @apply bg-canvas-subtle text-danger-fg px-1 py-0.5 rounded text-sm;
-  border: 1px solid theme('colors.border.DEFAULT');
-}
-
-/* ─── Component Layer ────────────────────────────────────────────────── */
-
-@layer components {
-  /* Button Base */
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 px-4 py-1.5 text-sm font-medium rounded border transition-all duration-150 cursor-pointer select-none whitespace-nowrap;
-    line-height: 20px;
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
   }
 
-  .btn:disabled {
-    @apply opacity-50 cursor-not-allowed pointer-events-none;
+  html {
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-color: oklch(var(--border)) transparent;
+  }
+
+  body {
+    @apply bg-canvas text-fg font-sans antialiased text-base;
+    min-height: 100dvh;
+    font-feature-settings: 'ss01', 'cv11';
+    caret-color: oklch(var(--accent-fg));
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: oklch(var(--accent-muted));
+    color: oklch(var(--fg));
+  }
+
+  a {
+    @apply text-accent-fg;
+    text-decoration: none;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  :focus-visible {
+    outline: 2px solid oklch(var(--accent-fg));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  code, kbd, samp, pre {
+    @apply font-mono;
+    font-variant-ligatures: none;
+  }
+
+  code:not([class]) {
+    @apply bg-canvas-inset text-fg px-1 py-px rounded-sm;
+    font-size: 0.9em;
+  }
+
+  kbd {
+    @apply inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 text-xs text-fg-muted bg-canvas-subtle border border-border rounded-sm;
+  }
+
+  /* Numbers in counts, tables and stats line up. */
+  .tabular, td, .tab-counter, .badge {
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: oklch(var(--border));
+    border-radius: 999px;
+    border: 3px solid oklch(var(--canvas));
+  }
+  ::-webkit-scrollbar-thumb:hover { background: oklch(var(--fg-subtle)); }
+
+  input::placeholder, textarea::placeholder {
+    color: oklch(var(--fg-subtle));
+    opacity: 1;
+  }
+}
+
+/* ─── Components ────────────────────────────────────────────────────── */
+
+@layer components {
+  .page-container {
+    @apply max-w-[80rem] mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Buttons: press to 0.97 for feedback; colour changes are a plain ease. */
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 h-8 px-3 text-sm font-medium rounded border select-none whitespace-nowrap cursor-pointer no-underline;
+    transition: transform 120ms var(--ease-out), background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .btn:hover { text-decoration: none; }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn:disabled, .btn[aria-disabled='true'] {
+    @apply opacity-50 cursor-not-allowed;
   }
 
   .btn-primary {
-    @apply btn bg-btn-primary-bg border-btn-primary-border text-white hover:bg-btn-primary-hover;
+    @apply btn bg-accent-emphasis border-transparent text-fg-onEmphasis hover:bg-btn-primary-hover hover:text-fg-onEmphasis;
   }
-
   .btn-secondary {
-    @apply btn bg-btn-bg border-btn-border text-fg hover:bg-btn-hover;
+    @apply btn bg-canvas-overlay border-border text-fg hover:bg-canvas-subtle hover:text-fg;
   }
-
   .btn-danger {
-    @apply btn bg-transparent border-border text-danger-fg hover:bg-danger-emphasis hover:text-white hover:border-danger-emphasis;
+    @apply btn bg-canvas-overlay border-border text-danger-fg hover:bg-danger-emphasis hover:border-danger-emphasis hover:text-fg-onEmphasis;
   }
-
   .btn-ghost {
-    @apply btn bg-transparent border-transparent text-fg-muted hover:bg-btn-bg hover:text-fg hover:border-border;
+    @apply btn bg-transparent border-transparent text-fg-muted hover:bg-canvas-subtle hover:text-fg;
   }
+  .btn-sm { @apply h-7 px-2.5 text-xs; }
+  .btn-lg { @apply h-10 px-4 text-base; }
+  .btn-icon { @apply btn w-8 px-0 bg-canvas-overlay border-border text-fg-muted hover:text-fg hover:bg-canvas-subtle; }
 
-  .btn-sm {
-    @apply px-3 py-1 text-xs;
-  }
-
-  .btn-lg {
-    @apply px-5 py-2 text-base;
-  }
-
-  .btn-icon {
-    @apply btn w-8 h-8 p-0 border-border bg-btn-bg hover:bg-btn-hover;
-  }
-
-  /* Input Base */
   .input {
-    @apply w-full px-3 py-1.5 text-sm bg-canvas border border-border rounded text-fg placeholder:text-fg-subtle;
-    @apply focus:outline-none focus:ring-2 focus:ring-accent-fg focus:border-accent-fg;
-    @apply transition-colors duration-150;
-    line-height: 20px;
+    @apply w-full h-8 px-2.5 text-sm bg-canvas-overlay border border-border rounded text-fg;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
   }
-
-  .input-error {
-    @apply border-danger-emphasis focus:ring-danger-fg focus:border-danger-fg;
+  textarea.input { @apply h-auto py-2 leading-relaxed; }
+  .input:focus {
+    outline: none;
+    border-color: oklch(var(--accent-fg));
+    box-shadow: 0 0 0 3px oklch(var(--accent-fg) / 0.18);
   }
+  .input-error,
+  .input[aria-invalid='true'] {
+    border-color: oklch(var(--danger-fg));
+  }
+  .input-error:focus,
+  .input[aria-invalid='true']:focus {
+    box-shadow: 0 0 0 3px oklch(var(--danger-fg) / 0.18);
+  }
+  .field-label { @apply block text-sm font-semibold text-fg mb-1.5; }
+  .field-hint { @apply mt-1 text-xs text-fg-muted; }
+  .field-error { @apply mt-1 text-xs text-danger-fg; }
 
-  /* Badge */
   .badge {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full;
+    @apply inline-flex items-center gap-1 h-5 px-2 text-xs font-medium rounded-full whitespace-nowrap;
   }
+  .badge-default { @apply badge bg-canvas-subtle border border-border text-fg-muted; }
+  .badge-success { @apply badge bg-success-subtle text-success-fg; }
+  .badge-danger { @apply badge bg-danger-subtle text-danger-fg; }
+  .badge-warning { @apply badge bg-warning-subtle text-warning-fg; }
+  .badge-done { @apply badge bg-done-subtle text-done-fg; }
+  .badge-accent { @apply badge bg-accent-subtle text-accent-fg; }
 
-  .badge-default {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-canvas-subtle border border-border text-fg-muted;
-  }
+  /* Solid state pills for open / merged / closed headers. */
+  .state-pill { @apply inline-flex items-center gap-1.5 h-7 px-3 text-sm font-semibold rounded-full text-fg-onEmphasis; }
+  .state-open { @apply state-pill bg-success-emphasis; }
+  .state-closed { @apply state-pill bg-danger-emphasis; }
+  .state-merged { @apply state-pill bg-done-emphasis; }
+  .state-draft { @apply state-pill bg-fg-subtle; }
 
-  .badge-success {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-success-subtle text-success-fg;
-  }
-
-  .badge-danger {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-danger-subtle text-danger-fg;
-  }
-
-  .badge-warning {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-warning-subtle text-warning-fg;
-  }
-
-  .badge-done {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-done-subtle text-done-fg;
-  }
-
-  .badge-accent {
-    @apply inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-accent-subtle text-accent-fg;
-  }
-
-  /* Card */
   .card {
-    @apply bg-canvas-subtle border border-border rounded-lg;
+    @apply bg-canvas-overlay border border-border rounded-lg;
   }
-
+  .card-header {
+    @apply flex items-center gap-2 px-4 py-2.5 bg-canvas-subtle border-b border-border rounded-t-lg text-sm;
+  }
   .card-hover {
-    @apply card hover:border-accent-emphasis transition-colors duration-150;
+    @apply card transition-colors duration-150 hover:border-fg-subtle;
   }
 
-  /* Divider */
-  .divider {
-    @apply border-t border-border;
-  }
+  .divider { @apply border-t border-border; }
 
-  /* Avatar */
-  .avatar {
-    @apply rounded-full object-cover bg-canvas-subtle border border-border;
-  }
+  .avatar { @apply rounded-full object-cover bg-canvas-inset; box-shadow: 0 0 0 1px oklch(var(--border)); }
 
-  /* Skeleton */
-  .skeleton {
-    @apply bg-canvas-subtle rounded animate-pulse;
-  }
+  .skeleton { @apply bg-canvas-inset rounded animate-pulse; }
 
-  /* Label Chip */
-  .label-chip {
-    @apply inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full;
-  }
+  .label-chip { @apply inline-flex items-center h-5 px-2 text-xs font-semibold rounded-full; }
 
-  /* Sidebar item */
   .sidebar-item {
-    @apply flex items-center gap-3 px-3 py-2 text-sm text-fg-muted rounded hover:bg-canvas-subtle hover:text-fg transition-all duration-150 cursor-pointer;
+    @apply relative flex items-center gap-2.5 px-3 h-8 text-sm text-fg-muted rounded hover:bg-canvas-subtle hover:text-fg no-underline hover:no-underline;
   }
+  .sidebar-item.active { @apply text-fg font-semibold bg-canvas-subtle; }
 
-  .sidebar-item.active {
-    @apply bg-canvas-subtle text-fg font-semibold;
-  }
-
-  /* Tab */
+  /*
+   * Tabs sit on a rail (the bar's bottom border). The active tab is marked by a node
+   * on that rail: a short copper segment with a dot at its centre.
+   */
+  .tab-rail { @apply flex items-center gap-1 border-b border-border overflow-x-auto no-scrollbar; }
   .tab-item {
-    @apply flex items-center gap-2 px-4 py-2 text-sm font-medium text-fg-muted border-b-2 border-transparent hover:text-fg hover:border-border transition-all duration-150;
+    @apply relative flex items-center gap-2 px-3 h-11 text-sm font-medium text-fg-muted whitespace-nowrap no-underline hover:text-fg hover:no-underline;
   }
-
-  .tab-item.active {
-    @apply text-fg border-accent-fg;
+  .tab-item::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: oklch(var(--accent-fg));
+    transform: scaleX(0);
+    transition: transform 200ms var(--ease-out);
   }
+  .tab-item::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    border-radius: 999px;
+    background: oklch(var(--canvas));
+    border: 2px solid oklch(var(--accent-fg));
+    opacity: 0;
+    transition: opacity 150ms ease;
+    z-index: 1;
+  }
+  .tab-item.active,
+  .tab-item[aria-current='page'] { @apply text-fg font-semibold; }
+  .tab-item.active::after,
+  .tab-item[aria-current='page']::after { transform: scaleX(1); }
+  .tab-item.active::before,
+  .tab-item[aria-current='page']::before { opacity: 1; }
 
-  /* Counter badge on tabs */
   .tab-counter {
-    @apply text-xs bg-canvas border border-border text-fg-muted rounded-full px-2 py-px font-medium;
+    @apply inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 text-xs font-medium rounded-full bg-canvas-inset text-fg-muted;
   }
 
-  /* Markdown prose */
+  /* Menus and popovers grow from their trigger. */
+  .menu {
+    @apply absolute z-30 min-w-[12rem] py-1 bg-canvas-overlay border border-border rounded-lg shadow-overlay animate-pop-in;
+    transform-origin: top right;
+  }
+  .menu-left { transform-origin: top left; }
+  .menu-item {
+    @apply flex w-full items-center gap-2 px-3 h-8 text-sm text-fg text-left no-underline hover:bg-canvas-subtle hover:no-underline focus-visible:bg-canvas-subtle;
+  }
+  .menu-item:focus-visible { outline-offset: -2px; }
+  .menu-sep { @apply my-1 border-t border-border-muted; }
+
+  /* Markdown */
   .prose-gitforge {
-    @apply text-fg leading-relaxed;
+    @apply text-fg text-[15px] leading-[1.65];
+    max-width: 75ch;
   }
-
-  .prose-gitforge h1, .prose-gitforge h2, .prose-gitforge h3,
-  .prose-gitforge h4, .prose-gitforge h5, .prose-gitforge h6 {
-    @apply text-fg font-semibold mt-6 mb-3;
-    border-bottom: 1px solid theme('colors.border.DEFAULT');
-    padding-bottom: 0.3em;
+  .prose-gitforge > :first-child { margin-top: 0; }
+  .prose-gitforge h1, .prose-gitforge h2 {
+    @apply font-semibold mt-8 mb-3 pb-2 border-b border-border-muted;
   }
-
-  .prose-gitforge p { @apply mb-4 text-fg; }
-  .prose-gitforge ul, .prose-gitforge ol { @apply mb-4 pl-6; }
+  .prose-gitforge h1 { @apply text-2xl; }
+  .prose-gitforge h2 { @apply text-xl; }
+  .prose-gitforge h3, .prose-gitforge h4, .prose-gitforge h5, .prose-gitforge h6 { @apply font-semibold mt-6 mb-2; }
+  .prose-gitforge h3 { @apply text-lg; }
+  .prose-gitforge p { @apply mb-4; }
+  .prose-gitforge ul { @apply mb-4 pl-6 list-disc; }
+  .prose-gitforge ol { @apply mb-4 pl-6 list-decimal; }
   .prose-gitforge li { @apply mb-1; }
-  .prose-gitforge blockquote {
-    @apply border-l-4 border-border pl-4 my-4 text-fg-muted italic;
-  }
-  .prose-gitforge table {
-    @apply w-full text-sm border-collapse mb-4;
-  }
-  .prose-gitforge th {
-    @apply text-left p-2 border border-border bg-canvas-subtle font-semibold;
-  }
-  .prose-gitforge td {
-    @apply p-2 border border-border;
-  }
-  .prose-gitforge img {
-    @apply max-w-full rounded-lg;
-  }
-  .prose-gitforge a {
-    @apply text-accent-fg hover:underline;
-  }
-  .prose-gitforge pre {
-    @apply bg-canvas-inset border border-border rounded-lg p-4 overflow-x-auto mb-4;
-  }
-  .prose-gitforge pre code {
-    @apply bg-transparent text-fg text-sm;
-  }
+  .prose-gitforge li::marker { color: oklch(var(--fg-subtle)); }
+  .prose-gitforge blockquote { @apply my-4 pl-4 text-fg-muted border-l-2 border-border; }
+  .prose-gitforge table { @apply block w-full overflow-x-auto text-sm border-collapse mb-4; }
+  .prose-gitforge th { @apply text-left px-3 py-1.5 border border-border bg-canvas-subtle font-semibold; }
+  .prose-gitforge td { @apply px-3 py-1.5 border border-border; }
+  .prose-gitforge img { @apply max-w-full rounded; }
+  .prose-gitforge a { @apply text-accent-fg underline; }
+  .prose-gitforge hr { @apply my-6 border-border; }
+  .prose-gitforge pre { @apply bg-canvas-inset rounded p-4 overflow-x-auto mb-4 text-sm leading-relaxed; }
+  .prose-gitforge pre code { @apply bg-transparent p-0 text-fg; font-size: inherit; }
 
-  /* Contribution graph */
-  .contribution-cell {
-    @apply w-3 h-3 rounded-sm transition-all duration-150;
-  }
+  /* Contribution heatmap */
+  .contribution-cell { @apply w-[11px] h-[11px] rounded-[3px]; }
+  .contribution-0 { background: oklch(var(--grow-0)); }
+  .contribution-1 { background: oklch(var(--grow-1)); }
+  .contribution-2 { background: oklch(var(--grow-2)); }
+  .contribution-3 { background: oklch(var(--grow-3)); }
+  .contribution-4 { background: oklch(var(--grow-4)); }
 
-  .contribution-0 { @apply bg-canvas-subtle border border-border; }
-  .contribution-1 { background-color: #0e4429; }
-  .contribution-2 { background-color: #006d32; }
-  .contribution-3 { background-color: #26a641; }
-  .contribution-4 { background-color: #39d353; }
-
-  /* Diff viewer */
+  /* Diffs */
   .diff-added { @apply bg-success-subtle; }
   .diff-removed { @apply bg-danger-subtle; }
   .diff-added-line { @apply text-success-fg; }
   .diff-removed-line { @apply text-danger-fg; }
 
-  /* Page container */
-  .page-container {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
-  }
+  /* Syntax highlighting (Prism classes, useInlineStyles={false}) from the palette. */
+  .code-view { @apply font-mono text-[13px] leading-[1.6] text-fg; }
+  .code-view .linenumber { color: oklch(var(--fg-subtle)) !important; min-width: 3em !important; }
+  .code-view .token.comment, .code-view .token.prolog, .code-view .token.doctype { color: oklch(var(--fg-subtle)); font-style: italic; }
+  .code-view .token.keyword, .code-view .token.atrule, .code-view .token.important { color: oklch(var(--danger-fg)); }
+  .code-view .token.string, .code-view .token.char, .code-view .token.attr-value, .code-view .token.regex { color: oklch(var(--success-fg)); }
+  .code-view .token.function, .code-view .token.class-name { color: oklch(var(--done-fg)); }
+  .code-view .token.number, .code-view .token.boolean, .code-view .token.constant, .code-view .token.symbol { color: oklch(var(--accent-fg)); }
+  .code-view .token.tag, .code-view .token.selector, .code-view .token.property { color: oklch(var(--accent-fg)); }
+  .code-view .token.attr-name, .code-view .token.builtin { color: oklch(var(--warning-fg)); }
+  .code-view .token.punctuation, .code-view .token.operator { color: oklch(var(--fg-muted)); }
 }
 
-/* ─── Utility Layer ──────────────────────────────────────────────────── */
+/* ─── Utilities ─────────────────────────────────────────────────────── */
 
 @layer utilities {
-  .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-accent-fg to-done-fg;
-  }
-
-  .glass {
-    backdrop-filter: blur(12px);
-    background: rgba(22, 27, 34, 0.8);
-  }
-
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Rails draw in once: stroke-dashoffset from full length to 0. */
+  /* Lengths are absolute (no pathLength): rails are shorter than 1000 user units. */
+  /* The resting state is the finished rail; only motion-OK users see it draw in. */
+  .rail-draw { stroke-dasharray: 1000; stroke-dashoffset: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    .rail-draw { animation: railDraw 700ms var(--ease-out) backwards; }
+  }
+  @keyframes railDraw { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+  /* Page loader: the rail grows, then starts again. */
+  .rail-grow {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: railGrow 1.1s var(--ease-in-out) infinite;
+  }
+  @keyframes railGrow {
+    0% { stroke-dashoffset: 100; }
+    70%, 100% { stroke-dashoffset: 0; opacity: 0.25; }
+  }
 }
 
+/* ─── Reduced motion ────────────────────────────────────────────────── */
 
-
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  .btn:active:not(:disabled) { transform: none; }
+}

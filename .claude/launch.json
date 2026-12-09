@@ -16,7 +16,8 @@
         "UPLOAD_DIR": "uploads-test",
         "PORT": "5001",
         "CORS_ORIGINS": "http://localhost:5174",
-        "CLIENT_URL": "http://localhost:5174"
+        "CLIENT_URL": "http://localhost:5174",
+        "RATE_LIMIT_MAX": "5000"
       },
       "port": 5001
     },

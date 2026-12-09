@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ChevronRight, Copy, Check, Pencil, Trash2, File as FileIcon } from 'lucide-react';
+import { AlertCircle, Copy, Check, Pencil, Trash2, File as FileIcon } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
@@ -9,7 +9,7 @@ import { reposApi, getApiError } from '@services/api';
 import { RepoPermissions } from '@/types';
 import { splitRef, refUrl } from '@utils/ref';
 import { formatBytes, timeAgo } from '@utils/index';
-import { useRepoEvents } from '@/hooks/useRepoEvents';
+import PathRail from '@components/brand/PathRail';
 
 /** Map the server's detected language to a Prism grammar name. */
 const prismLanguage = (language?: string) =>
@@ -36,7 +36,6 @@ const FileViewPage: React.FC = () => {
   const repository = repoData?.repository;
   const permissions: RepoPermissions | undefined = repoData?.permissions;
   const { branch, path } = splitRef(params['*'] || '', repository?.branches, repository?.defaultBranch || 'main');
-  useRepoEvents(owner, repo, repository?._id);
 
   const { data: file, isLoading, isError } = useQuery({
     queryKey: ['repo-file', owner, repo, branch, path],
@@ -62,7 +61,7 @@ const FileViewPage: React.FC = () => {
     return (
       <div className="page-container py-16 text-center">
         <AlertCircle className="w-12 h-12 text-danger-fg mx-auto mb-3" aria-hidden />
-        <h1 className="text-2xl font-bold text-fg-DEFAULT mb-2">File not found</h1>
+        <h1 className="text-2xl font-bold text-fg mb-2">File not found</h1>
         <p className="text-fg-muted mb-4">
           {path} doesn't exist on {branch}, or you don't have access to this repository.
         </p>
@@ -84,19 +83,16 @@ const FileViewPage: React.FC = () => {
 
   return (
     <div className="page-container py-6">
-      <nav aria-label="File path" className="flex items-center gap-1 text-sm flex-wrap mb-4">
-        <Link to={`/${owner}/${repo}`} className="text-accent-fg hover:underline font-semibold">{owner}/{repo}</Link>
-        <span className="text-fg-subtle mx-1">@</span>
-        <Link to={refUrl(owner!, repo!, 'tree', branch)} className="text-accent-fg hover:underline">{branch}</Link>
-        {segments.map((s, i) => (
-          <React.Fragment key={i}>
-            <ChevronRight className="w-3.5 h-3.5 text-fg-subtle" aria-hidden />
-            {i === segments.length - 1
-              ? <span className="font-semibold text-fg-DEFAULT" aria-current="page">{s}</span>
-              : <Link to={refUrl(owner!, repo!, 'tree', branch, segments.slice(0, i + 1).join('/'))} className="text-accent-fg hover:underline">{s}</Link>}
-          </React.Fragment>
-        ))}
-      </nav>
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <Link to={refUrl(owner!, repo!, 'tree', branch)} className="badge-default font-mono hover:no-underline">{branch}</Link>
+        <PathRail
+          label="File path"
+          items={[
+            { label: repo, to: refUrl(owner!, repo!, 'tree', branch) },
+            ...segments.map((s, i) => ({ label: s, to: i < segments.length - 1 ? refUrl(owner!, repo!, 'tree', branch, segments.slice(0, i + 1).join('/')) : undefined })),
+          ]}
+        />
+      </div>
 
       {error && (
         <div role="alert" className="flex items-start gap-2 p-3 mb-4 rounded-lg bg-danger-subtle border border-danger-emphasis text-danger-fg text-sm">
@@ -105,7 +101,7 @@ const FileViewPage: React.FC = () => {
       )}
 
       <div className="card overflow-hidden">
-        <div className="flex items-center justify-between gap-3 flex-wrap px-4 py-2 border-b border-border-DEFAULT bg-canvas-subtle">
+        <div className="flex items-center justify-between gap-3 flex-wrap px-4 py-2 border-b border-border bg-canvas-subtle">
           <div className="flex items-center gap-3 text-xs text-fg-muted">
             <FileIcon className="w-4 h-4" aria-hidden />
             {file ? (
@@ -159,7 +155,7 @@ const FileViewPage: React.FC = () => {
             language={prismLanguage(file.language)}
             showLineNumbers
             useInlineStyles={false}
-            className="!m-0 text-sm overflow-auto font-mono p-4"
+            className="code-view !m-0 !bg-transparent overflow-auto p-4"
           >
             {body}
           </SyntaxHighlighter>

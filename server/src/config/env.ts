@@ -27,7 +27,7 @@ const envSchema = z.object({
   UPLOAD_DIR: z.string().default('uploads'),
   MAX_FILE_SIZE: z.string().default('10485760'),
   RATE_LIMIT_WINDOW_MS: z.string().default('900000'),
-  RATE_LIMIT_MAX: z.string().default('100'),
+  RATE_LIMIT_MAX: z.string().default('1000'),
   BCRYPT_SALT_ROUNDS: z.string().default('12'),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   /** Include stack traces in 5xx responses. Never enable in production. */

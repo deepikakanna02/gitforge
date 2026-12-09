@@ -35,7 +35,7 @@ const variantClasses: Record<BadgeVariant, string> = {
   // Merged: purple similar to "done" but with distinct tone
   merged:   'badge bg-done-subtle text-done-fg border border-done-muted',
   // Draft: muted grey
-  draft:    'badge bg-canvas-subtle text-fg-muted border border-border-DEFAULT',
+  draft:    'badge bg-canvas-subtle text-fg-muted border border-border',
 };
 
 // ─── Component ────────────────────────────────────────────────────────────────

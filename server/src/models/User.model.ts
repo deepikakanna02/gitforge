@@ -39,7 +39,6 @@ export interface IUser extends Document {
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
-  generateAvatarUrl(): string;
 }
 
 const userSchema = new Schema<IUser>(
@@ -130,13 +129,6 @@ userSchema.pre<IUser>('save', function (next) {
 
 userSchema.methods.comparePassword = async function (candidatePassword: string): Promise<boolean> {
   return bcrypt.compare(candidatePassword, this.password);
-};
-
-userSchema.methods.generateAvatarUrl = function (): string {
-  if (this.avatar) return this.avatar;
-  // Generate initials-based avatar URL
-  const initials = (this.displayName || this.username).slice(0, 2).toUpperCase();
-  return `https://ui-avatars.com/api/?name=${encodeURIComponent(initials)}&background=0d1117&color=58a6ff&size=200`;
 };
 
 export const User: Model<IUser> = mongoose.model<IUser>('User', userSchema);

@@ -1,410 +1,262 @@
-import React, { useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  Star, GitFork, Eye, Lock, Globe, Code, GitBranch,
-  AlertCircle, GitPullRequest, Settings, Plus, Copy,
-  Check, ChevronDown, File, Folder, Download, BookOpen, ChevronRight
-} from 'lucide-react';
-import { reposApi, issuesApi, pullsApi } from '@services/api';
-import { useAuthStore } from '@store/authStore';
-import { Repository, FileEntry, RepoPermissions } from '@/types';
-import { splitRef, refUrl } from '@utils/ref';
-import { useRepoEvents } from '@/hooks/useRepoEvents';
-import { cn, formatCount, timeAgo, getLanguageColor } from '@utils/index';
+import React, { useCallback, useRef, useState } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Globe, GitBranch, ChevronDown, File, Folder, Plus, Check, BookOpen, Scale, Star, GitFork, Eye } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { SkeletonCard } from '@components/ui/Skeleton';
+import { reposApi } from '@services/api';
+import { Repository, FileEntry, RepoPermissions, Commit } from '@/types';
+import { cn, formatCount, timeAgo } from '@utils/index';
+import { splitRef, refUrl } from '@utils/ref';
+import { useDismiss } from '@/hooks/useDismiss';
 import EmptyState from '@components/ui/EmptyState';
+import PathRail from '@components/brand/PathRail';
 
-// ─── File Tree Row ────────────────────────────────────────────────────────────
+// ─── Branch switcher ──────────────────────────────────────────────────────────
 
-const FileRow: React.FC<{ file: FileEntry; owner: string; repo: string; branch: string }> = ({ file, owner, repo, branch }) => {
-  const to = refUrl(owner, repo, file.type === 'directory' ? 'tree' : 'blob', branch, file.path);
-
-  return (
-    <tr className="hover:bg-canvas-subtle transition-colors">
-      <td className="py-2 px-4 w-8">
-        {file.type === 'directory'
-          ? <Folder className="w-4 h-4 text-accent-fg" />
-          : <File className="w-4 h-4 text-fg-subtle" />}
-      </td>
-      <td className="py-2 px-2">
-        <Link to={to} className="text-accent-fg hover:underline text-sm font-medium">
-          {file.name}
-        </Link>
-      </td>
-      <td className="py-2 px-4 text-sm text-fg-muted hidden md:table-cell max-w-xs truncate">
-        {file.lastCommit?.message || '—'}
-      </td>
-      <td className="py-2 px-4 text-xs text-fg-subtle text-right hidden sm:table-cell whitespace-nowrap">
-        {file.updatedAt ? timeAgo(file.updatedAt) : '—'}
-      </td>
-    </tr>
-  );
-};
-
-// ─── Clone Button ─────────────────────────────────────────────────────────────
-
-const CloneButton: React.FC<{ repoFullName: string }> = ({ repoFullName }) => {
-  const [copied, setCopied] = useState(false);
-  const url = `${window.location.origin}/${repoFullName}`;
-
-  const copy = () => {
-    navigator.clipboard?.writeText(url).catch(() => undefined);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
+const BranchMenu: React.FC<{ owner: string; repo: string; branches: string[]; current: string; defaultBranch: string; dirPath: string }> = ({ owner, repo, branches, current, defaultBranch, dirPath }) => {
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState('');
+  const ref = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => { setOpen(false); setFilter(''); }, []);
+  useDismiss(ref, open, close, btn);
+  const shown = branches.filter((b) => b.toLowerCase().includes(filter.toLowerCase()));
 
   return (
-    <div className="flex items-center gap-1">
-      <input readOnly value={url} className="input text-xs flex-1 min-w-0" />
-      <button onClick={copy} className="btn-secondary btn-sm shrink-0" aria-label={copied ? 'Copied' : 'Copy link'}>
-        {copied ? <Check className="w-3.5 h-3.5 text-success-fg" /> : <Copy className="w-3.5 h-3.5" />}
+    <div ref={ref} className="relative">
+      <button ref={btn} className="btn-secondary max-w-[16rem]" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <GitBranch className="w-4 h-4 text-fg-muted shrink-0" />
+        <span className="truncate font-mono text-[13px]">{current}</span>
+        <ChevronDown className="w-3 h-3 text-fg-muted shrink-0" />
       </button>
+      {open && (
+        <div className="menu menu-left left-0 top-full mt-2 w-72 py-0 overflow-hidden">
+          <div className="p-2 border-b border-border-muted">
+            <label htmlFor="branch-filter" className="sr-only">Find a branch</label>
+            <input id="branch-filter" autoFocus value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a branch" className="input" />
+          </div>
+          <ul role="listbox" aria-label="Branches" className="max-h-72 overflow-auto py-1">
+            {shown.map((b) => (
+              <li key={b} role="option" aria-selected={b === current}>
+                <Link to={refUrl(owner, repo, 'tree', b, dirPath)} onClick={close} className="menu-item">
+                  <Check className={cn('w-4 h-4 shrink-0', b === current ? 'text-accent-fg' : 'invisible')} />
+                  <span className="truncate font-mono text-[13px]">{b}</span>
+                  {b === defaultBranch && <span className="badge-default ml-auto">default</span>}
+                </Link>
+              </li>
+            ))}
+            {shown.length === 0 && <li className="px-3 py-3 text-sm text-fg-muted">No branch matches “{filter}”.</li>}
+          </ul>
+        </div>
+      )}
     </div>
   );
 };
 
-// ─── Language Bar ─────────────────────────────────────────────────────────────
+// ─── Language bar ─────────────────────────────────────────────────────────────
+
+/** Copper steps toward neutral, so segments stay in the palette; the dot and label identify each one. */
+const segmentColor = (i: number) => `color-mix(in oklch, oklch(var(--accent-fg)) ${100 - i * 16}%, oklch(var(--fg-subtle)))`;
 
 const LanguageBar: React.FC<{ languages: Record<string, number> }> = ({ languages }) => {
   const total = Object.values(languages).reduce((s, v) => s + v, 0);
-  if (total === 0) return null;
-
-  const sorted = Object.entries(languages).sort(([, a], [, b]) => b - a).slice(0, 8);
-
+  if (!total) return null;
+  const sorted = Object.entries(languages).sort(([, a], [, b]) => b - a).slice(0, 6);
   return (
     <div>
-      <div className="flex rounded-full overflow-hidden h-2 mb-2">
-        {sorted.map(([lang, bytes]) => (
-          <div
-            key={lang}
-            style={{ width: `${(bytes / total) * 100}%`, background: getLanguageColor(lang) }}
-            title={`${lang}: ${((bytes / total) * 100).toFixed(1)}%`}
-          />
-        ))}
+      <div className="flex h-2 rounded-full overflow-hidden gap-px mb-3" role="img" aria-label={sorted.map(([l, b]) => `${l} ${((b / total) * 100).toFixed(1)}%`).join(', ')}>
+        {sorted.map(([lang, bytes], i) => <span key={lang} style={{ width: `${(bytes / total) * 100}%`, background: segmentColor(i) }} />)}
       </div>
-      <div className="flex flex-wrap gap-3">
-        {sorted.map(([lang, bytes]) => (
-          <span key={lang} className="flex items-center gap-1.5 text-xs text-fg-muted">
-            <span className="w-2.5 h-2.5 rounded-full" style={{ background: getLanguageColor(lang) }} />
-            <span className="font-medium text-fg-DEFAULT">{lang}</span>
-            <span>{((bytes / total) * 100).toFixed(1)}%</span>
-          </span>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+        {sorted.map(([lang, bytes], i) => (
+          <li key={lang} className="flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full" style={{ background: segmentColor(i) }} />
+            <span className="font-semibold text-fg">{lang}</span>
+            <span className="text-fg-muted tabular">{((bytes / total) * 100).toFixed(1)}%</span>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 };
 
-// ─── Main RepoPage ────────────────────────────────────────────────────────────
+// ─── Page ─────────────────────────────────────────────────────────────────────
 
 const RepoPage: React.FC = () => {
   const params = useParams<{ owner: string; repo: string; '*': string }>();
   const { owner, repo } = params;
-  const { user } = useAuthStore();
-  const navigate = useNavigate();
-  const [showBranches, setShowBranches] = useState(false);
-  const queryClient = useQueryClient();
-  const [starredOverride, setStarredOverride] = useState<boolean | null>(null);
-  const [showClone, setShowClone] = useState(false);
 
-  const { data: repoData, isLoading, isError } = useQuery({
+  const { data: repoData } = useQuery({
     queryKey: ['repo', owner, repo],
     queryFn: () => reposApi.getByFullName(owner!, repo!).then((r) => r.data.data),
     enabled: !!owner && !!repo,
   });
-
-  const repository: Repository | null = repoData?.repository || null;
+  const repository: Repository | undefined = repoData?.repository;
   const permissions: RepoPermissions | undefined = repoData?.permissions;
   const { branch, path: dirPath } = splitRef(params['*'] || '', repository?.branches, repository?.defaultBranch || 'main');
-  useRepoEvents(owner, repo, repository?._id);
 
-  // Derive starred state: use manual override if set, otherwise use API response
-  const starred = starredOverride !== null ? starredOverride : (repoData?.isStarred ?? false);
-
-  const { data: filesData, isLoading: filesLoading } = useQuery({
+  const { data: filesData, isLoading: filesLoading, isError: filesError } = useQuery({
     queryKey: ['repo-files', owner, repo, branch, dirPath],
     queryFn: () => reposApi.getFiles(owner!, repo!, branch, dirPath).then((r) => r.data.data),
     enabled: !!repository,
+    retry: false,
   });
 
-  const { data: readmeData } = useQuery({
-    queryKey: ['repo-readme', owner, repo, branch, dirPath],
-    queryFn: () =>
-      reposApi.getFile(owner!, repo!, branch, dirPath ? `${dirPath}/README.md` : 'README.md')
-        .then((r) => r.data.data?.file?.content || '')
-        .catch(() => ''),
+  const { data: latest } = useQuery({
+    queryKey: ['commits', owner, repo, branch, 'latest'],
+    queryFn: () => reposApi.getCommits(owner!, repo!, branch, 1).then((r) => ({
+      commit: (r.data.data?.commits?.[0] ?? null) as Commit | null,
+      total: (r.data.meta?.total ?? 0) as number,
+    })),
     enabled: !!repository,
   });
 
-  const { data: issueCount } = useQuery({
-    queryKey: ['issue-count', owner, repo],
-    queryFn: () => issuesApi.list(owner!, repo!, { state: 'open', limit: '1' }).then((r) => r.data.meta?.total || 0),
-    enabled: !!repository,
-  });
-
-  const { data: prCount } = useQuery({
-    queryKey: ['pr-count', owner, repo],
-    queryFn: () => pullsApi.list(owner!, repo!, { state: 'open', limit: '1' }).then((r) => r.data.meta?.total || 0),
-    enabled: !!repository,
-  });
-
-  const starMutation = useMutation({
-    mutationFn: () => reposApi.star(owner!, repo!),
-    onSuccess: () => {
-      setStarredOverride(!starred);
-      queryClient.invalidateQueries({ queryKey: ['repo', owner, repo] });
-    },
-  });
-
-  const forkMutation = useMutation({
-    mutationFn: () => reposApi.fork(owner!, repo!),
-    onSuccess: (res) => {
-      const fork = res.data.data?.repository;
-      if (fork?.fullName) navigate(`/${fork.fullName}`);
-    },
-  });
-
-  if (isLoading) {
-    return (
-      <div className="page-container py-6">
-        <div className="skeleton h-8 w-72 mb-4" />
-        <div className="skeleton h-4 w-48 mb-8" />
-        <SkeletonCard />
-      </div>
-    );
-  }
-
-  if (isError || !repository) {
-    return (
-      <div className="page-container py-16 text-center">
-        <AlertCircle className="w-12 h-12 text-danger-fg mx-auto mb-3" />
-        <h1 className="text-2xl font-bold text-fg-DEFAULT mb-2">Repository not found</h1>
-        <p className="text-fg-muted mb-4">This repository doesn't exist or you don't have access.</p>
-        <Link to="/" className="btn-primary btn">Go home</Link>
-      </div>
-    );
-  }
-
-  const isOwner = !!permissions?.isOwner;
-  const canWrite = !!permissions?.canWrite;
-  const canAdmin = !!permissions?.canAdmin;
   const files: FileEntry[] = filesData?.files || [];
+  const readme = files.find((f) => f.type === 'file' && /^readme(\.md|\.markdown|\.txt)?$/i.test(f.name));
+  const { data: readmeText } = useQuery({
+    queryKey: ['repo-readme', owner, repo, branch, readme?.path],
+    queryFn: () => reposApi.getFile(owner!, repo!, branch, readme!.path).then((r) => (r.data.data?.file?.content as string) || ''),
+    enabled: !!readme,
+  });
+
+  if (!repository) return null;
+  const canWrite = !!permissions?.canWrite && !repository.isArchived;
   const crumbs = dirPath ? dirPath.split('/') : [];
+  const author = latest?.commit?.author;
 
   return (
-    <div>
-      {/* ─── Header ─── */}
-      <div className="border-b border-border-DEFAULT bg-canvas-subtle">
-        <div className="page-container py-4">
-          {/* Breadcrumb */}
-          <div className="flex items-center gap-2 mb-3 flex-wrap">
-            <BookOpen className="w-4 h-4 text-fg-muted" />
-            <Link to={`/${owner}`} className="text-accent-fg hover:underline font-medium">{owner}</Link>
-            <span className="text-fg-muted">/</span>
-            <Link to={`/${owner}/${repo}`} className="text-accent-fg hover:underline font-bold text-lg">{repo}</Link>
-            {repository.isPrivate && (
-              <span className="badge-default badge"><Lock className="w-3 h-3" /> Private</span>
+    <div className="page-container py-6">
+      <div className="grid lg:grid-cols-[minmax(0,1fr)_18rem] gap-8">
+        <div className="min-w-0">
+          {/* Toolbar */}
+          <div className="flex flex-wrap items-center gap-3 mb-3">
+            <BranchMenu owner={owner!} repo={repo!} branches={repository.branches} current={branch} defaultBranch={repository.defaultBranch} dirPath={dirPath} />
+            {crumbs.length > 0 && (
+              <PathRail
+                label="Folder"
+                items={[
+                  { label: repo, to: refUrl(owner!, repo!, 'tree', branch) },
+                  ...crumbs.map((c, i) => ({ label: c, to: refUrl(owner!, repo!, 'tree', branch, crumbs.slice(0, i + 1).join('/')) })),
+                ]}
+              />
             )}
-          </div>
-
-          {/* Tabs */}
-          <div className="flex items-center gap-0 border-b -mb-4 overflow-x-auto no-scrollbar">
-            <Link to={`/${owner}/${repo}`} className="tab-item active flex items-center gap-1.5">
-              <Code className="w-4 h-4" /> Code
-            </Link>
-            <Link to={`/${owner}/${repo}/issues`} className="tab-item flex items-center gap-1.5">
-              <AlertCircle className="w-4 h-4" /> Issues
-              {issueCount > 0 && <span className="tab-counter">{issueCount}</span>}
-            </Link>
-            <Link to={`/${owner}/${repo}/pull`} className="tab-item flex items-center gap-1.5">
-              <GitPullRequest className="w-4 h-4" /> Pull requests
-              {prCount > 0 && <span className="tab-counter">{prCount}</span>}
-            </Link>
-            {canAdmin && (
-              <Link to={`/${owner}/${repo}/settings`} className="tab-item flex items-center gap-1.5">
-                <Settings className="w-4 h-4" /> Settings
-              </Link>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* ─── Body ─── */}
-      <div className="page-container py-6">
-        <div className="flex gap-6">
-          {/* Main */}
-          <div className="flex-1 min-w-0">
-            {/* Action bar */}
-            <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
-              <div className="flex items-center gap-2">
-                {/* Branch selector */}
-                <div className="relative">
-                  <button
-                    className="btn-secondary btn-sm flex items-center gap-1.5"
-                    aria-haspopup="listbox"
-                    aria-expanded={showBranches}
-                    onClick={() => setShowBranches((v) => !v)}
-                  >
-                    <GitBranch className="w-3.5 h-3.5" />
-                    <span className="max-w-[12rem] truncate">{branch}</span>
-                    <ChevronDown className="w-3 h-3" />
-                  </button>
-                  {showBranches && (
-                    <ul role="listbox" aria-label="Switch branch" className="absolute left-0 top-full mt-1 w-64 max-h-72 overflow-auto bg-canvas-overlay border border-border-DEFAULT rounded-lg py-1 shadow-overlay z-10">
-                      {repository.branches.map((b) => (
-                        <li key={b} role="option" aria-selected={b === branch}>
-                          <Link
-                            to={refUrl(owner!, repo!, 'tree', b, dirPath)}
-                            onClick={() => setShowBranches(false)}
-                            className={cn('flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-canvas-subtle', b === branch && 'font-semibold')}
-                          >
-                            {b === branch ? <Check className="w-3.5 h-3.5" /> : <span className="w-3.5" />}
-                            <span className="truncate">{b}</span>
-                            {b === repository.defaultBranch && <span className="badge-default badge ml-auto">default</span>}
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                {crumbs.length > 0 && (
-                  <nav aria-label="Folder" className="flex items-center gap-1 text-sm flex-wrap">
-                    <Link to={refUrl(owner!, repo!, 'tree', branch)} className="text-accent-fg hover:underline font-medium">{repo}</Link>
-                    {crumbs.map((c, i) => (
-                      <React.Fragment key={i}>
-                        <ChevronRight className="w-3.5 h-3.5 text-fg-subtle" />
-                        {i === crumbs.length - 1
-                          ? <span className="font-medium text-fg-DEFAULT">{c}</span>
-                          : <Link to={refUrl(owner!, repo!, 'tree', branch, crumbs.slice(0, i + 1).join('/'))} className="text-accent-fg hover:underline">{c}</Link>}
-                      </React.Fragment>
-                    ))}
-                  </nav>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                {user && !isOwner && (
-                  <button onClick={() => forkMutation.mutate()} disabled={forkMutation.isPending} className="btn-secondary btn-sm flex items-center gap-1.5">
-                    <GitFork className="w-3.5 h-3.5" /> Fork
-                    <span className="tab-counter">{formatCount(repository.forksCount)}</span>
-                  </button>
-                )}
-                <button
-                  onClick={() => (user ? starMutation.mutate() : navigate(`/login?next=${encodeURIComponent(`/${owner}/${repo}`)}`))}
-                  disabled={starMutation.isPending}
-                  aria-pressed={starred}
-                  className={cn('btn-secondary btn-sm flex items-center gap-1.5', starred && 'text-warning-fg')}>
-                  <Star className={cn('w-3.5 h-3.5', starred && 'fill-warning-fg')} />
-                  {starred ? 'Unstar' : 'Star'}
-                  <span className="tab-counter">{formatCount(repository.starsCount)}</span>
-                </button>
-                <div className="relative">
-                  <button onClick={() => setShowClone(!showClone)} className="btn-primary btn-sm flex items-center gap-1.5">
-                    <Download className="w-3.5 h-3.5" /> Clone
-                    <ChevronDown className="w-3 h-3" />
-                  </button>
-                  {showClone && (
-                    <div className="absolute right-0 top-full mt-1 w-80 bg-canvas-overlay border border-border-DEFAULT rounded-lg p-3 shadow-overlay z-10">
-                      <p className="text-xs font-medium text-fg-DEFAULT mb-1">Repository address</p>
-                      <p className="text-xs text-fg-muted mb-2">
-                        GitForge stores files in its own database, so <code>git clone</code> over HTTPS is not available yet. Share this link to the repository instead.
-                      </p>
-                      <CloneButton repoFullName={repository.fullName} />
-                    </div>
-                  )}
-                </div>
-                {canWrite && !repository.isArchived && (
-                  <Link to={`/${owner}/${repo}/new/${branch}${dirPath ? `?dir=${encodeURIComponent(dirPath)}` : ''}`} className="btn-primary btn-sm flex items-center gap-1.5">
-                    <Plus className="w-3.5 h-3.5" /> Add file
-                  </Link>
-                )}
-              </div>
+            <div className="ml-auto flex items-center gap-2">
+              {canWrite && (
+                <Link to={`/${owner}/${repo}/new/${branch}${dirPath ? `?dir=${encodeURIComponent(dirPath)}` : ''}`} className="btn-secondary">
+                  <Plus className="w-4 h-4" /> Add file
+                </Link>
+              )}
             </div>
+          </div>
 
-            {/* File table */}
-            <div className="card overflow-hidden mb-4">
-              {filesLoading ? (
-                <div className="p-4 space-y-2">
-                  {[...Array(6)].map((_, i) => <div key={i} className="skeleton h-8 w-full" />)}
-                </div>
-              ) : files.length > 0 ? (
-                <table className="w-full">
-                  <tbody className="divide-y divide-border-muted">
-                    {crumbs.length > 0 && (
-                      <tr className="hover:bg-canvas-subtle">
-                        <td className="py-2 px-4 w-8"><Folder className="w-4 h-4 text-fg-subtle" /></td>
-                        <td className="py-2 px-2" colSpan={3}>
-                          <Link to={refUrl(owner!, repo!, 'tree', branch, crumbs.slice(0, -1).join('/'))} className="text-accent-fg hover:underline text-sm" aria-label="Parent folder">..</Link>
-                        </td>
-                      </tr>
-                    )}
-                    {files.map((f) => (
-                        <FileRow key={f._id} file={f} owner={owner!} repo={repo!} branch={branch} />
-                      ))}
-                  </tbody>
-                </table>
+          {/* Files */}
+          <div className="card overflow-hidden mb-6">
+            <div className="card-header justify-between rounded-none">
+              {latest?.commit ? (
+                <span className="flex items-center gap-2 min-w-0">
+                  <span className="font-semibold shrink-0">{author?.name}</span>
+                  <span className="text-fg-muted truncate">{latest.commit.message}</span>
+                </span>
               ) : (
-                <EmptyState
-                  preset="noRepos"
-                  title="Empty repository"
-                  description={canWrite ? 'This branch has no files yet. Add one to get started.' : 'This branch has no files yet.'}
-                />
+                <span className="text-fg-muted">No commits on this branch yet</span>
+              )}
+              {latest?.commit && (
+                <span className="flex items-center gap-3 shrink-0 text-xs text-fg-muted">
+                  <code className="hidden sm:inline">{latest.commit.shortSha || latest.commit.sha.slice(0, 7)}</code>
+                  <time dateTime={latest.commit.createdAt}>{timeAgo(latest.commit.createdAt)}</time>
+                  <span className="tabular">{latest.total} {latest.total === 1 ? 'commit' : 'commits'}</span>
+                </span>
               )}
             </div>
 
-            {/* README */}
-            {readmeData && (
-              <div className="card">
-                <div className="flex items-center gap-2 p-4 border-b border-border-DEFAULT">
-                  <File className="w-4 h-4 text-fg-muted" />
-                  <span className="text-sm font-medium text-fg-DEFAULT">README.md</span>
-                </div>
-                <div className="p-6 prose-gitforge">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                    {readmeData}
-                  </ReactMarkdown>
-                </div>
+            {filesLoading ? (
+              <div className="divide-y divide-border-muted" aria-busy="true">
+                {[...Array(5)].map((_, i) => <div key={i} className="h-10 px-4 flex items-center"><div className="skeleton h-3.5" style={{ width: `${30 + ((i * 17) % 40)}%` }} /></div>)}
               </div>
+            ) : filesError ? (
+              <EmptyState compact title="This folder doesn't exist on this branch" description={<>Try the <Link to={refUrl(owner!, repo!, 'tree', branch)}>top of {branch}</Link> or switch branch.</>} />
+            ) : files.length === 0 ? (
+              <EmptyState
+                compact
+                preset="noRepos"
+                title={crumbs.length ? 'This folder is empty' : 'No files yet'}
+                description={canWrite ? 'Add a file to start this branch.' : 'Nothing has been added to this branch yet.'}
+                action={canWrite ? { label: 'Add a file', href: `/${owner}/${repo}/new/${branch}${dirPath ? `?dir=${encodeURIComponent(dirPath)}` : ''}` } : undefined}
+              />
+            ) : (
+              <table className="w-full text-sm">
+                <caption className="sr-only">Files in {dirPath || repo} on {branch}</caption>
+                <tbody className="divide-y divide-border-muted">
+                  {crumbs.length > 0 && (
+                    <tr className="hover:bg-canvas-subtle">
+                      <td className="pl-4 pr-2 h-10 w-8"><Folder className="w-4 h-4 text-fg-subtle" aria-hidden /></td>
+                      <td colSpan={3}><Link to={refUrl(owner!, repo!, 'tree', branch, crumbs.slice(0, -1).join('/'))} className="text-fg-muted" aria-label="Up one folder">..</Link></td>
+                    </tr>
+                  )}
+                  {files.map((f) => (
+                    <tr key={f._id} className="hover:bg-canvas-subtle">
+                      <td className="pl-4 pr-2 h-10 w-8">
+                        {f.type === 'directory' ? <Folder className="w-4 h-4 text-accent-fg fill-accent-fg/15" aria-hidden /> : <File className="w-4 h-4 text-fg-subtle" aria-hidden />}
+                      </td>
+                      <td className="pr-4 min-w-0">
+                        <Link to={refUrl(owner!, repo!, f.type === 'directory' ? 'tree' : 'blob', branch, f.path)} className="text-fg hover:text-accent-fg">
+                          {f.name}
+                        </Link>
+                      </td>
+                      <td className="pr-4 text-fg-muted hidden md:table-cell max-w-xs truncate">{f.lastCommit?.message}</td>
+                      <td className="pr-4 text-xs text-fg-muted text-right whitespace-nowrap hidden sm:table-cell">{f.updatedAt ? timeAgo(f.updatedAt) : ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
           </div>
 
-          {/* Sidebar */}
-          <aside className="hidden lg:block w-72 shrink-0">
-            <div className="space-y-4">
-              {/* About */}
-              <div>
-                <h3 className="text-sm font-semibold text-fg-DEFAULT mb-3">About</h3>
-                {repository.description && <p className="text-sm text-fg-muted mb-3">{repository.description}</p>}
-                {repository.homepage && (
-                  <a href={repository.homepage} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm text-accent-fg hover:underline mb-2">
-                    <Globe className="w-3.5 h-3.5" /> {repository.homepage}
-                  </a>
-                )}
-                {repository.topics.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mb-3">
-                    {repository.topics.map((t) => <span key={t} className="badge-accent badge">{t}</span>)}
-                  </div>
-                )}
-                <div className="space-y-1.5 text-sm text-fg-muted">
-                  <div className="flex items-center gap-2"><Star className="w-4 h-4" /> <strong className="text-fg-DEFAULT">{formatCount(repository.starsCount)}</strong> stars</div>
-                  <div className="flex items-center gap-2"><Eye className="w-4 h-4" /> <strong className="text-fg-DEFAULT">{formatCount(repository.watchersCount)}</strong> watching</div>
-                  <div className="flex items-center gap-2"><GitFork className="w-4 h-4" /> <strong className="text-fg-DEFAULT">{formatCount(repository.forksCount)}</strong> forks</div>
-                </div>
+          {/* README */}
+          {readme && (
+            <section className="card" aria-labelledby="readme-title">
+              <div className="card-header">
+                <BookOpen className="w-4 h-4 text-fg-muted" aria-hidden />
+                <h2 id="readme-title" className="font-semibold">{readme.name}</h2>
               </div>
-
-              {/* Languages */}
-              {repository.languages && Object.keys(repository.languages).length > 0 && (
-                <div>
-                  <h3 className="text-sm font-semibold text-fg-DEFAULT mb-3">Languages</h3>
-                  <LanguageBar languages={repository.languages} />
-                </div>
-              )}
-            </div>
-          </aside>
+              <div className="px-6 py-5 prose-gitforge">
+                {readmeText === undefined ? <div className="space-y-2"><div className="skeleton h-4 w-2/3" /><div className="skeleton h-4 w-1/2" /></div> : <ReactMarkdown remarkPlugins={[remarkGfm]}>{readmeText}</ReactMarkdown>}
+              </div>
+            </section>
+          )}
         </div>
+
+        {/* About */}
+        <aside className="space-y-6 text-sm" aria-label="About this repository">
+          <section>
+            <h2 className="font-semibold mb-2">About</h2>
+            {repository.description ? <p className="text-fg mb-3">{repository.description}</p> : <p className="text-fg-muted italic mb-3">No description.</p>}
+            {repository.homepage && (
+              <a href={repository.homepage} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 mb-3 break-all">
+                <Globe className="w-4 h-4 shrink-0" /> {repository.homepage.replace(/^https?:\/\//, '')}
+              </a>
+            )}
+            {repository.topics.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5 mb-3">
+                {repository.topics.map((t) => <li key={t}><Link to={`/search?q=${encodeURIComponent(t)}&type=repositories`} className="badge-accent hover:no-underline">{t}</Link></li>)}
+              </ul>
+            )}
+            <ul className="space-y-1.5 text-fg-muted">
+              {repository.license && <li className="flex items-center gap-2"><Scale className="w-4 h-4" /> {repository.license}</li>}
+              <li className="flex items-center gap-2"><Star className="w-4 h-4" /> <strong className="text-fg tabular">{formatCount(repository.starsCount)}</strong> {repository.starsCount === 1 ? "star" : "stars"}</li>
+              <li className="flex items-center gap-2"><Eye className="w-4 h-4" /> <strong className="text-fg tabular">{formatCount(repository.watchersCount)}</strong> watching</li>
+              <li className="flex items-center gap-2"><GitFork className="w-4 h-4" /> <strong className="text-fg tabular">{formatCount(repository.forksCount)}</strong> {repository.forksCount === 1 ? "fork" : "forks"}</li>
+              <li className="flex items-center gap-2"><GitBranch className="w-4 h-4" /> <strong className="text-fg tabular">{repository.branches.length}</strong> {repository.branches.length === 1 ? 'branch' : 'branches'}</li>
+            </ul>
+          </section>
+          {repository.languages && Object.keys(repository.languages).length > 0 && (
+            <section className="pt-6 border-t border-border-muted">
+              <h2 className="font-semibold mb-3">Languages</h2>
+              <LanguageBar languages={repository.languages} />
+            </section>
+          )}
+        </aside>
       </div>
     </div>
   );

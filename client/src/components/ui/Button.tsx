@@ -62,7 +62,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <motion.button
         ref={ref}
-        whileTap={isDisabled ? undefined : { scale: 0.96 }}
+        whileTap={isDisabled ? undefined : { scale: 0.97 }}
         transition={{ duration: 0.1 }}
         className={cn(
           variantClasses[variant],

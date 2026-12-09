@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { motion } from 'framer-motion';
-import { Lock, Globe, BookOpen, Check, Loader2, X, AlertCircle } from 'lucide-react';
+import { Lock, Globe, Check, Loader2, X, AlertCircle } from 'lucide-react';
 import { reposApi, getApiError } from '@services/api';
 import { useAuthStore } from '@store/authStore';
 import { cn } from '@utils/index';
@@ -73,8 +72,8 @@ const CreateRepoPage: React.FC = () => {
 
   return (
     <div className="page-container py-10 max-w-2xl">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-        <h1 className="text-2xl font-bold text-fg-DEFAULT mb-2">Create a new repository</h1>
+      <div>
+        <h1 className="text-2xl font-bold text-fg mb-2">Create a new repository</h1>
         <p className="text-sm text-fg-muted mb-8">A repository contains all project files, including revision history.</p>
 
         {serverError && (
@@ -87,9 +86,9 @@ const CreateRepoPage: React.FC = () => {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
           {/* Owner + Name */}
           <div>
-            <label className="block text-sm font-medium text-fg-DEFAULT mb-2">Repository name <span className="text-danger-fg">*</span></label>
+            <label className="block text-sm font-medium text-fg mb-2">Repository name <span className="text-danger-fg">*</span></label>
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 px-3 py-1.5 bg-canvas-subtle border border-border-DEFAULT rounded text-sm text-fg-muted">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-canvas-subtle border border-border rounded text-sm text-fg-muted">
                 <img src={user?.avatar || ''} alt="" className="w-5 h-5 rounded-full" />
                 {user?.username}
               </div>
@@ -112,13 +111,13 @@ const CreateRepoPage: React.FC = () => {
 
           {/* Description */}
           <div>
-            <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">Description <span className="text-fg-subtle">(optional)</span></label>
+            <label className="block text-sm font-medium text-fg mb-1.5">Description <span className="text-fg-subtle">(optional)</span></label>
             <input {...register('description')} type="text" className="input" placeholder="A short description of your project" />
           </div>
 
           {/* Visibility */}
           <div>
-            <label className="block text-sm font-medium text-fg-DEFAULT mb-3">Visibility</label>
+            <label className="block text-sm font-medium text-fg mb-3">Visibility</label>
             <div className="space-y-2">
               {[
                 { value: false, icon: Globe, label: 'Public', desc: 'Anyone on the internet can see this repository.' },
@@ -128,7 +127,7 @@ const CreateRepoPage: React.FC = () => {
                   key={String(value)}
                   className={cn(
                     'flex items-start gap-4 p-4 rounded-lg border cursor-pointer transition-all',
-                    isPrivate === value ? 'border-accent-emphasis bg-accent-subtle' : 'border-border-DEFAULT hover:border-accent-emphasis'
+                    isPrivate === value ? 'border-accent-emphasis bg-accent-subtle' : 'border-border hover:border-accent-emphasis'
                   )}
                 >
                   <input type="radio" value={String(value)} className="hidden" {...register('isPrivate', { setValueAs: (v) => v === 'true' })} defaultChecked={!value} />
@@ -137,7 +136,7 @@ const CreateRepoPage: React.FC = () => {
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-fg-DEFAULT">{label}</span>
+                      <span className="font-medium text-fg">{label}</span>
                       {isPrivate === value && <Check className="w-4 h-4 text-accent-fg" />}
                     </div>
                     <p className="text-sm text-fg-muted">{desc}</p>
@@ -154,20 +153,20 @@ const CreateRepoPage: React.FC = () => {
             <label className="flex items-start gap-3 cursor-pointer">
               <input {...register('initReadme')} type="checkbox" className="mt-0.5 w-4 h-4 rounded accent-accent-emphasis" />
               <div>
-                <p className="text-sm font-medium text-fg-DEFAULT">Add a README file</p>
+                <p className="text-sm font-medium text-fg">Add a README file</p>
                 <p className="text-xs text-fg-muted">Describe your project so others can understand it.</p>
               </div>
             </label>
 
             <div>
-              <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">.gitignore template</label>
+              <label className="block text-sm font-medium text-fg mb-1.5">.gitignore template</label>
               <select {...register('gitignore')} className="input max-w-xs">
                 {GITIGNORES.map((g) => <option key={g} value={g === 'None' ? '' : g}>{g}</option>)}
               </select>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">License</label>
+              <label className="block text-sm font-medium text-fg mb-1.5">License</label>
               <select {...register('license')} className="input max-w-xs">
                 {LICENSES.map((l) => <option key={l} value={l === 'None' ? '' : l}>{l}</option>)}
               </select>
@@ -176,7 +175,7 @@ const CreateRepoPage: React.FC = () => {
 
           {/* Topics */}
           <div>
-            <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">Topics</label>
+            <label className="block text-sm font-medium text-fg mb-1.5">Topics</label>
             <input
               type="text"
               value={topicInput}
@@ -205,7 +204,7 @@ const CreateRepoPage: React.FC = () => {
             {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Creating...</> : 'Create repository'}
           </button>
         </form>
-      </motion.div>
+      </div>
     </div>
   );
 };

@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Star, GitFork, BookOpen, Lock, GitBranch, Eye } from 'lucide-react';
+import { Star, GitFork, BookOpen, Lock} from 'lucide-react';
 import { Repository, User } from '@/types';
 import { cn, formatCount, getLanguageColor, timeAgo } from '@utils/index';
 
@@ -50,9 +49,7 @@ const RepoCard: React.FC<RepoCardProps> = ({
 
   if (variant === 'featured') {
     return (
-      <motion.div
-        whileHover={{ y: -2, boxShadow: '0 0 0 1px #1f6feb, 0 8px 24px rgba(88,166,255,0.15)' }}
-        transition={{ duration: 0.15 }}
+      <div
         className={cn('card p-5 cursor-pointer group', className)}
       >
         <Link to={`/${repo.fullName}`} className="block no-underline">
@@ -89,13 +86,13 @@ const RepoCard: React.FC<RepoCardProps> = ({
             </span>
           </div>
         </Link>
-      </motion.div>
+      </div>
     );
   }
 
   // Default list variant
   return (
-    <div className={cn('py-4 border-b border-border-DEFAULT last:border-0', className)}>
+    <div className={cn('py-4 border-b border-border last:border-0', className)}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap mb-1">

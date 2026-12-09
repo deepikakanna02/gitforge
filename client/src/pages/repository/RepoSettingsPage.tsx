@@ -26,7 +26,6 @@ const RepoSettingsPage: React.FC = () => {
       description: repository?.description || '',
       homepage: repository?.homepage || '',
       hasIssues: repository?.hasIssues ?? true,
-      hasWiki: repository?.hasWiki ?? true,
     },
   });
 
@@ -49,34 +48,33 @@ const RepoSettingsPage: React.FC = () => {
 
   return (
     <div className="page-container py-8 max-w-2xl">
-      <h1 className="text-2xl font-bold text-fg-DEFAULT mb-8">Repository Settings</h1>
+      <h1 className="text-2xl font-bold text-fg mb-8">Repository Settings</h1>
 
       {/* General */}
       <section className="card p-6 mb-6">
-        <h2 className="text-lg font-semibold text-fg-DEFAULT mb-5">General</h2>
+        <h2 className="text-lg font-semibold text-fg mb-5">General</h2>
         <form onSubmit={handleSubmit(onSave)} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">Repository name</label>
+            <label className="block text-sm font-medium text-fg mb-1.5">Repository name</label>
             <input type="text" defaultValue={repo} className="input max-w-sm" readOnly />
           </div>
           <div>
-            <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">Description</label>
+            <label className="block text-sm font-medium text-fg mb-1.5">Description</label>
             <input {...register('description')} type="text" className="input" placeholder="Short description" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">Website</label>
+            <label className="block text-sm font-medium text-fg mb-1.5">Website</label>
             <input {...register('homepage')} type="url" className="input" placeholder="https://example.com" />
           </div>
 
           <div className="space-y-2">
-            <h3 className="text-sm font-medium text-fg-DEFAULT">Features</h3>
+            <h3 className="text-sm font-medium text-fg">Features</h3>
             {[
               { key: 'hasIssues', label: 'Issues' },
-              { key: 'hasWiki', label: 'Wiki' },
             ].map(({ key, label }) => (
               <label key={key} className="flex items-center gap-3 cursor-pointer">
                 <input {...register(key as any)} type="checkbox" className="w-4 h-4 rounded accent-accent-emphasis" />
-                <span className="text-sm text-fg-DEFAULT">{label}</span>
+                <span className="text-sm text-fg">{label}</span>
               </label>
             ))}
           </div>
@@ -97,7 +95,7 @@ const RepoSettingsPage: React.FC = () => {
           {/* Archive */}
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="font-medium text-fg-DEFAULT">Archive this repository</p>
+              <p className="font-medium text-fg">Archive this repository</p>
               <p className="text-sm text-fg-muted">Mark this repository as archived and read-only.</p>
             </div>
             <button className="btn-danger btn shrink-0"><Archive className="w-4 h-4" /> Archive</button>
@@ -107,7 +105,7 @@ const RepoSettingsPage: React.FC = () => {
 
           {/* Delete */}
           <div>
-            <p className="font-medium text-fg-DEFAULT mb-1">Delete this repository</p>
+            <p className="font-medium text-fg mb-1">Delete this repository</p>
             <p className="text-sm text-fg-muted mb-3">
               Once deleted, there is no going back. Please be certain.
             </p>

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
 import { GitPullRequest, ArrowLeft, GitMerge, Send, AlertCircle } from 'lucide-react';
 import { pullsApi, reposApi, getApiError } from '@services/api';
 
@@ -91,17 +90,15 @@ const NewPullRequestPage: React.FC = () => {
           Back to Pull Requests
         </Link>
         <span className="text-fg-muted">/</span>
-        <span className="text-fg-DEFAULT font-medium">New Pull Request</span>
+        <span className="text-fg font-medium">New Pull Request</span>
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
+      <div
         className="card p-6"
       >
         <div className="flex items-center gap-3 mb-6">
           <GitPullRequest className="w-5 h-5 text-success-fg" />
-          <h1 className="text-xl font-bold text-fg-DEFAULT">Open a new pull request</h1>
+          <h1 className="text-xl font-bold text-fg">Open a new pull request</h1>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -147,7 +144,7 @@ const NewPullRequestPage: React.FC = () => {
 
           {/* Title */}
           <div>
-            <label htmlFor="pr-title" className="block text-sm font-medium text-fg-DEFAULT mb-1.5">
+            <label htmlFor="pr-title" className="block text-sm font-medium text-fg mb-1.5">
               Title <span className="text-danger-fg">*</span>
             </label>
             <input
@@ -166,7 +163,7 @@ const NewPullRequestPage: React.FC = () => {
 
           {/* Body */}
           <div>
-            <label htmlFor="pr-body" className="block text-sm font-medium text-fg-DEFAULT mb-1.5">
+            <label htmlFor="pr-body" className="block text-sm font-medium text-fg mb-1.5">
               Description
             </label>
             <textarea
@@ -185,10 +182,10 @@ const NewPullRequestPage: React.FC = () => {
               type="checkbox"
               checked={isDraft}
               onChange={(e) => setIsDraft(e.target.checked)}
-              className="w-4 h-4 rounded border-border-DEFAULT accent-accent-fg"
+              className="w-4 h-4 rounded border-border accent-accent-fg"
             />
             <div>
-              <span className="text-sm font-medium text-fg-DEFAULT">Draft pull request</span>
+              <span className="text-sm font-medium text-fg">Draft pull request</span>
               <p className="text-xs text-fg-muted">Draft PRs cannot be merged until marked as ready.</p>
             </div>
           </label>
@@ -222,7 +219,7 @@ const NewPullRequestPage: React.FC = () => {
             </button>
           </div>
         </form>
-      </motion.div>
+      </div>
     </div>
   );
 };

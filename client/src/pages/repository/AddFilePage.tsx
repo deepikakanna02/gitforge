@@ -1,7 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, Save, FileCode, AlertCircle, Loader2,
   Upload, FilePlus, X, FileText,
@@ -218,13 +217,13 @@ const AddFilePage: React.FC = () => {
           {owner}/{repo}
         </Link>
         <span className="text-fg-subtle">/</span>
-        <span className="text-fg-DEFAULT font-medium">
+        <span className="text-fg font-medium">
           {editPath ? `Edit ${editPath}` : mode === 'create' ? 'Create new file' : 'Upload file'}
         </span>
         {editPath && existingLoading && <Loader2 className="w-4 h-4 animate-spin text-fg-muted" />}
       </div>
 
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+      <div>
         {/* Mode switcher */}
         <div className="flex items-center gap-2 mb-4">
           <button
@@ -256,13 +255,10 @@ const AddFilePage: React.FC = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <AnimatePresence mode="wait">
+          <>
             {mode === 'create' ? (
-              <motion.div
+              <div
                 key="create"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
                 className="space-y-4"
               >
                 {/* File path */}
@@ -289,7 +285,7 @@ const AddFilePage: React.FC = () => {
 
                 {/* Content editor */}
                 <div className="card overflow-hidden">
-                  <div className="flex items-center gap-2 px-4 py-2 border-b border-border-DEFAULT bg-canvas-subtle">
+                  <div className="flex items-center gap-2 px-4 py-2 border-b border-border bg-canvas-subtle">
                     <FileCode className="w-4 h-4 text-fg-muted" />
                     <span className="text-sm text-fg-muted font-mono">
                       {filePath || 'new file'}
@@ -300,18 +296,15 @@ const AddFilePage: React.FC = () => {
                     onChange={(e) => setContent(e.target.value)}
                     placeholder="Enter file content here…"
                     rows={22}
-                    className="w-full bg-canvas-DEFAULT text-fg-DEFAULT font-mono text-sm p-4 resize-y border-none outline-none"
+                    className="w-full bg-canvas text-fg font-mono text-sm p-4 resize-y border-none outline-none"
                     style={{ minHeight: '380px' }}
                     spellCheck={false}
                   />
                 </div>
-              </motion.div>
+              </div>
             ) : (
-              <motion.div
+              <div
                 key="upload"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
                 className="space-y-4"
               >
                 {/* Drop zone or file preview */}
@@ -326,12 +319,12 @@ const AddFilePage: React.FC = () => {
                       'border-2 border-dashed transition-colors',
                       isDragging
                         ? 'border-accent-emphasis bg-accent-subtle'
-                        : 'border-border-DEFAULT hover:border-accent-muted hover:bg-canvas-subtle'
+                        : 'border-border hover:border-accent-muted hover:bg-canvas-subtle'
                     )}
                   >
                     <Upload className={cn('w-10 h-10', isDragging ? 'text-accent-fg' : 'text-fg-muted')} />
                     <div className="text-center">
-                      <p className="font-medium text-fg-DEFAULT">
+                      <p className="font-medium text-fg">
                         {isDragging ? 'Drop file here' : 'Drag & drop a file here'}
                       </p>
                       <p className="text-sm text-fg-muted mt-1">
@@ -361,7 +354,7 @@ const AddFilePage: React.FC = () => {
                           <FileText className="w-5 h-5 text-accent-fg" />
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-fg-DEFAULT">{uploadedFile.name}</p>
+                          <p className="text-sm font-medium text-fg">{uploadedFile.name}</p>
                           <p className="text-xs text-fg-muted">
                             {(uploadedFile.size / 1024).toFixed(1)} KB
                           </p>
@@ -401,7 +394,7 @@ const AddFilePage: React.FC = () => {
                       <label className="block text-xs font-medium text-fg-muted mb-1">
                         Content preview
                       </label>
-                      <div className="card bg-canvas-subtle p-3 rounded font-mono text-xs text-fg-DEFAULT overflow-auto max-h-48 whitespace-pre">
+                      <div className="card bg-canvas-subtle p-3 rounded font-mono text-xs text-fg overflow-auto max-h-48 whitespace-pre">
                         {uploadContent.slice(0, 2000)}
                         {uploadContent.length > 2000 && (
                           <span className="text-fg-muted">
@@ -427,13 +420,13 @@ const AddFilePage: React.FC = () => {
                     />
                   </div>
                 )}
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
+          </>
 
           {/* Commit section */}
           <div className="card p-5">
-            <h3 className="text-sm font-semibold text-fg-DEFAULT mb-3">Commit changes</h3>
+            <h3 className="text-sm font-semibold text-fg mb-3">Commit changes</h3>
             <div className="space-y-3">
               <div>
                 <input
@@ -505,7 +498,7 @@ const AddFilePage: React.FC = () => {
             </button>
           </div>
         </form>
-      </motion.div>
+      </div>
     </div>
   );
 };

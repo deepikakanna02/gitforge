@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
 import { AlertCircle, ArrowLeft, Send } from 'lucide-react';
 import { issuesApi, getApiError } from '@services/api';
 
@@ -54,23 +53,21 @@ const NewIssuePage: React.FC = () => {
           Back to Issues
         </Link>
         <span className="text-fg-muted">/</span>
-        <span className="text-fg-DEFAULT font-medium">New Issue</span>
+        <span className="text-fg font-medium">New Issue</span>
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
+      <div
         className="card p-6"
       >
         <div className="flex items-center gap-3 mb-6">
           <AlertCircle className="w-5 h-5 text-success-fg" />
-          <h1 className="text-xl font-bold text-fg-DEFAULT">Open a new issue</h1>
+          <h1 className="text-xl font-bold text-fg">Open a new issue</h1>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Title */}
           <div>
-            <label htmlFor="issue-title" className="block text-sm font-medium text-fg-DEFAULT mb-1.5">
+            <label htmlFor="issue-title" className="block text-sm font-medium text-fg mb-1.5">
               Title <span className="text-danger-fg">*</span>
             </label>
             <input
@@ -89,7 +86,7 @@ const NewIssuePage: React.FC = () => {
 
           {/* Body */}
           <div>
-            <label htmlFor="issue-body" className="block text-sm font-medium text-fg-DEFAULT mb-1.5">
+            <label htmlFor="issue-body" className="block text-sm font-medium text-fg mb-1.5">
               Description
             </label>
             <textarea
@@ -128,7 +125,7 @@ const NewIssuePage: React.FC = () => {
             </button>
           </div>
         </form>
-      </motion.div>
+      </div>
     </div>
   );
 };

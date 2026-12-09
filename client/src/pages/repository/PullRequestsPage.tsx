@@ -1,103 +1,102 @@
-import React, { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
-import { GitMerge, GitPullRequest, XCircle, Plus, MessageSquare } from 'lucide-react';
+import React from 'react';
+import { useParams, Link, useSearchParams } from 'react-router-dom';
+import { useQuery, keepPreviousData } from '@tanstack/react-query';
+import { Plus, MessageSquare, ArrowLeft } from 'lucide-react';
 import { pullsApi } from '@services/api';
 import { useAuthStore } from '@store/authStore';
 import { PullRequest } from '@/types';
 import { cn, timeAgo } from '@utils/index';
 import EmptyState from '@components/ui/EmptyState';
-import { SkeletonCard } from '@components/ui/Skeleton';
+import { PullStateIcon, LabelChip, StateTabs, Pagination } from '@components/repository/Items';
 
-const StateIcon: React.FC<{ state: string }> = ({ state }) => {
-  if (state === 'merged') return <GitMerge className="w-4 h-4 text-done-fg" />;
-  if (state === 'closed') return <XCircle className="w-4 h-4 text-danger-fg" />;
-  return <GitPullRequest className="w-4 h-4 text-success-fg" />;
-};
+type State = 'open' | 'merged' | 'closed';
 
 const PullRequestsPage: React.FC = () => {
   const { owner, repo } = useParams<{ owner: string; repo: string }>();
   const { user } = useAuthStore();
-  const [state, setState] = useState<'open' | 'closed' | 'merged'>('open');
+  const [params, setParams] = useSearchParams();
+  const state = (['merged', 'closed'].includes(params.get('state') || '') ? params.get('state') : 'open') as State;
+  const page = Math.max(1, Number(params.get('page')) || 1);
+  const set = (patch: Record<string, string | null>) =>
+    setParams((prev) => {
+      const next = new URLSearchParams(prev);
+      Object.entries(patch).forEach(([k, v]) => (v ? next.set(k, v) : next.delete(k)));
+      return next;
+    }, { replace: true });
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['pulls', owner, repo, state],
-    queryFn: () => pullsApi.list(owner!, repo!, { state, limit: '50' }).then((r) => r.data),
+  const { data, isLoading, isError, isFetching } = useQuery({
+    queryKey: ['pulls', owner, repo, state, page],
+    queryFn: () => pullsApi.list(owner!, repo!, { state, page: String(page), limit: '25' }).then((r) => r.data),
     enabled: !!owner && !!repo,
+    placeholderData: keepPreviousData,
   });
-
   const prs: PullRequest[] = data?.data?.pullRequests || [];
+  const counts = data?.data?.counts as { open: number; closed: number; merged: number } | undefined;
 
   return (
     <div className="page-container py-6">
-      <div className="flex items-center justify-between mb-5">
-        <h2 className="font-semibold text-fg-DEFAULT text-lg">Pull Requests</h2>
-        {user && (
-          <Link to={`/${owner}/${repo}/compare`} className="btn-primary btn flex items-center gap-1.5">
-            <Plus className="w-4 h-4" /> New pull request
-          </Link>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <p className="text-sm text-fg-muted max-w-[60ch]">Pull requests propose merging one branch into another. Reviewers can approve or ask for changes before it's merged.</p>
+        {user && <Link to={`/${owner}/${repo}/compare`} className="btn-primary"><Plus className="w-4 h-4" /> New pull request</Link>}
       </div>
 
       <div className="card overflow-hidden">
-        {/* State filter */}
-        <div className="flex gap-1 px-4 py-2 border-b border-border-DEFAULT bg-canvas-subtle">
-          {(['open', 'closed', 'merged'] as const).map((s) => (
-            <button
-              key={s}
-              onClick={() => setState(s)}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md transition-all capitalize',
-                state === s ? 'bg-canvas text-fg-DEFAULT font-semibold shadow-sm' : 'text-fg-muted hover:text-fg-DEFAULT'
-              )}
-            >
-              <StateIcon state={s} /> {s}
-            </button>
-          ))}
+        <div className="card-header rounded-none py-1.5">
+          <StateTabs<State>
+            value={state}
+            onChange={(v) => set({ state: v === 'open' ? null : v, page: null })}
+            options={[
+              { value: 'open', label: 'Open', count: counts?.open, icon: <PullStateIcon state="open" /> },
+              { value: 'merged', label: 'Merged', count: counts?.merged, icon: <PullStateIcon state="merged" /> },
+              { value: 'closed', label: 'Closed', count: counts?.closed, icon: <PullStateIcon state="closed" /> },
+            ]}
+          />
         </div>
 
         {isLoading ? (
-          <div className="divide-y divide-border-DEFAULT">
-            {[...Array(4)].map((_, i) => <div key={i} className="p-4"><SkeletonCard /></div>)}
+          <div className="divide-y divide-border-muted" aria-busy="true">
+            {[...Array(4)].map((_, i) => <div key={i} className="px-4 py-3"><div className="skeleton h-4 w-2/3 mb-2" /><div className="skeleton h-3 w-1/3" /></div>)}
           </div>
+        ) : isError ? (
+          <EmptyState compact title="Couldn't load pull requests" description="Check your connection and try again." />
         ) : prs.length === 0 ? (
-          <EmptyState preset="noPRs" />
+          <EmptyState
+            compact
+            preset="noPRs"
+            title={`No ${state} pull requests`}
+            description={state === 'open' ? 'Create a branch, change some files, then open a pull request to propose merging them.' : undefined}
+            action={user && state === 'open' ? { label: 'New pull request', href: `/${owner}/${repo}/compare` } : undefined}
+          />
         ) : (
-          <div className="divide-y divide-border-DEFAULT">
-            {prs.map((pr, i) => (
-              <motion.div
-                key={pr._id}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: i * 0.03 }}
-                className="p-4 hover:bg-canvas-subtle transition-colors flex items-start gap-3"
-              >
-                <StateIcon state={pr.state} />
+          <ul className={cn('divide-y divide-border-muted transition-opacity', isFetching && 'opacity-60')}>
+            {prs.map((pr) => (
+              <li key={pr._id} className="flex items-start gap-3 px-4 py-3 hover:bg-canvas-subtle">
+                <PullStateIcon state={pr.state} draft={pr.isDraft} className="mt-0.5 shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <Link
-                    to={`/${owner}/${repo}/pull/${pr.number}`}
-                    className="font-semibold text-fg-DEFAULT hover:text-accent-fg"
-                  >
-                    {pr.title}
-                    {pr.isDraft && <span className="ml-2 badge-default badge text-xs">Draft</span>}
-                  </Link>
-                  <p className="text-xs text-fg-muted mt-1">
-                    #{pr.number} {pr.state === 'merged' ? 'merged' : 'opened'} {timeAgo(pr.createdAt)} by{' '}
-                    <Link to={`/${pr.author.username}`} className="hover:text-accent-fg">{pr.author.username}</Link>
-                    {' '} · <span className="font-mono text-xs">{pr.head.branch} → {pr.base.branch}</span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Link to={`/${owner}/${repo}/pull/${pr.number}`} className="font-semibold text-fg hover:text-accent-fg">{pr.title}</Link>
+                    {pr.isDraft && <span className="badge-default">Draft</span>}
+                    {pr.labels?.map((l) => <LabelChip key={l._id} label={l} />)}
+                  </div>
+                  <p className="text-xs text-fg-muted mt-1 flex flex-wrap items-center gap-x-1.5">
+                    <span>#{pr.number} {pr.state === 'merged' && pr.mergedAt ? <>merged {timeAgo(pr.mergedAt)}</> : <>opened {timeAgo(pr.createdAt)}</>} by <Link to={`/${pr.author.username}`} className="text-fg-muted hover:text-accent-fg">{pr.author.username}</Link></span>
+                    <span aria-hidden>·</span>
+                    <span className="inline-flex items-center gap-1 font-mono">
+                      {pr.base.branch} <ArrowLeft className="w-3 h-3" aria-label="from" /> {pr.head.branch}
+                    </span>
                   </p>
                 </div>
                 {pr.comments > 0 && (
-                  <div className="flex items-center gap-1 text-xs text-fg-muted shrink-0">
-                    <MessageSquare className="w-3.5 h-3.5" /> {pr.comments}
-                  </div>
+                  <span className="flex items-center gap-1 text-xs text-fg-muted shrink-0 tabular" aria-label={`${pr.comments} comments`}>
+                    <MessageSquare className="w-4 h-4" /> {pr.comments}
+                  </span>
                 )}
-              </motion.div>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
+      <Pagination page={page} totalPages={data?.meta?.totalPages ?? 1} onChange={(p) => set({ page: p > 1 ? String(p) : null })} />
     </div>
   );
 };

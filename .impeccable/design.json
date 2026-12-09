@@ -1,0 +1,179 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T00:00:00Z",
+  "title": "Design System: GitForge",
+  "extensions": {
+    "colorMeta": {
+      "canvas": { "role": "neutral", "displayName": "Warm Paper", "canonical": "oklch(98.5% 0.006 85)", "dark": "oklch(17% 0.012 70)", "darkDisplayName": "Bark Ink", "tonalRamp": ["oklch(24% 0.015 60)", "oklch(47% 0.015 60)", "oklch(53% 0.014 60)", "oklch(87.5% 0.012 80)", "oklch(92% 0.01 80)", "oklch(94.6% 0.009 85)", "oklch(96.2% 0.008 85)", "oklch(98.5% 0.006 85)"] },
+      "canvas-subtle": { "role": "neutral", "displayName": "Raised Paper", "canonical": "oklch(96.2% 0.008 85)", "dark": "oklch(20.5% 0.012 70)" },
+      "canvas-inset": { "role": "neutral", "displayName": "Inset", "canonical": "oklch(94.6% 0.009 85)", "dark": "oklch(15% 0.011 70)" },
+      "canvas-overlay": { "role": "neutral", "displayName": "Overlay", "canonical": "oklch(100% 0 0)", "dark": "oklch(23.5% 0.013 70)" },
+      "border": { "role": "neutral", "displayName": "Hairline", "canonical": "oklch(87.5% 0.012 80)", "dark": "oklch(33% 0.013 70)" },
+      "border-muted": { "role": "neutral", "displayName": "Muted Hairline", "canonical": "oklch(92% 0.01 80)", "dark": "oklch(26% 0.012 70)" },
+      "fg": { "role": "neutral", "displayName": "Ink", "canonical": "oklch(24% 0.015 60)", "dark": "oklch(93% 0.01 80)" },
+      "fg-muted": { "role": "neutral", "displayName": "Muted Ink", "canonical": "oklch(47% 0.015 60)", "dark": "oklch(73% 0.012 75)" },
+      "fg-subtle": { "role": "neutral", "displayName": "Faint Ink", "canonical": "oklch(53% 0.014 60)", "dark": "oklch(64% 0.012 75)" },
+      "fg-on-emphasis": { "role": "neutral", "displayName": "On Emphasis", "canonical": "oklch(99% 0.004 85)", "dark": "oklch(17% 0.012 70)" },
+      "accent-fg": { "role": "primary", "displayName": "Heartwood Copper", "canonical": "oklch(51% 0.13 46)", "dark": "oklch(75% 0.12 58)", "tonalRamp": ["oklch(48% 0.14 46)", "oklch(51% 0.13 46)", "oklch(53% 0.14 46)", "oklch(88% 0.06 55)", "oklch(94.5% 0.028 60)"], "tonalRampDark": ["oklch(26% 0.04 55)", "oklch(33% 0.06 55)", "oklch(73% 0.13 55)", "oklch(75% 0.12 58)", "oklch(78% 0.12 58)"] },
+      "accent-emphasis": { "role": "primary", "displayName": "Heartwood Fill", "canonical": "oklch(53% 0.14 46)", "dark": "oklch(73% 0.13 55)" },
+      "accent-hover": { "role": "primary", "displayName": "Heartwood Hover", "canonical": "oklch(48% 0.14 46)", "dark": "oklch(78% 0.12 58)" },
+      "accent-muted": { "role": "primary", "displayName": "Heartwood Wash", "canonical": "oklch(88% 0.06 55)", "dark": "oklch(33% 0.06 55)" },
+      "accent-subtle": { "role": "primary", "displayName": "Heartwood Tint", "canonical": "oklch(94.5% 0.028 60)", "dark": "oklch(26% 0.04 55)" },
+      "success-fg": { "role": "secondary", "displayName": "Moss (open)", "canonical": "oklch(47% 0.12 145)", "dark": "oklch(75% 0.14 145)", "tonalRamp": ["oklch(47% 0.12 145)", "oklch(49% 0.13 145)", "oklch(88% 0.07 145)", "oklch(94.5% 0.04 145)"], "tonalRampDark": ["oklch(25% 0.04 145)", "oklch(32% 0.06 145)", "oklch(71% 0.14 145)", "oklch(75% 0.14 145)"] },
+      "done-fg": { "role": "secondary", "displayName": "Plum (merged)", "canonical": "oklch(47% 0.15 310)", "dark": "oklch(75% 0.12 310)", "tonalRamp": ["oklch(47% 0.15 310)", "oklch(50% 0.15 310)", "oklch(89% 0.06 310)", "oklch(95% 0.03 310)"], "tonalRampDark": ["oklch(25% 0.05 310)", "oklch(32% 0.07 310)", "oklch(69% 0.14 310)", "oklch(75% 0.12 310)"] },
+      "danger-fg": { "role": "secondary", "displayName": "Rust (closed / destructive)", "canonical": "oklch(50% 0.17 28)", "dark": "oklch(72% 0.15 28)", "tonalRamp": ["oklch(50% 0.17 28)", "oklch(52% 0.18 28)", "oklch(89% 0.06 28)", "oklch(95% 0.03 28)"], "tonalRampDark": ["oklch(25% 0.05 28)", "oklch(32% 0.07 28)", "oklch(67% 0.17 28)", "oklch(72% 0.15 28)"] },
+      "warning-fg": { "role": "secondary", "displayName": "Ochre (attention)", "canonical": "oklch(50% 0.1 75)", "dark": "oklch(81% 0.13 85)", "tonalRamp": ["oklch(50% 0.1 75)", "oklch(66% 0.14 80)", "oklch(90% 0.08 85)", "oklch(95.5% 0.05 85)"], "tonalRampDark": ["oklch(26% 0.045 85)", "oklch(33% 0.06 85)", "oklch(77% 0.14 82)", "oklch(81% 0.13 85)"] },
+      "grow-0": { "role": "tertiary", "displayName": "Growth (bare ground to full moss)", "canonical": "oklch(93% 0.01 85)", "dark": "oklch(29% 0.012 70)", "tonalRamp": ["oklch(44% 0.11 148)", "oklch(58% 0.13 145)", "oklch(72% 0.12 142)", "oklch(85% 0.08 140)", "oklch(93% 0.01 85)"], "tonalRampDark": ["oklch(29% 0.012 70)", "oklch(36% 0.07 145)", "oklch(50% 0.11 145)", "oklch(64% 0.14 145)", "oklch(78% 0.15 142)"] },
+      "shadow": { "role": "neutral", "displayName": "Shadow Tint", "canonical": "oklch(30% 0.02 60)", "dark": "oklch(5% 0.01 70)" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Signed-out home headline only; 40px below 640px, 56px above, max 14ch." },
+      "headline": { "displayName": "Headline", "purpose": "Page, issue and PR titles (24px); Explore and 404 use 32px." },
+      "title": { "displayName": "Title", "purpose": "Section and settings headings (20px; 18px for card sections)." },
+      "body": { "displayName": "Body", "purpose": "UI default, 14px/21px with ss01 and cv11." },
+      "body-prose": { "displayName": "Prose", "purpose": "Rendered Markdown (README, comments), 75ch measure." },
+      "control": { "displayName": "Control", "purpose": "Buttons, inputs, tabs, menu items, card headers." },
+      "label": { "displayName": "Label", "purpose": "Badges, hints, errors, counters, sidebar section headings; sentence case." },
+      "code": { "displayName": "Code", "purpose": "JetBrains Mono for code, diffs and SHAs only; ligatures off." }
+    },
+    "shadows": [
+      { "name": "sm", "value": "0 1px 2px oklch(var(--shadow) / 0.08)", "purpose": "Selected segment in a segmented control." },
+      { "name": "default", "value": "0 2px 8px oklch(var(--shadow) / 0.10)", "purpose": "Defined; rarely used." },
+      { "name": "md", "value": "0 4px 12px oklch(var(--shadow) / 0.12)", "purpose": "Defined; rarely used." },
+      { "name": "lg", "value": "0 8px 24px oklch(var(--shadow) / 0.16)", "purpose": "Tooltips." },
+      { "name": "overlay", "value": "0 12px 32px -4px oklch(var(--shadow) / 0.28), 0 2px 6px oklch(var(--shadow) / 0.12)", "purpose": "Menus, dropdowns, modals: anything that floats above the page." },
+      { "name": "focus-halo", "value": "0 0 0 3px oklch(var(--accent-fg) / 0.18)", "purpose": "Input focus ring (rust variant for invalid fields)." }
+    ],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Entrances, presses, rail draw, tab segment." },
+      { "name": "ease-in-out", "value": "cubic-bezier(0.77, 0, 0.175, 1)", "purpose": "Looping rail loader." },
+      { "name": "press", "value": "transform 120ms var(--ease-out); scale(0.97)", "purpose": "Button press feedback." },
+      { "name": "color-transition", "value": "150ms ease", "purpose": "Button, input and card-hover colour, border and focus changes; tab node fade." },
+      { "name": "fade-in", "value": "fadeIn 160ms cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Tab panels, loader reveal." },
+      { "name": "pop-in", "value": "popIn 180ms cubic-bezier(0.23, 1, 0.32, 1); from scale(0.96) translateY(-4px)", "purpose": "Menus grow from their trigger (transform-origin top right/left)." },
+      { "name": "tab-segment", "value": "transform 200ms var(--ease-out); scaleX(0 to 1)", "purpose": "Active tab rail segment." },
+      { "name": "rail-draw", "value": "railDraw 700ms var(--ease-out) forwards; stroke-dasharray/offset 1000", "purpose": "Signature: history rail branch draws in once (250ms delay in HistoryRail)." },
+      { "name": "rail-grow", "value": "railGrow 1.1s var(--ease-in-out) infinite; stroke-dasharray/offset 100", "purpose": "Page loader, shown after a 200ms delay." },
+      { "name": "reduced-motion", "value": "@media (prefers-reduced-motion: reduce) { animation-duration: 1ms; animation-iteration-count: 1; transition-duration: 1ms; scroll-behavior: auto; no button press }", "purpose": "Rails appear drawn; Framer uses MotionConfig reducedMotion=\"user\"." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Copper fill for the one main action on a view.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Create repository</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; font-family: 'Hanken Grotesk Variable', 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif; font-size: 13px; line-height: 20px; font-weight: 500; border-radius: 6px; border: 1px solid transparent; cursor: pointer; white-space: nowrap; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease; } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2px solid oklch(var(--accent-fg)); outline-offset: 2px; } .ds-btn-primary { background: oklch(var(--accent-emphasis)); color: oklch(var(--fg-on-emphasis)); } .ds-btn-primary:hover { background: oklch(var(--accent-hover)); }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Default button: overlay surface with a hairline border.",
+      "html": "<button class=\"ds-btn2\">Fork</button>",
+      "css": ".ds-btn2 { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; font-family: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif; font-size: 13px; font-weight: 500; border-radius: 6px; border: 1px solid oklch(var(--border)); background: oklch(var(--canvas-overlay)); color: oklch(var(--fg)); cursor: pointer; transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease; } .ds-btn2:hover { background: oklch(var(--canvas-subtle)); } .ds-btn2:active { transform: scale(0.97); } .ds-btn2:focus-visible { outline: 2px solid oklch(var(--accent-fg)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive action; quiet until hovered.",
+      "html": "<button class=\"ds-btn-danger\">Delete branch</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; font-family: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif; font-size: 13px; font-weight: 500; border-radius: 6px; border: 1px solid oklch(var(--border)); background: oklch(var(--canvas-overlay)); color: oklch(var(--danger-fg)); cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-danger:hover { background: oklch(var(--danger-emphasis)); border-color: oklch(var(--danger-emphasis)); color: oklch(var(--fg-on-emphasis)); } .ds-btn-danger:active { transform: scale(0.97); } .ds-btn-danger:focus-visible { outline: 2px solid oklch(var(--accent-fg)); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "32px field with a copper border and halo on focus.",
+      "html": "<label class=\"ds-label\" for=\"ds-repo\">Repository name</label><input id=\"ds-repo\" class=\"ds-input\" placeholder=\"field-notes\" /><p class=\"ds-hint\">Letters, numbers, dashes.</p>",
+      "css": ".ds-label { display: block; margin-bottom: 6px; font-family: 'Hanken Grotesk Variable', ui-sans-serif, sans-serif; font-size: 13px; font-weight: 600; color: oklch(var(--fg)); } .ds-input { width: 100%; height: 32px; padding: 0 10px; font-family: 'Hanken Grotesk Variable', ui-sans-serif, sans-serif; font-size: 13px; background: oklch(var(--canvas-overlay)); color: oklch(var(--fg)); border: 1px solid oklch(var(--border)); border-radius: 6px; transition: border-color 150ms ease, box-shadow 150ms ease; } .ds-input::placeholder { color: oklch(var(--fg-subtle)); } .ds-input:focus { outline: none; border-color: oklch(var(--accent-fg)); box-shadow: 0 0 0 3px oklch(var(--accent-fg) / 0.18); } .ds-hint { margin-top: 4px; font-size: 12px; color: oklch(var(--fg-muted)); }"
+    },
+    {
+      "name": "Tab Rail",
+      "kind": "nav",
+      "refersTo": "tab-item",
+      "description": "Tabs on the bar's bottom rail; the active tab carries a copper segment and node.",
+      "html": "<nav class=\"ds-tabrail\"><a class=\"ds-tab ds-tab-active\" href=\"#\">Code</a><a class=\"ds-tab\" href=\"#\">Issues <span class=\"ds-count\">3</span></a><a class=\"ds-tab\" href=\"#\">Pull requests</a></nav>",
+      "css": ".ds-tabrail { display: flex; gap: 4px; border-bottom: 1px solid oklch(var(--border)); font-family: 'Hanken Grotesk Variable', ui-sans-serif, sans-serif; } .ds-tab { position: relative; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; font-size: 13px; font-weight: 500; color: oklch(var(--fg-muted)); text-decoration: none; } .ds-tab:hover { color: oklch(var(--fg)); } .ds-tab:focus-visible { outline: 2px solid oklch(var(--accent-fg)); outline-offset: 2px; } .ds-tab::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: oklch(var(--accent-fg)); transform: scaleX(0); transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-tab::before { content: ''; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 8px; margin-left: -4px; border-radius: 999px; background: oklch(var(--canvas)); border: 2px solid oklch(var(--accent-fg)); opacity: 0; transition: opacity 150ms ease; z-index: 1; box-sizing: border-box; } .ds-tab-active { color: oklch(var(--fg)); font-weight: 600; } .ds-tab-active::after { transform: scaleX(1); } .ds-tab-active::before { opacity: 1; } .ds-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; font-size: 12px; border-radius: 999px; background: oklch(var(--canvas-inset)); color: oklch(var(--fg-muted)); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Path Rail",
+      "kind": "nav",
+      "refersTo": "path-rail",
+      "description": "Breadcrumb as connected nodes; the current item has a filled copper node.",
+      "html": "<ol class=\"ds-path\"><li><span class=\"ds-node\"></span><a href=\"#\">jon</a></li><li><span class=\"ds-seg\"></span><span class=\"ds-node ds-node-here\"></span><span class=\"ds-here\">field-notes</span></li></ol>",
+      "css": ".ds-path { display: flex; align-items: center; list-style: none; margin: 0; padding: 0; font-family: 'Hanken Grotesk Variable', ui-sans-serif, sans-serif; font-size: 18px; } .ds-path li { display: flex; align-items: center; } .ds-seg { width: 16px; height: 1px; margin: 0 6px; background: oklch(var(--fg-subtle)); } .ds-node { width: 10px; height: 10px; margin-right: 6px; border-radius: 999px; border: 2px solid oklch(var(--fg-subtle)); background: oklch(var(--canvas)); box-sizing: border-box; } .ds-node-here { border-color: oklch(var(--accent-fg)); background: oklch(var(--accent-fg)); } .ds-path a { color: oklch(var(--fg-muted)); text-decoration: none; } .ds-path a:hover { color: oklch(var(--accent-fg)); } .ds-path a:focus-visible { outline: 2px solid oklch(var(--accent-fg)); outline-offset: 2px; border-radius: 4px; } .ds-here { font-weight: 600; color: oklch(var(--fg)); }"
+    },
+    {
+      "name": "State Pills and Badges",
+      "kind": "chip",
+      "refersTo": "state-open",
+      "description": "Solid state pills for headers; subtle badges inline.",
+      "html": "<span class=\"ds-pill ds-open\">Open</span> <span class=\"ds-pill ds-merged\">Merged</span> <span class=\"ds-pill ds-closed\">Closed</span> <span class=\"ds-badge\">Public</span>",
+      "css": ".ds-pill { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; font-family: 'Hanken Grotesk Variable', ui-sans-serif, sans-serif; font-size: 13px; font-weight: 600; border-radius: 999px; color: oklch(var(--fg-on-emphasis)); } .ds-open { background: oklch(var(--success-emphasis)); } .ds-merged { background: oklch(var(--done-emphasis)); } .ds-closed { background: oklch(var(--danger-emphasis)); } .ds-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; font-family: 'Hanken Grotesk Variable', ui-sans-serif, sans-serif; font-size: 12px; font-weight: 500; border-radius: 999px; background: oklch(var(--canvas-subtle)); border: 1px solid oklch(var(--border)); color: oklch(var(--fg-muted)); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Bordered overlay surface with a subtle header strip; no shadow at rest.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-h\">README.md</div><div class=\"ds-card-b\">A small static site for publishing notes from weekend walks.</div></div>",
+      "css": ".ds-card { background: oklch(var(--canvas-overlay)); border: 1px solid oklch(var(--border)); border-radius: 10px; overflow: hidden; font-family: 'Hanken Grotesk Variable', ui-sans-serif, sans-serif; transition: border-color 150ms ease; } .ds-card:hover { border-color: oklch(var(--fg-subtle)); } .ds-card-h { padding: 10px 16px; font-size: 13px; background: oklch(var(--canvas-subtle)); border-bottom: 1px solid oklch(var(--border)); color: oklch(var(--fg)); } .ds-card-b { padding: 12px 16px; font-size: 15px; line-height: 1.65; color: oklch(var(--fg)); }"
+    },
+    {
+      "name": "History Rail",
+      "kind": "custom",
+      "refersTo": "history-rail",
+      "description": "Signature: main lane plus a copper branch that leaves and rejoins on curves, drawing in once.",
+      "html": "<figure class=\"ds-hr\"><svg width=\"58\" height=\"168\" aria-hidden=\"true\"><path d=\"M14 28 L 14 140\" class=\"ds-hr-main\"/><path d=\"M14 28 C 14 51.52, 44 43.68, 44 67.2 L 44 100.8 C 44 125.12, 14 116.48, 14 140\" class=\"ds-hr-branch\"/><circle cx=\"14\" cy=\"28\" r=\"6\" class=\"ds-hr-merge\"/><circle cx=\"14\" cy=\"28\" r=\"2\" class=\"ds-hr-dot\"/><circle cx=\"44\" cy=\"84\" r=\"5\" class=\"ds-hr-branchnode\"/><circle cx=\"14\" cy=\"140\" r=\"5\" class=\"ds-hr-node\"/></svg><ol><li>Merge pull request #12</li><li>Add search box</li><li>Initial commit</li></ol></figure>",
+      "css": ".ds-hr { position: relative; margin: 0; font-family: 'Hanken Grotesk Variable', ui-sans-serif, sans-serif; } .ds-hr svg { position: absolute; left: 0; top: 0; overflow: visible; } .ds-hr ol { list-style: none; margin: 0; padding: 0 0 0 70px; } .ds-hr li { height: 56px; display: flex; align-items: center; font-size: 13px; font-weight: 500; color: oklch(var(--fg)); } .ds-hr-main { fill: none; stroke: oklch(var(--border)); stroke-width: 2; stroke-linecap: round; } .ds-hr-branch { fill: none; stroke: oklch(var(--accent-fg)); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: ds-rail 700ms cubic-bezier(0.23, 1, 0.32, 1) 250ms forwards; } @keyframes ds-rail { to { stroke-dashoffset: 0; } } .ds-hr-node, .ds-hr-branchnode, .ds-hr-merge { fill: oklch(var(--canvas-overlay)); stroke-width: 2; } .ds-hr-node { stroke: oklch(var(--fg-subtle)); } .ds-hr-branchnode { stroke: oklch(var(--accent-fg)); } .ds-hr-merge { stroke: oklch(var(--done-fg)); } .ds-hr-dot { fill: oklch(var(--done-fg)); } @media (prefers-reduced-motion: reduce) { .ds-hr-branch { animation: none; stroke-dashoffset: 0; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Rings and Roots",
+    "overview": "Version history is a tree, so GitForge draws its structure as thin rails with nodes on them. The breadcrumb is a path of connected nodes, the active tab sits on the tab bar's rail with a node, conversations hang off one vertical rail, empty states are a rail whose next node is still open, and the signature history rail shows a branch leaving the main line on a soft curve and merging back. The motif carries meaning wherever it appears. It is never decoration, and there is no leaf or wood clip-art.\n\nThe ground is warm paper in light mode and bark ink in dark mode. Dark is warm brown-black, never navy. One copper \"heartwood\" accent carries links, focus and primary actions. Moss, plum, rust and ochre appear only as states, and they keep GitHub's conventions: open is green, merged is purple, closed is red. The UI is dense and quiet because people come back to it many times a day. The brand shows in the details: the rails, the copper and the type. It does not come from chrome.\n\nThe system rejects the category default, a GitHub dark-theme clone with a navy canvas, blue links and a green primary button. It keeps GitHub's conventions for navigation and states.",
+    "keyCharacteristics": [
+      "Warm neutral grounds in both themes. Both themes are first-class, and every text pair meets WCAG AA.",
+      "One accent (copper), used for links, focus, the primary button and the current node.",
+      "State colours appear only on states, never as decoration.",
+      "Hairline borders and tonal layering. Shadows are kept for floating layers.",
+      "Thin 1–2px rails with hollow and filled nodes as the single structural motif.",
+      "Motion is rare and brief. The one signature move is the rail drawing in once."
+    ],
+    "rules": [
+      { "name": "The One Heartwood Rule", "body": "Copper is the only accent. If something is clickable, focused, primary or \"you are here\", it is copper. Nothing else is.", "section": "colors" },
+      { "name": "The States Are Conventions Rule", "body": "Moss, plum, rust and ochre mean open, merged, closed and attention. Never use them to decorate.", "section": "colors" },
+      { "name": "The Warm Dark Rule", "body": "Dark-mode grounds stay at hue 70 with chroma near 0.012. A navy or blue-grey dark theme is off-system.", "section": "colors" },
+      { "name": "The Mono Means Machine Rule", "body": "JetBrains Mono is only for things a machine reads: code, paths in code views, SHAs, branch names in examples. Never use it for UI labels.", "section": "typography" },
+      { "name": "The Aligned Numbers Rule", "body": "Counts, tables, stats, tab counters and badges use tabular numerals.", "section": "typography" },
+      { "name": "The Float-Only Shadow Rule", "body": "A shadow means \"this sits above the page and will go away\". Nothing that rests in the document flow gets one.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do take every colour from the tokens as `oklch(var(--token))`, and check new text pairs against WCAG AA in both themes.",
+      "Do use copper for links, focus, primary actions and the current node, and for nothing else.",
+      "Do draw structure with the rail grammar: 1–2px round-capped strokes, hollow nodes for the past, a filled copper node for \"here\", and curves where a branch leaves or rejoins.",
+      "Do keep GitHub's state colours: moss for open, plum for merged, rust for closed.",
+      "Do give resting surfaces a hairline border and floating layers the overlay shadow.",
+      "Do use 6px corners on controls and 10px on cards and menus.",
+      "Do label demonstration content (the history rail on the home page says \"Example\").",
+      "Do let rails draw in once with the ease-out curve and appear at rest under reduced motion."
+    ],
+    "donts": [
+      "Don't use a navy canvas, blue links or a green primary button. That is the GitHub dark-theme clone this system replaces.",
+      "Don't use leaf, trunk or wood-texture imagery. The tree lives only in rails and nodes.",
+      "Don't use moss, plum, rust or ochre for decoration or branding.",
+      "Don't put a shadow on a resting card, input or button.",
+      "Don't set UI labels in JetBrains Mono, or in uppercase with letter-spacing.",
+      "Don't animate keyboard actions, route changes or list entrances, and don't loop any animation except the page loader.",
+      "Don't load fonts from a third-party CDN."
+    ]
+  }
+}

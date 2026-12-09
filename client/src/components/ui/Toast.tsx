@@ -54,10 +54,10 @@ export const ToastContainer: React.FC<{ toasts: Toast[]; remove: (id: string) =>
             )}
           >
             {ICONS[t.type]}
-            <p className="flex-1 text-sm text-fg-DEFAULT leading-relaxed">{t.message}</p>
+            <p className="flex-1 text-sm text-fg leading-relaxed">{t.message}</p>
             <button
               onClick={() => remove(t.id)}
-              className="shrink-0 text-fg-subtle hover:text-fg-DEFAULT transition-colors"
+              className="shrink-0 text-fg-subtle hover:text-fg transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>

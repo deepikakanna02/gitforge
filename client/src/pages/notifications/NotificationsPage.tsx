@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
-import { Bell, Check, CheckCheck, Trash2, Circle } from 'lucide-react';
-import { notificationsApi, getApiError } from '@services/api';
+import { Check, CheckCheck, Trash2, Circle } from 'lucide-react';
+import { notificationsApi} from '@services/api';
 import { useNotificationStore } from '@store/notificationStore';
 import { Notification } from '@/types';
 import { cn, timeAgo } from '@utils/index';
@@ -20,7 +19,7 @@ const TYPE_ICONS: Record<string, string> = {
 const NotificationsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const { markRead, markAllRead, deleteNotification } = useNotificationStore();
-  const { success, error } = useToast();
+  const { success } = useToast();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
   const { data, isLoading } = useQuery({
@@ -63,7 +62,7 @@ const NotificationsPage: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold text-fg-DEFAULT">Notifications</h1>
+          <h1 className="text-2xl font-bold text-fg">Notifications</h1>
           {unreadCount > 0 && (
             <span className="badge-danger badge">{unreadCount} unread</span>
           )}
@@ -86,7 +85,7 @@ const NotificationsPage: React.FC = () => {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={cn('px-3 py-1.5 text-sm rounded-md transition-all capitalize', filter === f ? 'bg-accent-muted text-accent-fg font-medium' : 'text-fg-muted hover:bg-canvas-subtle hover:text-fg-DEFAULT')}
+            className={cn('px-3 py-1.5 text-sm rounded-md transition-all capitalize', filter === f ? 'bg-accent-muted text-accent-fg font-medium' : 'text-fg-muted hover:bg-canvas-subtle hover:text-fg')}
           >
             {f === 'all' ? 'All' : `Unread (${unreadCount})`}
           </button>
@@ -101,13 +100,10 @@ const NotificationsPage: React.FC = () => {
       ) : notifications.length === 0 ? (
         <EmptyState preset="noNotifications" />
       ) : (
-        <div className="card divide-y divide-border-DEFAULT overflow-hidden">
-          {notifications.map((n, i) => (
-            <motion.div
+        <div className="card divide-y divide-border overflow-hidden">
+          {notifications.map((n) => (
+            <div
               key={n._id}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: i * 0.03 }}
               className={cn('flex items-start gap-3 px-4 py-3 group hover:bg-canvas-subtle transition-colors', !n.isRead && 'bg-accent-subtle')}
             >
               {/* Unread indicator */}
@@ -123,7 +119,7 @@ const NotificationsPage: React.FC = () => {
               {n.sender ? (
                 <img src={getAvatarUrl(n.sender.avatar, n.sender.username)} alt={n.sender.username} className="w-8 h-8 rounded-full avatar shrink-0" />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-canvas-subtle border border-border-DEFAULT flex items-center justify-center text-sm shrink-0">
+                <div className="w-8 h-8 rounded-full bg-canvas-subtle border border-border flex items-center justify-center text-sm shrink-0">
                   {TYPE_ICONS[n.type] || '🔔'}
                 </div>
               )}
@@ -134,7 +130,7 @@ const NotificationsPage: React.FC = () => {
                 onClick={() => { if (!n.isRead) markReadMutation.mutate(n._id); }}
                 className="flex-1 min-w-0 no-underline"
               >
-                <p className="text-sm text-fg-DEFAULT font-medium truncate">{n.title}</p>
+                <p className="text-sm text-fg font-medium truncate">{n.title}</p>
                 <p className="text-xs text-fg-muted truncate">{n.message}</p>
                 <p className="text-xs text-fg-subtle mt-0.5">{timeAgo(n.createdAt)}</p>
               </Link>
@@ -158,7 +154,7 @@ const NotificationsPage: React.FC = () => {
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       )}

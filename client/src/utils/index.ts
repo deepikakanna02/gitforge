@@ -105,10 +105,27 @@ export const getContrastColor = (hexColor: string): string => {
 };
 
 /** Get avatar URL with fallback */
+// Monogram hues from the palette: copper, moss, plum, rust, slate, ochre-brown.
+const MONOGRAM_HUES = [55, 145, 320, 30, 250, 75];
+const monogramCache = new Map<string, string>();
+
+/**
+ * A user's avatar, or a local initials monogram. Generated in the browser so usernames
+ * are never sent to a third-party avatar service. L=0.48 keeps white text above 4.5:1.
+ */
 export const getAvatarUrl = (avatar?: string, username?: string): string => {
   if (avatar && (avatar.startsWith('http') || avatar.startsWith('/uploads'))) return avatar;
-  const name = encodeURIComponent(username?.slice(0, 2).toUpperCase() || 'U');
-  return `https://ui-avatars.com/api/?name=${name}&background=161b22&color=58a6ff&size=200&bold=true`;
+  const key = username || '?';
+  const cached = monogramCache.get(key);
+  if (cached) return cached;
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
+  const hue = MONOGRAM_HUES[Math.abs(hash) % MONOGRAM_HUES.length];
+  const letters = key.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="oklch(0.48 0.09 ${hue})"/><text x="32" y="32" dy=".35em" text-anchor="middle" font-family="Hanken Grotesk Variable, system-ui, sans-serif" font-weight="600" font-size="26" fill="#fff">${letters}</text></svg>`;
+  const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  monogramCache.set(key, url);
+  return url;
 };
 
 /** Build file tree from flat file list */

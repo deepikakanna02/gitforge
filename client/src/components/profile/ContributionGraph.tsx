@@ -1,8 +1,7 @@
-import React, { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { ContributionDay } from '@/types';
 import { cn } from '@utils/index';
-import { format, parseISO, eachDayOfInterval, subDays, startOfWeek, endOfWeek } from 'date-fns';
+import { format, eachDayOfInterval, subDays, startOfWeek} from 'date-fns';
 
 interface ContributionGraphProps {
   contributions: ContributionDay[];
@@ -50,7 +49,7 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ contributions, us
     const weeksArr: { date: Date; count: number; formatted: string }[][] = [];
     let week: typeof weeksArr[0] = [];
 
-    paddedDays.forEach((day, i) => {
+    paddedDays.forEach((day) => {
       const formatted = format(day, 'yyyy-MM-dd');
       week.push({ date: day, count: contribMap[formatted] || 0, formatted });
       if (week.length === 7) {
@@ -79,60 +78,52 @@ const ContributionGraph: React.FC<ContributionGraphProps> = ({ contributions, us
     return { weeks: weeksArr, totalContributions: total, monthLabels: monthLabelMap };
   }, [contributions]);
 
+  const activeDays = weeks.flat().filter((d) => d.count > 0).length;
+  // Narrow screens can't show the whole year: start at the most recent weeks.
+  const scroller = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+  }, [weeks]);
+
   return (
     <div className={cn('w-full', className)}>
-      <h3 className="text-sm font-semibold text-fg-DEFAULT mb-3">
-        {totalContributions.toLocaleString()} contributions in the last year
-      </h3>
+      <p className="text-sm font-semibold text-fg mb-3">
+        <span className="tabular">{totalContributions.toLocaleString()}</span> {totalContributions === 1 ? 'contribution' : 'contributions'} in the last year
+        {username && <span className="sr-only"> by {username}</span>}
+      </p>
 
-      <div className="overflow-x-auto">
-        <div className="inline-block min-w-full">
-          {/* Month labels */}
-          <div className="flex mb-1 ml-8">
+      <div ref={scroller} className="overflow-x-auto no-scrollbar">
+        <div
+          className="inline-block min-w-full"
+          role="img"
+          aria-label={`Contribution calendar: ${totalContributions} contributions on ${activeDays} days in the last year.`}
+        >
+          <div className="flex mb-1 ml-8" aria-hidden>
             {weeks.map((_, wi) => {
               const label = monthLabels.find((m) => m.weekIndex === wi);
-              return (
-                <div key={wi} className="w-3.5 mr-0.5 text-[10px] text-fg-subtle shrink-0">
-                  {label?.month || ''}
-                </div>
-              );
+              return <div key={wi} className="w-[11px] mr-[2px] shrink-0 text-[10px] leading-none text-fg-subtle whitespace-nowrap overflow-visible">{label?.month || ''}</div>;
             })}
           </div>
-
-          <div className="flex gap-0.5">
-            {/* Day labels */}
-            <div className="flex flex-col gap-0.5 mr-2">
-              {DAYS.map((day, i) => (
-                <div key={i} className="h-3.5 text-[10px] text-fg-subtle leading-none flex items-center">
-                  {day}
-                </div>
-              ))}
+          <div className="flex gap-[2px]" aria-hidden>
+            <div className="flex flex-col gap-[2px] w-6 mr-2">
+              {DAYS.map((day, i) => <div key={i} className="h-[11px] text-[10px] leading-none text-fg-subtle">{day}</div>)}
             </div>
-
-            {/* Grid */}
             {weeks.map((week, wi) => (
-              <div key={wi} className="flex flex-col gap-0.5">
-                {week.map((day, di) => (
-                  <motion.div
+              <div key={wi} className="flex flex-col gap-[2px]">
+                {week.map((day) => (
+                  <div
                     key={day.formatted}
-                    initial={{ opacity: 0, scale: 0 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ delay: wi * 0.005 + di * 0.002, duration: 0.15 }}
-                    title={`${day.count} contributions on ${format(day.date, 'MMM d, yyyy')}`}
+                    title={`${day.count === 0 ? 'No' : day.count} ${day.count === 1 ? 'contribution' : 'contributions'} on ${format(day.date, 'MMM d, yyyy')}`}
                     className={cn('contribution-cell', LEVEL_CLASSES[getLevel(day.count)])}
                   />
                 ))}
               </div>
             ))}
           </div>
-
-          {/* Legend */}
-          <div className="flex items-center gap-1.5 mt-3 justify-end">
-            <span className="text-[10px] text-fg-subtle">Less</span>
-            {[0, 1, 2, 3, 4].map((level) => (
-              <div key={level} className={cn('w-3 h-3 rounded-sm', LEVEL_CLASSES[level])} />
-            ))}
-            <span className="text-[10px] text-fg-subtle">More</span>
+          <div className="flex items-center gap-1 mt-3 justify-end text-[10px] text-fg-subtle" aria-hidden>
+            Less
+            {LEVEL_CLASSES.map((c) => <div key={c} className={cn('contribution-cell', c)} />)}
+            More
           </div>
         </div>
       </div>
