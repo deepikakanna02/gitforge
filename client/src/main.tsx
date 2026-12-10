@@ -6,8 +6,8 @@ import { ToastProvider } from '@components/ui/Toast';
 import App from './App';
 
 import '@fontsource-variable/plus-jakarta-sans';
-import '@fontsource-variable/archivo/wght.css';
-import '@fontsource-variable/archivo/wght-italic.css';
+import '@fontsource-variable/archivo/standard.css';
+import '@fontsource-variable/archivo/standard-italic.css';
 import '@fontsource-variable/jetbrains-mono';
 import { MotionConfig } from 'framer-motion';
 import './store/themeStore';

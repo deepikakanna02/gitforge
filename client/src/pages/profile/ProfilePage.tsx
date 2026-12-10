@@ -104,7 +104,7 @@ const ProfilePage: React.FC = () => {
   if (isError || !profile) {
     return (
       <div className="page-container py-24 text-center">
-        <h1 className="display-title text-2xl mb-3">No one goes by “{username}”</h1>
+        <h1 className="display-title text-2xl mb-3">No one goes by <span className="normal-case italic text-accent-fg">“{username}”</span></h1>
         <p className="text-fg-muted mb-6">Check the spelling, or search for the person instead.</p>
         <Link to={`/search?q=${encodeURIComponent(username || '')}&type=users`} className="btn-secondary">Search people</Link>
       </div>

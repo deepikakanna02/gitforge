@@ -38,7 +38,7 @@ const StagePanel: React.FC = () => {
         pointer.current = { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: ((e.clientY - r.top) / r.height) * 2 - 1 };
       }}
     >
-      <p className="font-display uppercase font-bold tracking-[-0.01em] leading-[0.92] text-[2.4rem] relative z-10">
+      <p className="font-display uppercase font-bold tracking-[-0.03em] leading-[0.92] text-[2.4rem] relative z-10">
         Share it.<br />Branch it.<br /><span className="italic text-accent-fg">Merge it.</span>
       </p>
       {webgl ? (
