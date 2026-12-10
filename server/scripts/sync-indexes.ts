@@ -23,6 +23,9 @@ import '../src/models/Social.model';
 import '../src/models/Organization.model';
 import '../src/models/RepositoryCounter.model';
 import '../src/models/BranchBase.model';
+import '../src/models/Event.model';
+import '../src/models/Release.model';
+import '../src/models/Webhook.model';
 
 async function main() {
   const apply = process.argv.includes('--apply');
