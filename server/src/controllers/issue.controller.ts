@@ -9,6 +9,7 @@ import { User } from '@models/User.model';
 import { asyncHandler } from '@utils/asyncHandler';
 import { ApiResponse, buildPaginationMeta } from '@utils/ApiResponse';
 import { repoOwnerUserIds } from '@services/organization.service';
+import { WatchService } from '@services/watch.service';
 import { ApiError } from '@utils/ApiError';
 import { AuthRequest } from '@middlewares/auth.middleware';
 import { getNextIssueNumber } from '@models/RepositoryCounter.model';
@@ -78,8 +79,9 @@ export const IssueController = {
     });
     await Repository.updateOne({ _id: repository._id }, { $inc: { openIssuesCount: 1 } });
 
-    // The repository's owner, or an organization's owners, hear about new issues.
-    for (const ownerId of await repoOwnerUserIds(repository)) {
+    // The repository's owner, or an organization's owners, hear about new issues; so do watchers.
+    const owners = await repoOwnerUserIds(repository);
+    for (const ownerId of owners) {
       if (ownerId === req.user!._id.toString()) continue;
       const notification = await Notification.create({
         recipient: ownerId,
@@ -94,6 +96,14 @@ export const IssueController = {
       });
       pushNotification(req, ownerId, notification);
     }
+    await WatchService.notify(req, repository, req.user!._id, {
+      type: 'issue',
+      title: `New issue: ${issue.title}`,
+      message: `${req.user!.username} opened issue #${number} in ${repository.fullName}`,
+      link: `/${repository.fullName}/issues/${number}`,
+      resourceId: issue._id,
+      resourceType: 'Issue',
+    }, owners);
 
     await recordEvent(req.user!._id, 'issue_opened', repository._id, { number, title: issue.title });
     const populated = await issue.populate(POPULATE);

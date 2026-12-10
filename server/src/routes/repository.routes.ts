@@ -68,6 +68,7 @@ router.use('/:owner/:repo/pulls', pullRequestRoutes);
 // ─── Signed-in actions ───────────────────────────────────────────────────────
 
 router.post('/:owner/:repo/star', authenticate, repoAccess('read'), RepositoryController.star);
+router.post('/:owner/:repo/watch', authenticate, repoAccess('read'), RepositoryController.watch);
 router.post('/:owner/:repo/fork', authenticate, repoAccess('read'), RepositoryController.fork);
 
 // Write access: code and branches

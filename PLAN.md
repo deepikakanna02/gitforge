@@ -349,7 +349,7 @@ Your brief has no Phase 4, so I took it to mean Phase 3's P2 list (organizations
 
 **README** rewritten.
 - Removed the merge-conflict markers.
-- Every feature claim was checked against the code. For example, "Watch" has a counter but no endpoint, so it isn't claimed, and the Monaco editor isn't used.
+- Every feature claim was checked against the code. For example, "Watch" had a counter but no endpoint, so it wasn't claimed (it works now: see the follow-up below), and the Monaco editor isn't used.
 - Says plainly that this is not git-backed, and what clone/push, CI runners and organizations would need.
 - Corrects the API paths (`/api/repositories`, not `/api/repos`).
 - Documents the webhook format, with a safe signature check.
@@ -364,6 +364,15 @@ Your brief has no Phase 4, so I took it to mean Phase 3's P2 list (organizations
 **Behaviour changes to note**
 - Branch create now returns 409 when a tag has that name.
 - Activity feeds can include `release_published` events. Clients that switch on the type should handle unknown types; the bundled client does.
+
+## Follow-up: watching repositories (2026-12-10)
+
+- **Watch works.** The repository header has a Watch button next to Star. It shows "Watching" when on, and updates the count right away (rolled back if the request fails). Starting to watch shows one message saying what you'll be notified about.
+- **API, additive:** `POST /repositories/:owner/:repo/watch` toggles and returns `{ watching, watchersCount }`. `GET /repositories/:owner/:repo` now also returns `isWatching`. It uses the existing `Watch` model and `watchersCount` field; there's no migration.
+- **What watchers hear about:** new issues, new pull requests, merged pull requests, and releases when they're published (not drafts). Comments, pushes and reviews are left out on purpose, so watching stays quiet enough to keep on.
+- **No doubles:** the person who acted is skipped. So is anyone already notified about the same thing: the repository's owners for new issues and pull requests, and the author for a merge. Watchers who've lost access to a private repository, and banned users, are skipped too. A failure while notifying watchers is logged and never fails the action itself.
+- **Not built:** GitHub's finer watch levels ("Participating", "Custom", "Ignore"), a list of watchers, and a "Watching" list on your profile. The model's `subscription` field leaves room for levels later.
+- **Tests:** `server/tests/watch.test.ts` (7 tests) covers toggling, the count under two simultaneous clicks, private repositories, each notification, skipping duplicates, drafts, and lost access. Checked in the browser on the test app: watch, unwatch, the count in the header and sidebar, the message, and that it persists after a reload.
 
 ## Follow-up: merge confirmation (2026-12-10)
 

@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Star, GitFork, Lock, Code2, CircleDot, GitPullRequest, Settings, Archive, Link2, Check } from 'lucide-react';
+import { Star, Eye, GitFork, Lock, Code2, CircleDot, GitPullRequest, Settings, Archive, Link2, Check } from 'lucide-react';
 import { reposApi, issuesApi, pullsApi, getApiError } from '@services/api';
 import { useAuthStore } from '@store/authStore';
 import { Repository, RepoPermissions } from '@/types';
@@ -91,6 +91,27 @@ const RepoLayout: React.FC = () => {
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['repo', owner, repo] }),
   });
 
+  const watch = useMutation({
+    mutationFn: () => reposApi.watch(owner!, repo!),
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: ['repo', owner, repo] });
+      const prev = queryClient.getQueryData(['repo', owner, repo]);
+      queryClient.setQueryData(['repo', owner, repo], (d: typeof data) =>
+        d ? { ...d, isWatching: !d.isWatching, repository: { ...d.repository, watchersCount: Math.max(0, d.repository.watchersCount + (d.isWatching ? -1 : 1)) } } : d
+      );
+      return { prev };
+    },
+    onSuccess: (res) => {
+      // Say what watching does, once, at the moment it starts.
+      if (res.data.data?.watching) toast.success('Watching. You’ll be notified about new issues, pull requests, merges and releases.');
+    },
+    onError: (err, _v, ctx) => {
+      queryClient.setQueryData(['repo', owner, repo], ctx?.prev);
+      toast.error(getApiError(err));
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['repo', owner, repo] }),
+  });
+
   const fork = useMutation({
     mutationFn: () => reposApi.fork(owner!, repo!),
     onSuccess: (res) => {
@@ -167,6 +188,18 @@ const RepoLayout: React.FC = () => {
                     <span className="tab-counter">{formatCount(repository.forksCount)}</span>
                   </button>
                 )}
+                <button
+                  className={cn('btn-secondary', data?.isWatching && 'text-accent-fg')}
+                  aria-pressed={!!data?.isWatching}
+                  disabled={watch.isPending}
+                  onClick={() => (user ? watch.mutate() : requireSignIn())}
+                  aria-label={`${data?.isWatching ? 'Stop watching' : 'Watch'}, ${repository.watchersCount} watching`}
+                  title={data?.isWatching ? 'Stop getting notifications for this repository' : 'Get notified about new issues, pull requests, merges and releases'}
+                >
+                  <Eye className={cn('w-4 h-4', data?.isWatching && 'fill-accent-subtle')} />
+                  <span className="hidden sm:inline">{data?.isWatching ? 'Watching' : 'Watch'}</span>
+                  <span className="tab-counter">{formatCount(repository.watchersCount)}</span>
+                </button>
                 <button
                   className={cn('btn-secondary', data?.isStarred && 'text-warning-fg')}
                   aria-pressed={!!data?.isStarred}
