@@ -16,6 +16,8 @@ import { filePatch, FilePatch } from '@utils/diff';
 import { escapeRegex } from '@validators/common.validator';
 import { BranchBase } from '@models/BranchBase.model';
 import { Event } from '@models/Event.model';
+import { Release } from '@models/Release.model';
+import { Webhook, WebhookDelivery } from '@models/Webhook.model';
 import { recordBranchBase } from '@services/merge.service';
 
 /** Random 40-hex identifier. Commits here are not git objects, so SHAs are only unique ids. */
@@ -299,10 +301,12 @@ export const RepositoryService = {
     return commit;
   },
 
-  async getCommits(repoId: string, branch: string, page = 1, limit = 30) {
+  /** A branch's commits, newest first. `until` limits them to those made at or before a moment (used for tags). */
+  async getCommits(repoId: string, branch: string, page = 1, limit = 30, until?: Date) {
     page = clampPage(page);
     limit = clampLimit(limit);
-    const filter = { repository: repoId, branch };
+    const filter: Record<string, unknown> = { repository: repoId, branch };
+    if (until) filter.createdAt = { $lte: until };
     const [commits, total] = await Promise.all([
       Commit.find(filter)
         .select('-files.hunks')
@@ -399,7 +403,8 @@ export const RepositoryService = {
       );
     }
 
-    const parentFiles = await File.find({ repository: parentId, isDeleted: false }).lean();
+    // Branch files only: tag snapshots belong to the parent's tags, which a fork doesn't copy.
+    const parentFiles = await File.find({ repository: parentId, branch: { $in: parent.branches }, isDeleted: false }).lean();
     if (parentFiles.length) {
       await File.insertMany(
         parentFiles.map((f) => ({
@@ -477,6 +482,7 @@ export const RepositoryService = {
   async createBranch(repo: IRepository, branchName: string, fromBranch: string): Promise<void> {
     const repoId = repo._id.toString();
     if (repo.branches.includes(branchName)) throw ApiError.conflict('Branch already exists');
+    if (repo.tags?.some((t) => t.name === branchName)) throw ApiError.conflict(`A tag is already called "${branchName}". Pick another branch name.`);
     await this.assertBranch(repo, fromBranch);
 
     // Leftovers from an earlier branch with the same name would collide with the unique index.
@@ -634,6 +640,9 @@ export const RepositoryService = {
       RepositoryCounter.deleteMany({ repository: repoId }),
       BranchBase.deleteMany({ repository: repoId }),
       Event.deleteMany({ repository: repoId }),
+      Release.deleteMany({ repository: repoId }),
+      Webhook.deleteMany({ repository: repoId }),
+      WebhookDelivery.deleteMany({ repository: repoId }),
       Notification.deleteMany({ repository: repoId }),
       Star.deleteMany({ repository: repoId }),
       Watch.deleteMany({ repository: repoId }),

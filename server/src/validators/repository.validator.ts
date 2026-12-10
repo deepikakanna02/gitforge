@@ -107,3 +107,84 @@ export const collaboratorSchema = z.object({
 export const pinSchema = z.object({ body: z.object({ repoId: objectId }) });
 
 export { markdownBody };
+
+/* Tags and releases. Tag names follow the same rules as branch names. */
+const tagName = branchName;
+
+export const createTagSchema = z.object({
+  body: z.object({
+    name: tagName,
+    branch: branchName.optional(),
+    message: z.string().trim().max(500).optional(),
+  }),
+});
+
+export const tagParamSchema = z.object({
+  params: z.object({ tag: tagName }).passthrough(),
+});
+
+export const releaseListQuerySchema = z.object({
+  query: z.object({ page: z.coerce.number().int().min(1).max(10000).optional() }),
+});
+
+export const createReleaseSchema = z.object({
+  body: z.object({
+    tagName,
+    target: branchName.optional(),
+    tagMessage: z.string().trim().max(500).optional(),
+    name: z.string().trim().max(120).optional(),
+    body: markdownBody.optional(),
+    draft: z.boolean().optional(),
+    prerelease: z.boolean().optional(),
+  }),
+});
+
+export const updateReleaseSchema = z.object({
+  params: z.object({ tag: tagName }).passthrough(),
+  body: z
+    .object({
+      name: z.string().trim().max(120),
+      body: markdownBody,
+      draft: z.boolean(),
+      prerelease: z.boolean(),
+    })
+    .partial()
+    .strict(),
+});
+
+export const archiveQuerySchema = z.object({
+  query: z.object({ ref: branchName.optional() }),
+});
+
+/* Webhooks */
+const webhookEvents = z
+  .array(z.enum(['push', 'branch', 'issues', 'pull_request', 'release', 'star', 'fork']))
+  .min(1, 'Choose at least one event')
+  .max(7)
+  .transform((e) => [...new Set(e)]);
+const webhookSecret = z.string().max(256, 'Use a secret of 256 characters or fewer');
+
+export const createWebhookSchema = z.object({
+  body: z.object({
+    url: z.string().trim().min(1, 'Enter a URL').max(2048),
+    secret: webhookSecret.optional(),
+    events: webhookEvents,
+    active: z.boolean().optional(),
+  }).strict(),
+});
+
+export const updateWebhookSchema = z.object({
+  params: z.object({ hookId: objectId }).passthrough(),
+  body: z
+    .object({ url: z.string().trim().min(1).max(2048), secret: webhookSecret, events: webhookEvents, active: z.boolean() })
+    .partial()
+    .strict(),
+});
+
+export const webhookParamSchema = z.object({
+  params: z.object({ hookId: objectId }).passthrough(),
+});
+
+export const redeliverSchema = z.object({
+  params: z.object({ hookId: objectId, deliveryId: objectId }).passthrough(),
+});

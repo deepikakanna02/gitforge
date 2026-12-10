@@ -7,7 +7,7 @@ import remarkGfm from 'remark-gfm';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { reposApi, getApiError } from '@services/api';
 import { RepoPermissions } from '@/types';
-import { splitRef, refUrl } from '@utils/ref';
+import { splitRef, refUrl, refNames, isTagRef } from '@utils/ref';
 import { formatBytes, timeAgo } from '@utils/index';
 import PathRail from '@components/brand/PathRail';
 
@@ -35,7 +35,7 @@ const FileViewPage: React.FC = () => {
   });
   const repository = repoData?.repository;
   const permissions: RepoPermissions | undefined = repoData?.permissions;
-  const { branch, path } = splitRef(params['*'] || '', repository?.branches, repository?.defaultBranch || 'main');
+  const { branch, path } = splitRef(params['*'] || '', refNames(repository), repository?.defaultBranch || 'main');
 
   const { data: file, isLoading, isError } = useQuery({
     queryKey: ['repo-file', owner, repo, branch, path],
@@ -55,7 +55,9 @@ const FileViewPage: React.FC = () => {
 
   const segments = path.split('/');
   const isMarkdown = /\.(md|markdown)$/i.test(path);
-  const canWrite = !!permissions?.canWrite && !repository?.isArchived;
+  const onTag = isTagRef(repository, branch);
+  // A tag is a frozen snapshot: nothing on it can be edited.
+  const canWrite = !!permissions?.canWrite && !repository?.isArchived && !onTag;
 
   if (repoError || isError) {
     return (

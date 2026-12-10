@@ -1,7 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { GitBranch, ChevronDown, Check, Plus, Loader2 } from 'lucide-react';
+import { GitBranch, ChevronDown, Check, Plus, Loader2, Tag } from 'lucide-react';
 import { reposApi, getApiError } from '@services/api';
 import { cn } from '@utils/index';
 import { useDismiss } from '@/hooks/useDismiss';
@@ -45,6 +45,8 @@ interface BranchMenuProps {
   current: string;
   defaultBranch: string;
   hrefFor: (branch: string) => string;
+  /** Tag names, listed under the branches. A tag can be browsed but not built on from this menu. */
+  tags?: string[];
   /** With these, typing a new name offers to create it from the current branch. */
   owner?: string;
   repo?: string;
@@ -52,7 +54,7 @@ interface BranchMenuProps {
 }
 
 /** Branch switcher: a filterable list of branches, each linking wherever `hrefFor` says. */
-const BranchMenu: React.FC<BranchMenuProps> = ({ branches, current, defaultBranch, hrefFor, owner, repo, canCreate }) => {
+const BranchMenu: React.FC<BranchMenuProps> = ({ branches, tags = [], current, defaultBranch, hrefFor, owner, repo, canCreate }) => {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState('');
   const ref = useRef<HTMLDivElement>(null);
@@ -64,13 +66,16 @@ const BranchMenu: React.FC<BranchMenuProps> = ({ branches, current, defaultBranc
 
   const query = filter.trim();
   const shown = branches.filter((b) => b.toLowerCase().includes(query.toLowerCase()));
-  const offerCreate = !!(canCreate && owner && repo && query && !branches.includes(query));
+  const shownTags = tags.filter((t) => !branches.includes(t) && t.toLowerCase().includes(query.toLowerCase()));
+  const onTag = !branches.includes(current) && tags.includes(current);
+  // New branches start from a branch, so the offer only appears while one is selected.
+  const offerCreate = !!(canCreate && !onTag && owner && repo && query && !branches.includes(query) && !tags.includes(query));
   const problem = offerCreate ? branchNameProblem(query) : null;
 
   return (
     <div ref={ref} className="relative">
       <button ref={btn} className="btn-secondary max-w-[16rem]" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <GitBranch className="w-4 h-4 text-fg-muted shrink-0" />
+        {onTag ? <Tag className="w-4 h-4 text-fg-muted shrink-0" aria-label="Tag" /> : <GitBranch className="w-4 h-4 text-fg-muted shrink-0" />}
         <span className="truncate font-mono text-[13px]">{current}</span>
         <ChevronDown className="w-3 h-3 text-fg-muted shrink-0" />
       </button>
@@ -81,12 +86,12 @@ const BranchMenu: React.FC<BranchMenuProps> = ({ branches, current, defaultBranc
             onSubmit={(e) => {
               e.preventDefault();
               if (offerCreate && !problem && !create.isPending) create.mutate({ name: query, from: current });
-              else if (shown.length === 1) { navigate(hrefFor(shown[0])); close(); }
+              else if (shown.length + shownTags.length === 1) { navigate(hrefFor(shown[0] ?? shownTags[0])); close(); }
             }}
           >
             <label htmlFor="branch-filter" className="sr-only">{canCreate ? 'Find or create a branch' : 'Find a branch'}</label>
             <input id="branch-filter" autoFocus value={filter} onChange={(e) => setFilter(e.target.value)}
-              placeholder={canCreate ? 'Find or create a branch' : 'Find a branch'} className="input" autoComplete="off" spellCheck={false} />
+              placeholder={canCreate && !onTag ? 'Find or create a branch' : tags.length ? 'Find a branch or tag' : 'Find a branch'} className="input" autoComplete="off" spellCheck={false} />
           </form>
           <ul role="listbox" aria-label="Branches" className="max-h-72 overflow-auto py-1">
             {shown.map((b) => (
@@ -98,7 +103,19 @@ const BranchMenu: React.FC<BranchMenuProps> = ({ branches, current, defaultBranc
                 </Link>
               </li>
             ))}
-            {shown.length === 0 && !offerCreate && <li className="px-3 py-3 text-sm text-fg-muted">No branch matches “{query}”.</li>}
+            {shownTags.length > 0 && (
+              <li role="presentation" className="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle border-t border-border-muted mt-1">Tags</li>
+            )}
+            {shownTags.map((t) => (
+              <li key={`tag-${t}`} role="option" aria-selected={t === current}>
+                <Link to={hrefFor(t)} onClick={close} className="menu-item">
+                  <Check className={cn('w-4 h-4 shrink-0', t === current ? 'text-accent-fg' : 'invisible')} />
+                  <Tag className="w-3.5 h-3.5 shrink-0 text-fg-muted" aria-hidden />
+                  <span className="truncate font-mono text-[13px]">{t}</span>
+                </Link>
+              </li>
+            ))}
+            {shown.length === 0 && shownTags.length === 0 && !offerCreate && <li className="px-3 py-3 text-sm text-fg-muted">Nothing matches “{query}”.</li>}
           </ul>
           {offerCreate && (
             <div className="border-t border-border-muted py-1">

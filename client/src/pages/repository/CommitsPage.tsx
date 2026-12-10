@@ -4,7 +4,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { reposApi } from '@services/api';
 import { CommitSummary, Repository } from '@/types';
-import { splitRef } from '@utils/ref';
+import { splitRef, refNames } from '@utils/ref';
 import BranchMenu from '@components/repository/BranchMenu';
 import CommitList from '@components/repository/CommitList';
 import EmptyState from '@components/ui/EmptyState';
@@ -21,7 +21,7 @@ const CommitsPage: React.FC = () => {
     queryFn: () => reposApi.getByFullName(owner!, repo!).then((r) => r.data.data),
   });
   const repository: Repository | undefined = repoData?.repository;
-  const { branch } = splitRef(params['*'] || '', repository?.branches, repository?.defaultBranch || 'main');
+  const { branch } = splitRef(params['*'] || '', refNames(repository), repository?.defaultBranch || 'main');
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['commits', owner, repo, branch, 'page', page],

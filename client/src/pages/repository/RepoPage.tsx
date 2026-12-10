@@ -1,17 +1,18 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Globe, GitBranch, History, File, Folder, Plus, BookOpen, Scale, Star, GitFork, Eye } from 'lucide-react';
+import { Globe, GitBranch, History, File, Folder, Plus, BookOpen, Scale, Star, GitFork, Eye, Tag, Package } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { reposApi } from '@services/api';
-import { Repository, FileEntry, RepoPermissions, Commit, ActivityPage } from '@/types';
+import { Repository, FileEntry, RepoPermissions, Commit, ActivityPage, ReleaseInfo } from '@/types';
 import { formatCount, timeAgo } from '@utils/index';
-import { splitRef, refUrl } from '@utils/ref';
+import { splitRef, refUrl, refNames, isTagRef } from '@utils/ref';
 import BranchMenu from '@components/repository/BranchMenu';
 import ActivityFeed from '@components/activity/ActivityFeed';
 import EmptyState from '@components/ui/EmptyState';
 import PathRail from '@components/brand/PathRail';
+import DownloadZip from '@components/repository/DownloadZip';
 
 // ─── Language bar ─────────────────────────────────────────────────────────────
 
@@ -40,6 +41,43 @@ const LanguageBar: React.FC<{ languages: Record<string, number> }> = ({ language
   );
 };
 
+// ─── Releases summary ─────────────────────────────────────────────────────────
+
+/** Sidebar: the latest release, or a quiet pointer to tags when there is none. */
+const ReleasesSummary: React.FC<{ owner: string; repo: string; tagCount: number }> = ({ owner, repo, tagCount }) => {
+  const { data } = useQuery({
+    queryKey: ['repo-releases-latest', owner, repo],
+    queryFn: () => reposApi.listReleases(owner, repo, 1).then((r) => ({ releases: r.data.data.releases as ReleaseInfo[], total: (r.data.meta?.total ?? 0) as number })),
+  });
+  const published = data?.releases.filter((r) => !r.isDraft) ?? [];
+  const latest = published.find((r) => r.isLatest) ?? published[0];
+  if (!data || (!latest && tagCount === 0)) return null;
+  return (
+    <section aria-labelledby="repo-releases-title" className="pt-6 border-t border-border-muted">
+      <h2 id="repo-releases-title" className="section-title mb-2.5">
+        <Link to={`/${owner}/${repo}/releases`} className="text-inherit hover:text-accent-fg">Releases</Link>
+        {published.length > 0 && <span className="ml-2 tabular text-fg-muted font-normal normal-case tracking-normal">{data.total}</span>}
+      </h2>
+      {latest ? (
+        <Link to={`/${owner}/${repo}/releases/tag/${latest.tagName.split('/').map(encodeURIComponent).join('/')}`} className="flex items-start gap-2 group">
+          <Package className="w-4 h-4 mt-0.5 text-success-fg shrink-0" aria-hidden />
+          <span className="min-w-0">
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span className="font-semibold text-fg group-hover:text-accent-fg break-all">{latest.name || latest.tagName}</span>
+              {latest.isLatest && <span className="badge-success">Latest</span>}
+            </span>
+            {latest.publishedAt && <time dateTime={latest.publishedAt} className="block text-xs text-fg-muted">{timeAgo(latest.publishedAt)}</time>}
+          </span>
+        </Link>
+      ) : (
+        <Link to={`/${owner}/${repo}/tags`} className="flex items-center gap-2 text-fg-muted hover:text-accent-fg">
+          <Tag className="w-4 h-4" aria-hidden /> <strong className="text-fg tabular">{tagCount}</strong> {tagCount === 1 ? 'tag' : 'tags'}, no releases yet
+        </Link>
+      )}
+    </section>
+  );
+};
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 const RepoPage: React.FC = () => {
@@ -53,7 +91,7 @@ const RepoPage: React.FC = () => {
   });
   const repository: Repository | undefined = repoData?.repository;
   const permissions: RepoPermissions | undefined = repoData?.permissions;
-  const { branch, path: dirPath } = splitRef(params['*'] || '', repository?.branches, repository?.defaultBranch || 'main');
+  const { branch, path: dirPath } = splitRef(params['*'] || '', refNames(repository), repository?.defaultBranch || 'main');
 
   const { data: filesData, isLoading: filesLoading, isError: filesError } = useQuery({
     queryKey: ['repo-files', owner, repo, branch, dirPath],
@@ -80,7 +118,10 @@ const RepoPage: React.FC = () => {
   });
 
   if (!repository) return null;
-  const canWrite = !!permissions?.canWrite && !repository.isArchived;
+  const onTag = isTagRef(repository, branch);
+  // A tag is a frozen snapshot: no adding files to it.
+  const canWrite = !!permissions?.canWrite && !repository.isArchived && !onTag;
+  const canCreateBranch = !!permissions?.canWrite && !repository.isArchived;
   const crumbs = dirPath ? dirPath.split('/') : [];
   const author = latest?.commit?.author;
 
@@ -90,7 +131,7 @@ const RepoPage: React.FC = () => {
         <div className="min-w-0">
           {/* Toolbar */}
           <div className="flex flex-wrap items-center gap-3 mb-3">
-            <BranchMenu branches={repository.branches} current={branch} defaultBranch={repository.defaultBranch} hrefFor={(b) => refUrl(owner!, repo!, 'tree', b, dirPath)} owner={owner} repo={repo} canCreate={canWrite} />
+            <BranchMenu branches={repository.branches} tags={repository.tags?.map((t) => t.name)} current={branch} defaultBranch={repository.defaultBranch} hrefFor={(b) => refUrl(owner!, repo!, 'tree', b, dirPath)} owner={owner} repo={repo} canCreate={canCreateBranch} />
             {crumbs.length > 0 && (
               <PathRail
                 label="Folder"
@@ -101,6 +142,7 @@ const RepoPage: React.FC = () => {
               />
             )}
             <div className="ml-auto flex items-center gap-2">
+              <DownloadZip owner={owner!} repo={repo!} refName={branch} label="ZIP" />
               {canWrite && (
                 <Link to={`/${owner}/${repo}/new/${branch}${dirPath ? `?dir=${encodeURIComponent(dirPath)}` : ''}`} className="btn-secondary">
                   <Plus className="w-4 h-4" /> Add file
@@ -108,6 +150,16 @@ const RepoPage: React.FC = () => {
               )}
             </div>
           </div>
+
+          {onTag && (
+            <p className="mb-3 flex items-start gap-2 rounded-md border border-border-muted bg-canvas-subtle px-3 py-2 text-sm text-fg-muted" role="note">
+              <Tag className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
+              <span>
+                You're looking at the tag <span className="font-mono text-[13px] text-fg">{branch}</span>: a copy of the files as they were when it was made. It can't be edited.{' '}
+                <Link to={`/${owner}/${repo}/tags`} className="font-semibold">All tags</Link>
+              </span>
+            </p>
+          )}
 
           {/* Files */}
           <div className="card overflow-hidden mb-6">
@@ -217,6 +269,7 @@ const RepoPage: React.FC = () => {
               <LanguageBar languages={repository.languages} />
             </section>
           )}
+          <ReleasesSummary owner={owner!} repo={repo!} tagCount={repository.tags?.length ?? 0} />
           <section aria-labelledby="repo-activity-title" className="pt-6 border-t border-border-muted">
             <div className="flex items-baseline justify-between mb-3">
               <h2 id="repo-activity-title" className="section-title">Recent activity</h2>

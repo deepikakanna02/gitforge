@@ -29,7 +29,9 @@ export interface IRepository extends Document {
   visibility: 'public' | 'private' | 'internal';
   collaborators: { user: mongoose.Types.ObjectId; permission: 'read' | 'triage' | 'write' | 'admin' }[];
   branches: string[];
-  tags: { name: string; commitSha: string; createdAt: Date }[];
+  /** Tags: a name, the commit it points at, and the branch it was cut from. Its files are a frozen copy
+   * stored under the internal branch key `tag:<name>` (":" can't appear in a branch name). */
+  tags: { name: string; commitSha: string; branch?: string; message?: string; tagger?: mongoose.Types.ObjectId; createdAt: Date }[];
   totalCommits: number;
   totalContributors: number;
   viewsCount: number;
@@ -83,6 +85,9 @@ const repositorySchema = new Schema<IRepository>(
       {
         name: String,
         commitSha: String,
+        branch: String,
+        message: { type: String, default: '' },
+        tagger: { type: Schema.Types.ObjectId, ref: 'User' },
         createdAt: { type: Date, default: Date.now },
       },
     ],

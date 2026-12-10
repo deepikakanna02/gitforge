@@ -5,12 +5,14 @@ import { ApiResponse } from '@utils/ApiResponse';
 import { AuthRequest } from '@middlewares/auth.middleware';
 import { ApiError } from '@utils/ApiError';
 import { Star } from '@models/Social.model';
+import { Commit } from '@models/Commit.model';
 import { User } from '@models/User.model';
 import { Notification } from '@models/Notification.model';
 import { emitRepoEvent, pushNotification, RepoEvents } from '@socket/events';
 import { hasRole } from '@services/permission.service';
 import { diffBranches } from '@services/merge.service';
 import { recordEvent, ActivityService } from '@services/activity.service';
+import { resolveRef } from '@services/release.service';
 
 const author = (req: AuthRequest) => ({
   userId: req.user!._id.toString(),
@@ -22,6 +24,11 @@ const repoOwnerId = (req: AuthRequest): string => {
   const owner = req.repo!.owner as unknown as { _id?: { toString(): string } };
   return owner._id ? owner._id.toString() : String(req.repo!.owner);
 };
+
+async function tagCommitDate(repoId: unknown, sha: string, fallback: Date): Promise<Date> {
+  const c = await Commit.findOne({ repository: repoId, sha }).select('createdAt').lean();
+  return c?.createdAt ?? fallback;
+}
 
 const pushPayload = (branch: string, commit: { sha: string; message: string }) => ({
   branch,
@@ -60,8 +67,9 @@ export const RepositoryController = {
   getFiles: asyncHandler(async (req: AuthRequest, res: Response) => {
     const repository = req.repo!;
     const { branch = repository.defaultBranch, path = '' } = req.query as { branch?: string; path?: string };
-    await RepositoryService.assertBranch(repository, branch);
-    const files = await RepositoryService.getFiles(repository._id.toString(), branch, path);
+    // `branch` may also name a tag (additive): its frozen files are served read-only.
+    const ref = resolveRef(repository, branch);
+    const files = await RepositoryService.getFiles(repository._id.toString(), ref.storage, path);
     res.json(ApiResponse.ok('Files retrieved', { files }).toJSON());
   }),
 
@@ -69,8 +77,8 @@ export const RepositoryController = {
     const repository = req.repo!;
     const { branch = repository.defaultBranch, path } = req.query as { branch?: string; path?: string };
     if (!path) throw ApiError.badRequest('path query parameter is required');
-    await RepositoryService.assertBranch(repository, branch);
-    const file = await RepositoryService.getFile(repository._id.toString(), branch, path);
+    const ref = resolveRef(repository, branch);
+    const file = await RepositoryService.getFile(repository._id.toString(), ref.storage, path);
     res.json(ApiResponse.ok('File retrieved', { file }).toJSON());
   }),
 
@@ -113,8 +121,12 @@ export const RepositoryController = {
       page?: number;
       limit?: number;
     };
-    await RepositoryService.assertBranch(repository, branch);
-    const result = await RepositoryService.getCommits(repository._id.toString(), branch, Number(page), Number(limit));
+    const ref = resolveRef(repository, branch);
+    // A tag's history is its source branch up to the tagged commit.
+    const result =
+      ref.kind === 'branch'
+        ? await RepositoryService.getCommits(repository._id.toString(), branch, Number(page), Number(limit))
+        : await RepositoryService.getCommits(repository._id.toString(), ref.branch ?? '', Number(page), Number(limit), await tagCommitDate(repository._id, ref.commitSha, ref.createdAt));
     res.json(ApiResponse.ok('Commits retrieved', result, result.meta).toJSON());
   }),
 

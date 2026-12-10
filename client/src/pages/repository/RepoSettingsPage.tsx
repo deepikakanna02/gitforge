@@ -7,6 +7,7 @@ import { useAuthStore } from '@store/authStore';
 import { useToast } from '@components/ui/Toast';
 import { useForm } from 'react-hook-form';
 import CollaboratorsSection from '@components/repository/CollaboratorsSection';
+import WebhooksSection from '@components/repository/WebhooksSection';
 
 const RepoSettingsPage: React.FC = () => {
   const { owner, repo } = useParams<{ owner: string; repo: string }>();
@@ -130,6 +131,7 @@ const RepoSettingsPage: React.FC = () => {
       )}
 
       <CollaboratorsSection owner={owner!} repo={repo!} />
+      <WebhooksSection owner={owner!} repo={repo!} />
 
       {/* Danger Zone */}
       <section className="card border-danger-emphasis p-6">

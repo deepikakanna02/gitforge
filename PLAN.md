@@ -9,7 +9,8 @@ Working branch: `redesign-and-fixes`. This file is the hand-off document: whoeve
 | 0. Understand | **Done** (approved) | FEATURES.md + this plan. Branch created. |
 | 1. Backend & correctness (P0) | **Done** | All P0 items and P1 16–25 and 29. See "Phase 1 log" below. |
 | 2. Redesign | **Done** | "Rings and roots" direction. See "Phase 2 log" below. |
-| 3. Missing features (P1 → P2) | Not started | |
+| 3. Missing features (P1) | **Done** | See "Phase 3 log", parts 1 and 2. |
+| 4. P2 features + wrap-up | **Done**, except organizations | Releases, tags, ZIP downloads, webhooks, README. Organizations wait on your decision. See "Phase 4 log". |
 
 ### Environment facts (verified 2026-12-09)
 
@@ -299,6 +300,69 @@ Review screenshots live in `.impeccable/review/` (not committed). DESIGN.md and 
 - *CI runners* would need a job queue, isolated executors (containers), log streaming, and secrets management.
 
 I will not claim GitHub parity anywhere in the UI or README.
+
+## Phase 4 log: releases, webhooks, README (2026-12-10)
+
+Your brief has no Phase 4, so I took it to mean Phase 3's P2 list (organizations, webhooks, releases/tags) plus the README rewrite (item 26). Server suite: 155/155, including 19 new tests in `tests/releases.test.ts` and `tests/webhooks.test.ts`.
+
+**Tags and releases**
+- **Storage.** A tag records its commit, source branch, tagger and message in `Repository.tags`. That field already existed and was unused; the new subfields are additive. Creating a tag copies the branch's files into the `File` collection under the internal branch key `tag:<name>`. ":" can't appear in a branch name, so these keys never clash with a real branch, and every write route rejects them.
+  - Cost: one copy of the files per tag.
+  - Benefit: the code at a tag stays browsable after the branch changes.
+- **Reading at a tag.** Wherever a branch name is accepted for reading (`files`, `file`, `commits`), a tag name now works too (additive). A tag's history is its source branch up to the tagged commit.
+  - If a branch and a tag share a name, the branch wins. Creating either with the other's name is refused (409).
+- **Endpoints.**
+  - `GET/POST …/tags` and `DELETE …/tags/:tag`. A tag that has a release can't be deleted (409).
+  - `GET/POST …/releases`, and `GET/PATCH/DELETE …/releases/:tag`.
+- **Releases.**
+  - A release can create its tag from a chosen branch in the same step.
+  - Drafts are visible only to people with write access.
+  - The newest published release that isn't a pre-release is marked Latest.
+  - Deleting a release keeps its tag.
+  - Publishing (directly, or by publishing a draft) records a `release_published` activity event, which is a new event type.
+- **Downloads.** `GET …/archive?ref=` returns a ZIP of a branch or tag. It's built in memory by a small zip writer (`buildZip`, stored and deflate) with no new dependency. The limit is 50 MB.
+  - Tested by unzipping the output and checking CRCs.
+  - In the browser, the client fetches it with the session token so private repositories work.
+- **Forks** copy branch files only, not tag copies.
+- **Deleting a repository** also deletes its releases, webhooks and deliveries.
+- **UI.**
+  - New pages: Releases, a single release, Tags, and new/edit release (Write and Preview tabs; Enter never publishes).
+  - The repository sidebar shows the latest release.
+  - The branch menu lists tags.
+  - Viewing files at a tag shows a "frozen snapshot" note and hides Add file, Edit and Delete.
+  - The code view has a ZIP button.
+
+**Webhooks** (admin only: `…/hooks`, with `/deliveries`, `/pings` and `/deliveries/:id/attempts`)
+- **Events.** push, branch, issues, pull_request, release, star and fork, plus ping.
+  - They are sent from `recordEvent`, so anything that appears in the activity feed can reach a webhook, and nothing else needs wiring.
+  - A fork is reported to the repository that was forked.
+- **Delivery.**
+  - Runs in the background and never delays or fails the request that caused it. `flushWebhooks()` lets tests wait for it.
+  - Headers: `X-GitForge-Event`, `-Delivery`, `-Hook-ID`, and `-Signature-256` (HMAC SHA-256) when a secret is set.
+  - The newest 50 deliveries per webhook are kept, with request and response (response cut at 4 KB). Any of them can be redelivered.
+  - Each delivery is attempted once, with a 10 s timeout and no redirects.
+- **Secrets** are stored so deliveries can be signed. They are never returned by the API (`hasSecret` only) and can be replaced or cleared.
+- **Network safety (SSRF).** The URL is checked when saved, then again after DNS on every delivery, through a custom `lookup`. Refused: loopback, private networks, link-local and metadata addresses, carrier NAT, multicast, reserved ranges, and IPv4-mapped IPv6 forms of these. `WEBHOOK_ALLOW_PRIVATE=true` lifts the check for local development. It's set in `.claude/launch.json` for the browser-test server and is off by default.
+- **No new infrastructure:** no queue and no worker. This means a delivery is lost if the server restarts while it is in flight, and failed deliveries are not retried automatically. Production would want a persistent job queue for that, which is your call.
+- **UI:** a Settings → Webhooks section to add, edit, pause and delete webhooks, see each one's last result, open its delivery log (request headers and body, response), send a test ping, and redeliver.
+
+**README** rewritten.
+- Removed the merge-conflict markers.
+- Every feature claim was checked against the code. For example, "Watch" has a counter but no endpoint, so it isn't claimed, and the Monaco editor isn't used.
+- Says plainly that this is not git-backed, and what clone/push, CI runners and organizations would need.
+- Corrects the API paths (`/api/repositories`, not `/api/repos`).
+- Documents the webhook format, with a safe signature check.
+- Says the Docker setup was not re-run in this round.
+
+**Organizations: not built; waiting on you.** It's a real product decision, not polish:
+- Repositories would need an owner that can be a user *or* an organization. Every `:owner/:repo` lookup, the permission service, the create-repository form, profile pages and search would change.
+- Org roles (owner and member) would need to feed into repository permissions, alongside the existing per-repository collaborators.
+- The `Organization` model exists. Its `teams`, `plan` and `billing_manager` fields would stay unused.
+- Rough size: as big as Phase 3 part 2.
+
+**Behaviour changes to note**
+- Branch create now returns 409 when a tag has that name.
+- Activity feeds can include `release_published` events. Clients that switch on the type should handle unknown types; the bundled client does.
 
 ## Design direction (Phase 2)
 

@@ -18,6 +18,7 @@ export const EVENT_TYPES = [
   'pr_closed',
   'pr_reopened',
   'starred',
+  'release_published',
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 

@@ -415,6 +415,17 @@ Compact and tactile: they press, and nothing bounces.
 - Destructive actions open a small confirmation dialog that names exactly what will be lost and says "This can't be undone." The dialog body is padded `px-5 py-4`, because the shared Modal adds no padding.
 - Secondary text inside rows (commit messages, issue counts) is `fg-muted`. Only the row's main name is a full-weight link.
 
+### Releases (2026-12-10)
+- Each release is a two-column row on wide screens. On the left, a quiet meta rail: date, tag and commit, each a link. On the right, the notes card. Below 768px the meta rail becomes one wrapped line above the card.
+- Status uses the existing badges: Latest (`badge-success`), Pre-release (`badge-default`), Draft (`badge-warning`). There is at most one Latest.
+- The card footer is labelled "Source code" and holds Download ZIP and Browse files, the two things people come for.
+- Viewing files at a tag shows a one-line note (tag icon, "a copy of the files as they were") above the file list. Editing controls are removed, not disabled, because a tag can never be edited.
+
+### Delivery logs (webhooks)
+- One row per delivery: chevron, result icon (moss tick or rust cross), `event.action` in mono, then status code, duration and age on the right in tabular figures. Failures colour only the status code, not the row.
+- Expanding a row shows the request (headers, then pretty-printed JSON) and the response in inset code blocks with capped height, then a Redeliver button.
+- A webhook's secret is never shown again once saved: the form says one is set and offers "Change or remove it".
+
 ### History Rail (signature)
 The motif in full: lanes, nodes and a curved branch that draws in once (700ms ease-out, starting after 250ms). It is the hero of the signed-out home page and the sign-in aside. Each entry is a 13px medium title with a 12px muted meta line.
 

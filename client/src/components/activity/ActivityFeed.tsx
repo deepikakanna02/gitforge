@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import {
   GitCommitHorizontal, BookPlus, GitFork, GitBranchPlus, CircleDot, CheckCircle2, RotateCcw,
-  GitPullRequest, GitMerge, GitPullRequestClosed, Star, Loader2, Trash2,
+  GitPullRequest, GitMerge, GitPullRequestClosed, Star, Loader2, Trash2, Tag,
 } from 'lucide-react';
 import { ActivityEvent, ActivityPage } from '@/types';
 import { cn, getAvatarUrl, timeAgo } from '@utils/index';
@@ -23,6 +23,7 @@ const ICONS: Record<ActivityEvent['type'], { icon: React.ElementType; tone: stri
   pr_closed: { icon: GitPullRequestClosed, tone: 'text-danger-fg' },
   pr_reopened: { icon: GitPullRequest, tone: 'text-success-fg' },
   starred: { icon: Star, tone: 'text-warning-fg' },
+  release_published: { icon: Tag, tone: 'text-accent-fg' },
 };
 
 const Mono: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="font-mono text-[13px] text-fg">{children}</span>;
@@ -49,6 +50,13 @@ function describe(e: ActivityEvent, showRepo: boolean): { sentence: React.ReactN
       return { sentence: <>deleted branch <Mono>{p.branch}</Mono>{inRepo}</> };
     case 'starred':
       return { sentence: showRepo ? <>starred {repoLink}</> : <>starred this repository</> };
+    case 'release_published': {
+      const to = `${base}/releases/tag/${(p.branch ?? '').split('/').map(encodeURIComponent).join('/')}`;
+      return {
+        sentence: <>published release <Mono>{p.branch}</Mono>{inRepo}</>,
+        detail: p.title && p.title !== p.branch ? { text: p.title, to } : undefined,
+      };
+    }
     default: {
       const isPr = e.type.startsWith('pr_');
       const verb = e.type.split('_')[1];

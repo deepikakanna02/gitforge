@@ -80,6 +80,8 @@ export interface Collaborator {
 export interface RepoTag {
   name: string;
   commitSha: string;
+  branch?: string;
+  message?: string;
   createdAt: string;
 }
 
@@ -232,7 +234,31 @@ export interface BranchInfo {
 export type ActivityType =
   | 'repo_created' | 'repo_forked' | 'push' | 'branch_created' | 'branch_deleted'
   | 'issue_opened' | 'issue_closed' | 'issue_reopened'
-  | 'pr_opened' | 'pr_merged' | 'pr_closed' | 'pr_reopened' | 'starred';
+  | 'pr_opened' | 'pr_merged' | 'pr_closed' | 'pr_reopened' | 'starred' | 'release_published';
+
+/** A tag as listed by GET /tags. */
+export interface TagInfo {
+  name: string;
+  branch: string | null;
+  message: string;
+  createdAt: string;
+  commit: { sha: string; shortSha: string; message?: string; date?: string };
+  release: { name: string; isDraft: boolean } | null;
+}
+
+export interface ReleaseInfo {
+  _id: string;
+  tagName: string;
+  name: string;
+  body: string;
+  isDraft: boolean;
+  isPrerelease: boolean;
+  isLatest: boolean;
+  author: Pick<User, '_id' | 'username' | 'displayName' | 'avatar'>;
+  publishedAt?: string;
+  createdAt: string;
+  tag: { name: string; branch: string | null; commitSha: string; shortSha: string; commitMessage: string | null } | null;
+}
 
 export interface ActivityEvent {
   _id: string;

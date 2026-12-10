@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { Event, EventPayload, EventType } from '@models/Event.model';
 import { Repository } from '@models/Repository.model';
 import { logger } from '@config/logger';
+import { dispatchEvent } from '@services/webhook.service';
 
 type Id = mongoose.Types.ObjectId | string;
 
@@ -21,10 +22,12 @@ export function visibleRepoFilter(viewerId?: string) {
 }
 
 /**
- * Record an activity event. Never throws: the action it describes has already happened,
+ * Record an activity event and send it to the repository's webhooks. Never throws: the action it describes has already happened,
  * and a missing feed line must not turn a successful request into an error.
  */
 export function recordEvent(actor: Id, type: EventType, repository: Id, payload: EventPayload = {}): Promise<void> {
+  // Webhooks run in the background and never fail the request (see dispatchEvent).
+  dispatchEvent(actor, type, repository, payload);
   return Event.create({ actor, type, repository, payload })
     .then(() => undefined)
     .catch((err) => {

@@ -15,7 +15,19 @@ import {
   commitParamSchema,
   compareQuerySchema,
   collaboratorSchema,
+  createTagSchema,
+  tagParamSchema,
+  releaseListQuerySchema,
+  createReleaseSchema,
+  updateReleaseSchema,
+  archiveQuerySchema,
+  createWebhookSchema,
+  updateWebhookSchema,
+  webhookParamSchema,
+  redeliverSchema,
 } from '@validators/repository.validator';
+import { WebhookController } from '@controllers/webhook.controller';
+import { ReleaseController } from '@controllers/release.controller';
 import issueRoutes from '@routes/issue.routes';
 import pullRequestRoutes from '@routes/pullrequest.routes';
 
@@ -43,6 +55,10 @@ router.get('/:owner/:repo/compare', ...read, validate(compareQuerySchema), Repos
 router.get('/:owner/:repo/collaborators', ...read, RepositoryController.listCollaborators);
 router.get('/:owner/:repo/branches', ...read, RepositoryController.listBranches);
 router.get('/:owner/:repo/activity', ...read, RepositoryController.activity);
+router.get('/:owner/:repo/tags', ...read, ReleaseController.listTags);
+router.get('/:owner/:repo/releases', ...read, validate(releaseListQuerySchema), ReleaseController.list);
+router.get('/:owner/:repo/releases/:tag', ...read, validate(tagParamSchema), ReleaseController.get);
+router.get('/:owner/:repo/archive', ...read, validate(archiveQuerySchema), ReleaseController.archive);
 
 // Issues and pull requests enforce their own per-route access (mergeParams).
 router.use('/:owner/:repo/issues', issueRoutes);
@@ -59,10 +75,25 @@ router.delete('/:owner/:repo/files', authenticate, repoAccess('write'), validate
 router.post('/:owner/:repo/branches', authenticate, repoAccess('write'), validate(createBranchSchema), RepositoryController.createBranch);
 router.delete('/:owner/:repo/branches/:branch', authenticate, repoAccess('write'), validate(branchParamSchema), RepositoryController.deleteBranch);
 
+// Write access: tags and releases
+router.post('/:owner/:repo/tags', authenticate, repoAccess('write'), validate(createTagSchema), ReleaseController.createTag);
+router.delete('/:owner/:repo/tags/:tag', authenticate, repoAccess('write'), validate(tagParamSchema), ReleaseController.deleteTag);
+router.post('/:owner/:repo/releases', authenticate, repoAccess('write'), validate(createReleaseSchema), ReleaseController.create);
+router.patch('/:owner/:repo/releases/:tag', authenticate, repoAccess('write'), validate(updateReleaseSchema), ReleaseController.update);
+router.delete('/:owner/:repo/releases/:tag', authenticate, repoAccess('write'), validate(tagParamSchema), ReleaseController.remove);
+
 // Admin access: settings and collaborators
 router.patch('/:owner/:repo/settings', authenticate, repoAccess('admin'), validate(updateSettingsSchema), RepositoryController.updateSettings);
 router.put('/:owner/:repo/collaborators', authenticate, repoAccess('admin'), validate(collaboratorSchema), RepositoryController.addCollaborator);
 router.delete('/:owner/:repo/collaborators/:username', authenticate, repoAccess('admin'), RepositoryController.removeCollaborator);
+const admin = [authenticate, repoAccess('admin')];
+router.get('/:owner/:repo/hooks', ...admin, WebhookController.list);
+router.post('/:owner/:repo/hooks', ...admin, validate(createWebhookSchema), WebhookController.create);
+router.patch('/:owner/:repo/hooks/:hookId', ...admin, validate(updateWebhookSchema), WebhookController.update);
+router.delete('/:owner/:repo/hooks/:hookId', ...admin, validate(webhookParamSchema), WebhookController.remove);
+router.get('/:owner/:repo/hooks/:hookId/deliveries', ...admin, validate(webhookParamSchema), WebhookController.deliveries);
+router.post('/:owner/:repo/hooks/:hookId/pings', ...admin, validate(webhookParamSchema), WebhookController.ping);
+router.post('/:owner/:repo/hooks/:hookId/deliveries/:deliveryId/attempts', ...admin, validate(redeliverSchema), WebhookController.redeliver);
 
 // Owner only
 router.delete('/:owner/:repo', authenticate, repoAccess('owner'), RepositoryController.delete);

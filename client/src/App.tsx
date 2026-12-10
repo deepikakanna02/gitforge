@@ -37,6 +37,10 @@ const CommitPage = lazy(() => import('@pages/repository/CommitPage'));
 const BranchesPage = lazy(() => import('@pages/repository/BranchesPage'));
 const LabelsPage = lazy(() => import('@pages/repository/LabelsPage'));
 const MilestonesPage = lazy(() => import('@pages/repository/MilestonesPage'));
+const ReleasesPage = lazy(() => import('@pages/repository/ReleasesPage'));
+const ReleasePage = lazy(() => import('@pages/repository/ReleasesPage').then((m) => ({ default: m.ReleasePage })));
+const ReleaseFormPage = lazy(() => import('@pages/repository/ReleasesPage').then((m) => ({ default: m.ReleaseFormPage })));
+const TagsPage = lazy(() => import('@pages/repository/ReleasesPage').then((m) => ({ default: m.TagsPage })));
 const RepoActivityPage = lazy(() => import('@pages/repository/RepoActivityPage'));
 
 const ExplorePage = lazy(() => import('@pages/explore/ExplorePage'));
@@ -191,6 +195,12 @@ const App: React.FC = () => {
                 <Route path="activity" element={<RepoActivityPage />} />
                 <Route path="labels" element={<LabelsPage />} />
                 <Route path="milestones" element={<MilestonesPage />} />
+                {/* Tag names may contain "/", so the release routes take a splat. */}
+                <Route path="releases" element={<ReleasesPage />} />
+                <Route path="releases/new" element={<ProtectedRoute><ReleaseFormPage /></ProtectedRoute>} />
+                <Route path="releases/edit/*" element={<ProtectedRoute><ReleaseFormPage /></ProtectedRoute>} />
+                <Route path="releases/tag/*" element={<ReleasePage />} />
+                <Route path="tags" element={<TagsPage />} />
                 <Route path="settings" element={<ProtectedRoute><RepoSettingsPage /></ProtectedRoute>} />
                 <Route path="issues" element={<IssuesPage />} />
                 <Route path="issues/new" element={<ProtectedRoute><NewIssuePage /></ProtectedRoute>} />

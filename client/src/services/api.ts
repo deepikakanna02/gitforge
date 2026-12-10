@@ -211,7 +211,46 @@ export const reposApi = {
     api.put(`/repositories/${owner}/${repo}/collaborators`, data),
   removeCollaborator: (owner: string, repo: string, username: string) =>
     api.delete(`/repositories/${owner}/${repo}/collaborators/${encodeURIComponent(username)}`),
+
+  // Tags and releases. Tag names may contain "/", so they are encoded as one path segment.
+  listTags: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/tags`),
+  createTag: (owner: string, repo: string, data: { name: string; branch?: string; message?: string }) =>
+    api.post(`/repositories/${owner}/${repo}/tags`, data),
+  deleteTag: (owner: string, repo: string, tag: string) =>
+    api.delete(`/repositories/${owner}/${repo}/tags/${encodeURIComponent(tag)}`),
+  listReleases: (owner: string, repo: string, page = 1) =>
+    api.get(`/repositories/${owner}/${repo}/releases`, { params: { page } }),
+  getRelease: (owner: string, repo: string, tag: string) =>
+    api.get(`/repositories/${owner}/${repo}/releases/${encodeURIComponent(tag)}`),
+  createRelease: (owner: string, repo: string, data: ReleaseDraft & { tagName: string; target?: string }) =>
+    api.post(`/repositories/${owner}/${repo}/releases`, data),
+  updateRelease: (owner: string, repo: string, tag: string, data: Partial<ReleaseDraft>) =>
+    api.patch(`/repositories/${owner}/${repo}/releases/${encodeURIComponent(tag)}`, data),
+  deleteRelease: (owner: string, repo: string, tag: string) =>
+    api.delete(`/repositories/${owner}/${repo}/releases/${encodeURIComponent(tag)}`),
+  /** The files of a branch or tag as a zip. Fetched with the session's token, so private repositories work. */
+  downloadArchive: (owner: string, repo: string, ref: string) =>
+    api.get<Blob>(`/repositories/${owner}/${repo}/archive`, { params: { ref }, responseType: 'blob' }),
+
+  // Webhooks (admin only)
+  listHooks: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/hooks`),
+  createHook: (owner: string, repo: string, data: { url: string; events: string[]; active?: boolean; secret?: string }) =>
+    api.post(`/repositories/${owner}/${repo}/hooks`, data),
+  updateHook: (owner: string, repo: string, id: string, data: { url?: string; events?: string[]; active?: boolean; secret?: string }) =>
+    api.patch(`/repositories/${owner}/${repo}/hooks/${id}`, data),
+  deleteHook: (owner: string, repo: string, id: string) => api.delete(`/repositories/${owner}/${repo}/hooks/${id}`),
+  listHookDeliveries: (owner: string, repo: string, id: string) => api.get(`/repositories/${owner}/${repo}/hooks/${id}/deliveries`),
+  pingHook: (owner: string, repo: string, id: string) => api.post(`/repositories/${owner}/${repo}/hooks/${id}/pings`),
+  redeliverHook: (owner: string, repo: string, id: string, deliveryId: string) =>
+    api.post(`/repositories/${owner}/${repo}/hooks/${id}/deliveries/${deliveryId}/attempts`),
 };
+
+export interface ReleaseDraft {
+  name?: string;
+  body?: string;
+  draft?: boolean;
+  prerelease?: boolean;
+}
 
 // ─── Issues API ───────────────────────────────────────────────────────────────
 
