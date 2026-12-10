@@ -109,3 +109,14 @@
   --grow-3: 64% 0.14 145;
   --grow-4: 78% 0.15 142;
 }
+
+/* Home stage: near-black with a green cast. Scoped, so it composes with .dark on a subtree. */
+.stage {
+  --canvas: 11% 0.008 170;
+  --canvas-subtle: 14% 0.01 168;
+  --canvas-inset: 9% 0.006 170;
+  --canvas-overlay: 15.5% 0.012 168;
+  --border: 24% 0.014 168;
+  --border-muted: 18.5% 0.012 168;
+  --fg-on-emphasis: 12% 0.02 168;
+}

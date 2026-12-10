@@ -187,6 +187,13 @@ Review screenshots live in `.impeccable/review/` (not committed). DESIGN.md and 
 
 **Home page rebuild and font change (your request, with a reference image).** The font is now Plus Jakarta Sans. The signed-out home page was rebuilt as a dark stage with a three.js commit tree that reacts to the pointer, numbered steps that light parts of the tree, a feature marquee, a scroll-driven rail and 3D tilt cards. App-wide, buttons became pills and cards lift on hover. three.js and @react-three/fiber are new dependencies, loaded only on the home page (about 250 kB gzipped). See DESIGN.md, "Home page".
 
+**Home page, second pass (your request, with Render and Supabase as references).**
+- Headings use Archivo uppercase (your reference image), with "Merge it." slanted, and section headings are smaller.
+- The logo is now an arrow with a branch merging into it.
+- The signed-out home page is black with green accents in both themes. Navbar and search blend into it.
+- The hero's rounded corners square off as you scroll.
+- There is a Render-style "how it works" with a pinned window that changes per step (code, branch, PR, review, merge), and Supabase-style feature cards with six small 3D models.
+
 **Still open from the redesign:** the PR "Files changed" tab shows counts only, with honest copy; the line-by-line diff is Phase 3 work (branch compare). The file view's syntax highlighter is a 230 kB gzipped chunk, loaded only on file pages.
 
 ## Phase 3 scope (what I will and won't build)

@@ -36,6 +36,7 @@ export default {
       },
       fontFamily: {
         sans: ['"Plus Jakarta Sans Variable"', '"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        display: ['"Archivo Variable"', '"Archivo"', '"Plus Jakarta Sans Variable"', 'ui-sans-serif', 'sans-serif'],
         mono: ['"JetBrains Mono Variable"', '"JetBrains Mono"', 'ui-monospace', 'Cascadia Code', 'Consolas', 'monospace'],
       },
       fontSize: {

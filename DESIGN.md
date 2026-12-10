@@ -429,16 +429,15 @@ The motif in full: lanes, nodes and a curved branch that draws in once (700ms ea
 - **Don't** animate keyboard actions, route changes or list entrances, and don't loop any animation except the page loader.
 - **Don't** load fonts from a third-party CDN.
 
-## Home page: stage, depth and interaction (added 2026-12-09, owner request)
+## Home page: stage, depth and interaction (revised 2026-12-10, owner request)
 
-The signed-out home page is the one Persuade surface, and it takes a bolder register than the app:
-- **Stage:** an always-dark rounded panel (28px radius) washed with jade, teal and blue light. One wash follows the pointer.
-- **3D subject:** a three.js commit tree (`components/brand/BranchScene.tsx`). It has a trunk, a branch that leaves and merges back inside the 3D growth rings of the mark, an open branch ending on a hollow node, and lights travelling the branch like commits in flight. The tree leans toward the pointer. It is lazy-loaded (about 250 kB gzipped, home page only), hidden when WebGL is missing, and frozen in its resting pose under reduced motion.
-- **Steps 01–04:** Share, Branch, Review, Merge. The sequence carries meaning, so it is numbered. They play through on their own every 3.6s, with a filling line. Hovering or focusing one holds it and lights that part of the tree.
-- **Display type:** Plus Jakarta Sans ExtraBold, `clamp(3rem, 7.4vw, 6rem)`, leading 0.95, tracking -0.035em. Headline lines rise out of their own mask once (1100ms, ease-out, 110ms stagger); the resting state is the finished line.
-- **Pill CTA:** a 48px pill with a round arrow badge that turns 45° on hover, and drifts toward the cursor on fine pointers.
-- **Feature marquee:** a 38s linear loop that pauses on hover; under reduced motion it is a static wrapped list.
-- **Scroll rail:** in "How work moves", the jade rail grows with scroll progress, driven by a spring.
-- **Tilt cards:** public projects lean up to 8° toward the pointer in 3D, with a soft jade light under the cursor. There is no tilt on touch or under reduced motion.
+The signed-out home page is the one Persuade surface. It is a **stage**: near-black with a green cast in every theme (`.stage` tokens in `tokens.css`, applied together with `.dark` by `MainLayout` on signed-out `/`). The navbar, search field and footer take the stage tokens, so nothing reads as a separate strip. There are no background gradients; the green comes from the accent, the 3D lights and one soft shadow under the "how it works" window.
 
-App-wide refresh at the same time: buttons are pills with semibold labels, primary buttons gain a soft accent shadow on hover, cards use a 12px radius, and interactive cards rise 2px with an accent edge on hover. Inputs are 36px with an 8px radius.
+- **Display face:** Archivo Variable, black (900) and extrabold (800), uppercase, tracking -0.01em, leading 0.9–0.95. Hero `clamp(2.75rem, 6.6vw, 5.5rem)`; section headings `clamp(1.6rem, 2.8vw, 2.4rem)`. The verb that lands, "Merge it." and "today.", is set in Archivo italic in jade. UI and body text stay Plus Jakarta Sans.
+- **Logo:** an arrow moving up and right, with a branch merging into its shaft, on the jade tile. The wordmark is Archivo uppercase.
+- **Hero:** a black panel with a hairline inner edge. As the page scrolls through the first 280px, its 28px corners square off and its 12px inset closes, so it meets the viewport edges. The 3D commit tree (`BranchScene`) leans toward the pointer, and the numbered steps 01–04 auto-play and light the matching part of the tree.
+- **How it works:** five steps on the left. On desktop a pinned app window on the right swaps to that step's illustration (file tree and README; branch menu and `src/search.ts`; pull request; live review thread; merge box with the merge rail). The swap is a 280ms blur-fade. On phones each window sits inline under its step. Every window is labelled "Illustration".
+- **Feature cards:** six cards in a 3-column grid with mixed spans. Each card has its own small three.js model (`FeatureScenes.tsx`): stacked files, a branching tree, a branch merging with a travelling commit, reviewers orbiting a change, the open-issue ring and dot, and a star. Hovering or focusing a card opens or speeds up its model. A canvas renders only while on screen; under reduced motion every model rests.
+- **Projects and closing:** tilt cards as before, then a closing line with a pill CTA, both on the stage.
+
+App-wide (unchanged from the previous pass): pill buttons, an accent hover shadow on primary buttons, 12px cards that lift on hover, and 36px inputs.
