@@ -15,6 +15,8 @@ const homepage = z.union([z.literal(''), z.string().trim().url('Homepage must be
 export const createRepoSchema = z.object({
   body: z.object({
     name: repoName,
+    /** An organization to create it in; leave out (or give your own username) for your account. */
+    owner: z.string().trim().min(1).max(39).optional(),
     description: z.string().trim().max(500).optional(),
     isPrivate: z.boolean().optional(),
     initWithReadme: z.boolean().optional(),
@@ -22,6 +24,10 @@ export const createRepoSchema = z.object({
     topics: z.array(topic).max(20).optional(),
     homepage: homepage.optional(),
   }),
+});
+
+export const transferSchema = z.object({
+  body: z.object({ newOwner: z.string().trim().min(1, 'Choose who to transfer to').max(39) }).strict(),
 });
 
 export const updateSettingsSchema = z.object({

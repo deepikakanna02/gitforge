@@ -1,3 +1,4 @@
+import { OrganizationService } from '@services/organization.service';
 import { Response } from 'express';
 import { User } from '@models/User.model';
 import { Repository } from '@models/Repository.model';
@@ -82,7 +83,7 @@ export const AdminController = {
     const user = await User.findById(req.params.id);
     if (!user) throw ApiError.notFound('User not found');
 
-    const repos = await Repository.find({ owner: user._id }).select('_id').lean();
+    const repos = await Repository.find({ owner: user._id, ownerType: { $ne: 'Organization' } }).select('_id').lean();
     for (const repo of repos) await RepositoryService.delete(repo._id.toString());
 
     const starred = await Star.find({ user: user._id }).select('repository').lean();
@@ -92,6 +93,7 @@ export const AdminController = {
       Notification.deleteMany({ $or: [{ recipient: user._id }, { sender: user._id }] }),
       User.updateMany({}, { $pull: { followers: user._id, following: user._id } }),
       Repository.updateMany({ 'collaborators.user': user._id }, { $pull: { collaborators: { user: user._id } } }),
+      OrganizationService.removeUserEverywhere(user._id),
     ]);
     await User.deleteOne({ _id: user._id });
     res.json(ApiResponse.ok('User deleted', null).toJSON());

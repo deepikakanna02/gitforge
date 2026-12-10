@@ -13,7 +13,7 @@ import { getAvatarUrl } from '@utils/index';
 const TYPE_ICONS: Record<string, string> = {
   follow: '👤', star: '⭐', fork: '🍴', issue: '🐛',
   issue_comment: '💬', pull_request: '🔄', pr_comment: '💬',
-  pr_review: '✅', mention: '@', repository: '📁', release: '🚀',
+  pr_review: '✅', mention: '@', repository: '📁', release: '🚀', organization: '🏢',
 };
 
 const NotificationsPage: React.FC = () => {

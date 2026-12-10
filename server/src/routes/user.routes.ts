@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { UserController } from '@controllers/user.controller';
+import { OrganizationController } from '@controllers/organization.controller';
 import { authenticate, optionalAuth } from '@middlewares/auth.middleware';
 import { validate } from '@middlewares/validate.middleware';
 import { avatarUpload } from '@services/upload.service';
@@ -32,6 +33,7 @@ router.get('/:username/following', optionalAuth, UserController.getFollowing);
 router.get('/:username/starred', optionalAuth, UserController.getStarredRepos);
 router.get('/:username/contributions', optionalAuth, UserController.getContributions);
 router.get('/:username/activity', optionalAuth, UserController.getActivity);
+router.get('/:username/organizations', OrganizationController.forUser);
 
 // Protected
 router.use(authenticate);

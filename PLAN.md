@@ -10,7 +10,8 @@ Working branch: `redesign-and-fixes`. This file is the hand-off document: whoeve
 | 1. Backend & correctness (P0) | **Done** | All P0 items and P1 16–25 and 29. See "Phase 1 log" below. |
 | 2. Redesign | **Done** | "Rings and roots" direction. See "Phase 2 log" below. |
 | 3. Missing features (P1) | **Done** | See "Phase 3 log", parts 1 and 2. |
-| 4. P2 features + wrap-up | **Done**, except organizations | Releases, tags, ZIP downloads, webhooks, README. Organizations wait on your decision. See "Phase 4 log". |
+| 4. P2 features + wrap-up | **Done** | Releases, tags, ZIP downloads, webhooks, README. See "Phase 4 log". |
+| 5. Organizations | **Done** | Membership, roles, org-owned repositories, transfer. See "Phase 5 log". |
 
 ### Environment facts (verified 2026-12-09)
 
@@ -363,6 +364,50 @@ Your brief has no Phase 4, so I took it to mean Phase 3's P2 list (organizations
 **Behaviour changes to note**
 - Branch create now returns 409 when a tag has that name.
 - Activity feeds can include `release_published` events. Clients that switch on the type should handle unknown types; the bundled client does.
+
+## Phase 5 log: organizations (2026-12-10)
+
+You approved building organizations. Server suite: 171/171, including 16 new tests in `tests/orgs.test.ts`.
+
+**What it does**
+- **Creating an organization** (`/organizations/new`, also in the New menu): its name comes from the same pool as usernames, so `/<name>` always means one thing. Signing up checks organization names too, and app paths such as `explore` and `settings` are reserved.
+- **Roles:**
+  - **Owners** have owner rights on every repository the organization owns, and manage its profile, people and settings. An organization always keeps at least one owner: the last one can't be demoted, removed or leave.
+  - **Members** get the organization's *base permission* in all its repositories (none, read, triage, write or admin; read by default). A repository's own collaborator role can raise that, never lower it.
+  - Members can leave. Owners add people directly, and the person gets a notification. There is no invitation to accept.
+- **Repositories:**
+  - Create one in an organization from the owner picker on the create form (owners always can; members only if "Members can create repositories" is on).
+  - Or transfer one in from its Settings → Danger zone. Transfer goes to your own account or to an organization you can create repositories in, and needs the repository's name typed to confirm. Issues, PRs, releases and webhooks move with it, because they hang off the repository's id. The old URL stops working: there are no redirects.
+- **Deleting** an organization is refused while it still owns repositories, so nothing is lost by accident.
+- **Visibility:** private repositories of organizations you belong to appear in your dashboard, feeds, starred lists, contribution graph and issue search, and live-update rooms admit you. If the base permission is "none", members see only public repositories plus those they collaborate on.
+- **Notifications** about a repository's new issues, pull requests and stars go to the organization's owners.
+- **Pages:**
+  - `/<org>` shows the organization: a header, plus Repositories, People and (owners only) Settings tabs. The client tries the user first and falls back to the organization.
+  - User profiles list their organizations.
+- **Admin:** deleting a user removes them from their organizations. An organization left without owners promotes its longest-standing member. An empty organization with no repositories is deleted.
+
+**API (all additive)**
+- `GET/POST /api/orgs`, `GET/PATCH/DELETE /api/orgs/:org`, `GET /api/orgs/:org/members`, `PUT/DELETE /api/orgs/:org/members/:username`, `GET /api/orgs/:org/repositories`, `GET /api/users/:username/organizations`.
+- `POST /api/repositories` takes an optional `owner`. `POST /api/repositories/:owner/:repo/transfer {newOwner}` is owner-only.
+- `Organization` gains `username` (mirrors `name`, so a populated repository owner always has `owner.username`), `defaultRepoPermission` and `membersCanCreateRepos`. The new unique index on `username` is sparse, so organizations created before this change don't block it.
+- New notification type: `organization`.
+
+**Behaviour changes to note**
+- `visibleRepoFilter()` in `activity.service.ts` is now `async`; every in-repo caller was updated.
+- Sign-up now refuses a username an organization already has (409, "Username already taken").
+
+**Bug fixed on the way:** choosing *Private* on the create-repository form silently blocked submitting. The form library ignores `setValueAs` on radio buttons, so the form got the string "true", failed validation and showed nothing. Private repositories couldn't be created from the UI at all. The radios now set a real true/false value.
+
+**Checked in the browser:**
+- creating an organization: an invalid name is caught inline, and a name a user already has is refused by the server;
+- adding a member, and the refusal when the last owner tries to demote themselves;
+- creating a private repository in the organization, then transferring it to a personal account;
+- the Organizations section on a profile;
+- the People tab at phone width (no sideways scroll).
+
+The test DB `gitforge_e2e_test` now has an organization `birdwatch` (mira as owner, jon as member) and `mira/raptor-map`.
+
+**Not built:** teams (the `Team` model and `Organization.teams` stay unused), organization avatars (the generated initials avatar is used), invitations, transfer redirects, and organization billing/plans.
 
 ## Design direction (Phase 2)
 

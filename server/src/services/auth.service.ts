@@ -1,3 +1,4 @@
+import { nameTaken } from '@services/organization.service';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { env } from '@config/env';
@@ -57,7 +58,7 @@ export const AuthService = {
   }): Promise<AuthResult> {
     const [emailExists, usernameExists] = await Promise.all([
       UserRepository.existsByEmail(data.email),
-      UserRepository.existsByUsername(data.username),
+      nameTaken(data.username),
     ]);
 
     if (emailExists) throw ApiError.conflict('Email already in use');

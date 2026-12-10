@@ -359,7 +359,7 @@ export interface Notification {
   _id: string;
   recipient: string;
   sender?: User;
-  type: 'follow' | 'star' | 'fork' | 'issue' | 'issue_comment' | 'pull_request' | 'pr_comment' | 'pr_review' | 'mention' | 'repository' | 'release';
+  type: 'follow' | 'star' | 'fork' | 'issue' | 'issue_comment' | 'pull_request' | 'pr_comment' | 'pr_review' | 'mention' | 'repository' | 'release' | 'organization';
   title: string;
   message: string;
   link: string;
@@ -465,4 +465,43 @@ export interface RepoPermissions {
   canTriage: boolean;
   canAdmin: boolean;
   isOwner: boolean;
+}
+
+export type OrgRole = 'owner' | 'member';
+export type OrgRepoPermission = 'none' | 'read' | 'triage' | 'write' | 'admin';
+
+export interface Organization {
+  _id: string;
+  name: string;
+  username: string;
+  displayName: string;
+  description: string;
+  avatar: string;
+  website: string;
+  location: string;
+  email: string;
+  membersCount: number;
+  repositoriesCount: number;
+  createdAt: string;
+  /** Only returned to owners. */
+  defaultRepoPermission?: OrgRepoPermission;
+  membersCanCreateRepos?: boolean;
+  viewerRole: OrgRole | null;
+}
+
+export interface OrgMembership {
+  _id: string;
+  name: string;
+  username: string;
+  displayName: string;
+  avatar: string;
+  description: string;
+  role: OrgRole;
+  canCreateRepos?: boolean;
+}
+
+export interface OrgMember {
+  user: Pick<User, '_id' | 'username' | 'displayName' | 'avatar'>;
+  role: OrgRole;
+  joinedAt: string;
 }

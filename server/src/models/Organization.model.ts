@@ -3,6 +3,11 @@ import mongoose, { Document, Schema, Model } from 'mongoose';
 export interface IOrganization extends Document {
   _id: mongoose.Types.ObjectId;
   name: string; // unique slug
+  /** Same as `name`. Lets an organization stand in wherever a repository owner is shown (owner.username). */
+  username: string;
+  /** What every member can do in the organization's repositories. Owners always have full access. */
+  defaultRepoPermission: 'none' | 'read' | 'triage' | 'write' | 'admin';
+  membersCanCreateRepos: boolean;
   displayName: string;
   description: string;
   avatar: string;
@@ -31,6 +36,9 @@ export interface IOrganization extends Document {
 const organizationSchema = new Schema<IOrganization>(
   {
     name: { type: String, required: true, unique: true, trim: true, lowercase: true, match: /^[a-zA-Z0-9-]+$/ },
+    username: { type: String, unique: true, sparse: true, lowercase: true },
+    defaultRepoPermission: { type: String, enum: ['none', 'read', 'triage', 'write', 'admin'], default: 'read' },
+    membersCanCreateRepos: { type: Boolean, default: true },
     displayName: { type: String, required: true, trim: true, maxlength: 100 },
     description: { type: String, maxlength: 500, default: '' },
     avatar: { type: String, default: '' },
@@ -57,6 +65,11 @@ const organizationSchema = new Schema<IOrganization>(
   },
   { timestamps: true }
 );
+
+organizationSchema.pre('validate', function (next) {
+  this.username = this.name;
+  next();
+});
 
 organizationSchema.index({ 'members.user': 1 });
 organizationSchema.index({ name: 'text', displayName: 'text', description: 'text' });

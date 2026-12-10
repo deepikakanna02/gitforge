@@ -21,6 +21,7 @@ Everything below is covered by automated tests (server: Jest + supertest against
 - **Notifications:** live updates over Socket.IO.
 - **Search:** repositories, people and issues. File contents are not searched.
 - **Collaborators:** Read, Triage, Write and Admin roles, checked on every API route.
+- **Organizations:** create one, add people as owners or members, and create repositories in it or transfer them in and out. Owners control every repository the organization owns. Members get a base permission the owners choose (none, read, triage, write or admin), and a repository's collaborator list can give someone more. People and organizations share one set of names. There are no teams, no invitations to accept (people are added directly and notified), and no redirects from a transferred repository's old address.
 - **Admin:** a dashboard for site admins (user list, ban).
 
 ## Not built
@@ -29,7 +30,7 @@ Everything below is covered by automated tests (server: Jest + supertest against
 |---|---|
 | `git clone` / `git push` (HTTP or SSH) | Needs real git repositories on disk (or generated git objects), the smart-HTTP protocol or `git http-backend`, credentials for git clients, and a migration of all stored data. This replaces the storage layer. Download ZIP is the stand-in. |
 | CI/CD runners | Needs a job queue, isolated runners (containers or VMs), log streaming and secrets handling. Webhooks can trigger an outside CI service meanwhile. |
-| Organizations | There is an unused `Organization` model. Repositories can only belong to a user today. |
+| Teams, org invitations, transfer redirects | Organizations are built (see above) without teams (the `Team` model is unused), invitations people accept first, or redirects from old repository addresses after a transfer. |
 | Code search | Not built. File contents aren't indexed. |
 | Binary files | Uploads of binary files are refused with a clear message. Storing them is a storage-layer decision. |
 
@@ -80,8 +81,9 @@ Everything is under `/api`. Responses look like `{ success, message, data, meta?
 | Area | Paths |
 |---|---|
 | Auth | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`, email verification and password reset |
-| Users | `/users/:username`, `/users/:username/activity`, `/users/me/feed`, follow, profile and avatar |
-| Repositories | `/repositories`, `/repositories/:owner/:repo` and below: `files`, `file`, `commits`, `compare`, `branches`, `tags`, `releases`, `archive`, `activity`, `collaborators`, `settings`, `hooks`, `star`, `fork` |
+| Users | `/users/:username`, `/users/:username/activity`, `/users/:username/organizations`, `/users/me/feed`, follow, profile and avatar |
+| Organizations | `/orgs` (yours; create), `/orgs/:org` (view, update, delete), `/orgs/:org/members[/:username]` (add, change role, remove, leave), `/orgs/:org/repositories` |
+| Repositories | `/repositories`, `/repositories/:owner/:repo` and below: `files`, `file`, `commits`, `compare`, `branches`, `tags`, `releases`, `archive`, `activity`, `collaborators`, `settings`, `hooks`, `star`, `fork`, `transfer`. `POST /repositories` takes an optional `owner` (an organization name). |
 | Issues | `/repositories/:owner/:repo/issues`, plus `labels` and `milestones` |
 | Pull requests | `/repositories/:owner/:repo/pulls`, reviews, comments (with `path`, `line` and `side` for line comments), merge |
 | Other | `/notifications`, `/search`, `/admin` |

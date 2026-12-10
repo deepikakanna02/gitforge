@@ -5,6 +5,7 @@ import { repoAccess } from '@middlewares/repoAccess.middleware';
 import { validate } from '@middlewares/validate.middleware';
 import {
   createRepoSchema,
+  transferSchema,
   updateSettingsSchema,
   fileQuerySchema,
   writeFileSchema,
@@ -96,6 +97,7 @@ router.post('/:owner/:repo/hooks/:hookId/pings', ...admin, validate(webhookParam
 router.post('/:owner/:repo/hooks/:hookId/deliveries/:deliveryId/attempts', ...admin, validate(redeliverSchema), WebhookController.redeliver);
 
 // Owner only
+router.post('/:owner/:repo/transfer', authenticate, repoAccess('owner'), validate(transferSchema), RepositoryController.transfer);
 router.delete('/:owner/:repo', authenticate, repoAccess('owner'), RepositoryController.delete);
 
 export default router;

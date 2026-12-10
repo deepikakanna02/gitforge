@@ -8,6 +8,7 @@ import { Notification } from '@models/Notification.model';
 import { User } from '@models/User.model';
 import { asyncHandler } from '@utils/asyncHandler';
 import { ApiResponse, buildPaginationMeta } from '@utils/ApiResponse';
+import { repoOwnerUserIds } from '@services/organization.service';
 import { ApiError } from '@utils/ApiError';
 import { AuthRequest } from '@middlewares/auth.middleware';
 import { getNextIssueNumber } from '@models/RepositoryCounter.model';
@@ -77,8 +78,9 @@ export const IssueController = {
     });
     await Repository.updateOne({ _id: repository._id }, { $inc: { openIssuesCount: 1 } });
 
-    const ownerId = (repository.owner as unknown as { _id: mongoose.Types.ObjectId })._id.toString();
-    if (ownerId !== req.user!._id.toString()) {
+    // The repository's owner, or an organization's owners, hear about new issues.
+    for (const ownerId of await repoOwnerUserIds(repository)) {
+      if (ownerId === req.user!._id.toString()) continue;
       const notification = await Notification.create({
         recipient: ownerId,
         sender: req.user!._id,

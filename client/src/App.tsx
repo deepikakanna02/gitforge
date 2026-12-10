@@ -50,6 +50,7 @@ const NotificationsPage = lazy(() => import('@pages/notifications/NotificationsP
 const AdminDashboard = lazy(() => import('@pages/admin/AdminDashboard'));
 
 const NotFoundPage = lazy(() => import('@pages/NotFoundPage'));
+const NewOrgPage = lazy(() => import('@pages/org/OrgPage').then((m) => ({ default: m.NewOrgPage })));
 
 // ─── Protected Route ──────────────────────────────────────────────────────────
 
@@ -155,6 +156,8 @@ const App: React.FC = () => {
                   </ProtectedRoute>
                 }
               />
+
+              <Route path="/organizations/new" element={<ProtectedRoute><NewOrgPage /></ProtectedRoute>} />
 
               {/* Explore & Search */}
               <Route path="/explore" element={<ExplorePage />} />

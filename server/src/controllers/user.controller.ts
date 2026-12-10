@@ -14,7 +14,7 @@ import { Issue } from '@models/Issue.model';
 import { PullRequest } from '@models/PullRequest.model';
 import { pushNotification } from '@socket/events';
 import { saveAvatar, removeAvatar } from '@services/upload.service';
-import { visibleRepoFilter, ActivityService } from '@services/activity.service';
+import { visibleRepoFilter, workingRepoFilter, ActivityService } from '@services/activity.service';
 
 /** Fields that are safe to show to anyone. */
 const PUBLIC_USER_FIELDS = 'username displayName avatar bio location company website';
@@ -122,7 +122,7 @@ export const UserController = {
     // Only repositories the viewer can see, filtered in the query so counts are honest.
     const starredIds = (await Star.find({ user: user._id }).select('repository').lean()).map((s) => s.repository);
     const visibleIds = (
-      await Repository.find({ _id: { $in: starredIds }, ...visibleRepoFilter(req.user?._id.toString()) }).select('_id').lean()
+      await Repository.find({ _id: { $in: starredIds }, ...(await visibleRepoFilter(req.user?._id.toString())) }).select('_id').lean()
     ).map((r) => r._id);
 
     const filter = { user: user._id, repository: { $in: visibleIds } };
@@ -161,7 +161,7 @@ export const UserController = {
         .sort({ pushedAt: -1 })
         .limit(20)
         .exec(),
-      Repository.find({ $or: [{ owner: currentUser._id }, { 'collaborators.user': currentUser._id }] })
+      Repository.find(await workingRepoFilter(currentUser._id))
         .populate('owner', 'username displayName avatar')
         .sort({ pushedAt: -1 })
         .limit(10)
@@ -195,7 +195,7 @@ export const UserController = {
     if (!user) throw ApiError.notFound('User not found');
 
     const since = new Date(Date.now() - 366 * 24 * 60 * 60 * 1000);
-    const repoIds = (await Repository.find(visibleRepoFilter(req.user?._id.toString())).select('_id').lean()).map((r) => r._id);
+    const repoIds = (await Repository.find(await visibleRepoFilter(req.user?._id.toString())).select('_id').lean()).map((r) => r._id);
     const byDay = [{ $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, count: { $sum: 1 } } }];
     const [commits, issues, prs] = await Promise.all([
       Commit.aggregate([{ $match: { 'author.user': user._id, createdAt: { $gte: since }, repository: { $in: repoIds } } }, ...byDay]),

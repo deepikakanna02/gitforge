@@ -5,7 +5,7 @@ import { env } from '@config/env';
 import { Notification } from '@models/Notification.model';
 import { User } from '@models/User.model';
 import { Repository } from '@models/Repository.model';
-import { getRepoRole } from '@services/permission.service';
+import { resolveRepoRole } from '@services/permission.service';
 import { logger } from '@config/logger';
 
 interface AuthSocket extends Socket {
@@ -66,11 +66,11 @@ export const initializeSocket = (io: Server): void => {
       try {
         if (typeof ref !== 'string' || ref.length > 200) return reply({ ok: false, error: 'Invalid repository' });
         const repo = mongoose.isValidObjectId(ref)
-          ? await Repository.findById(ref).select('owner isPrivate collaborators').lean()
-          : await Repository.findOne({ fullName: ref.toLowerCase() }).select('owner isPrivate collaborators').lean();
+          ? await Repository.findById(ref).select('owner ownerType isPrivate collaborators').lean()
+          : await Repository.findOne({ fullName: ref.toLowerCase() }).select('owner ownerType isPrivate collaborators').lean();
 
         const viewer = userId ? { _id: new mongoose.Types.ObjectId(userId), role: socket.userRole ?? 'user' } : null;
-        if (!repo || getRepoRole(repo as never, viewer as never) === 'none') {
+        if (!repo || (await resolveRepoRole(repo as never, viewer as never)) === 'none') {
           return reply({ ok: false, error: 'Repository not found' });
         }
         const repoRooms = [...socket.rooms].filter((r) => r.startsWith('repo:'));

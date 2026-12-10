@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Loader2, Trash2, Archive, ArchiveRestore, Save, GitBranch } from 'lucide-react';
-import { reposApi, getApiError } from '@services/api';
+import { AlertTriangle, Loader2, Trash2, Archive, ArchiveRestore, Save, GitBranch, ArrowRightLeft } from 'lucide-react';
+import { reposApi, orgsApi, getApiError } from '@services/api';
+import { OrgMembership } from '@/types';
 import { useAuthStore } from '@store/authStore';
 import { useToast } from '@components/ui/Toast';
 import { useForm } from 'react-hook-form';
@@ -59,11 +60,32 @@ const RepoSettingsPage: React.FC = () => {
     onError: (err) => error(getApiError(err)),
   });
 
+  // Transfer: to your own account or to an organization you can create repositories in.
+  const isOwner = !!data?.permissions?.isOwner;
+  const { data: myOrgs } = useQuery({
+    queryKey: ['my-orgs'],
+    queryFn: () => orgsApi.mine().then((r) => (r.data.data?.organizations || []) as OrgMembership[]),
+  });
+  const targets = [user?.username, ...(myOrgs || []).filter((o) => o.canCreateRepos).map((o) => o.username)]
+    .filter((t): t is string => !!t && t !== owner?.toLowerCase());
+  const [transferTo, setTransferTo] = useState('');
+  const [transferConfirm, setTransferConfirm] = useState('');
+  const transfer = useMutation({
+    mutationFn: () => reposApi.transfer(owner!, repo!, transferTo),
+    onSuccess: (res) => {
+      const fullName = res.data.data.repository.fullName as string;
+      queryClient.invalidateQueries({ queryKey: ['repo'] });
+      success(`Moved to ${fullName}. The old address no longer works.`);
+      navigate(`/${fullName}`);
+    },
+    onError: (err) => error(getApiError(err)),
+  });
+
   const deleteMutation = useMutation({
     mutationFn: () => reposApi.delete(owner!, repo!),
     onSuccess: () => {
       success('Repository deleted');
-      navigate(`/${user?.username}`);
+      navigate(`/${owner}`);
     },
     onError: (err) => error(getApiError(err)),
   });
@@ -155,6 +177,40 @@ const RepoSettingsPage: React.FC = () => {
                 onClick={() => { if (window.confirm(`Archive ${owner}/${repo}? It becomes read-only until you unarchive it.`)) archive.mutate(true); }}>
                 {archive.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Archive className="w-4 h-4" />} Archive
               </button>
+            )}
+          </div>
+
+          <div className="divider" />
+
+          {/* Transfer */}
+          <div>
+            <p className="font-medium text-fg mb-1 flex items-center gap-2"><ArrowRightLeft className="w-4 h-4" /> Transfer ownership</p>
+            <p className="text-sm text-fg-muted mb-3">
+              Move this repository to your account or to an organization. Issues, pull requests, releases and webhooks move with it. Links to <code className="font-mono">{owner}/{repo}</code> stop working; nothing redirects.
+            </p>
+            {!isOwner ? (
+              <p className="text-sm text-fg-muted">Only the repository’s owner can transfer it.</p>
+            ) : targets.length ? (
+              <div className="flex flex-wrap items-end gap-3">
+                <div>
+                  <label htmlFor="transfer-to" className="block text-sm text-fg-muted mb-1.5">New owner</label>
+                  <select id="transfer-to" className="input w-56" value={transferTo} onChange={(e) => { setTransferTo(e.target.value); setTransferConfirm(''); }}>
+                    <option value="">Choose…</option>
+                    {targets.map((t) => <option key={t} value={t}>{t}{t === user?.username ? ' (you)' : ''}</option>)}
+                  </select>
+                </div>
+                {transferTo && (
+                  <div>
+                    <label htmlFor="transfer-confirm" className="block text-sm text-fg-muted mb-1.5">Type <code className="badge-danger badge font-mono">{repo}</code> to confirm</label>
+                    <input id="transfer-confirm" className="input w-56" value={transferConfirm} onChange={(e) => setTransferConfirm(e.target.value)} />
+                  </div>
+                )}
+                <button className="btn-danger btn" disabled={!transferTo || transferConfirm !== repo || transfer.isPending} onClick={() => transfer.mutate()}>
+                  {transfer.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRightLeft className="w-4 h-4" />} Transfer
+                </button>
+              </div>
+            ) : (
+              <p className="text-sm text-fg-muted">There’s nowhere to move it yet. <a href="/organizations/new">Create an organization</a> to move it there.</p>
             )}
           </div>
 

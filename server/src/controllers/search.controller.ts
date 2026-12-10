@@ -7,6 +7,7 @@ import { asyncHandler } from '@utils/asyncHandler';
 import { ApiResponse, buildPaginationMeta } from '@utils/ApiResponse';
 import { AuthRequest } from '@middlewares/auth.middleware';
 import { searchTerm } from '@validators/common.validator';
+import { workingRepoFilter } from '@services/activity.service';
 
 /** Public fields only: search results must never expose emails or account internals. */
 const PUBLIC_USER_FIELDS = 'username displayName avatar bio location company';
@@ -16,10 +17,10 @@ const num = (v: unknown, fallback: number, max: number) => {
   return Number.isFinite(n) ? Math.min(max, Math.max(1, n)) : fallback;
 };
 
-/** Private repositories the viewer can see (owner or collaborator). */
+/** Private repositories the viewer can see (owner, collaborator, or through an organization). */
 async function accessiblePrivateRepoIds(userId?: string): Promise<mongoose.Types.ObjectId[]> {
   if (!userId) return [];
-  const repos = await Repository.find({ isPrivate: true, $or: [{ owner: userId }, { 'collaborators.user': userId }] })
+  const repos = await Repository.find({ isPrivate: true, ...(await workingRepoFilter(userId)) })
     .select('_id')
     .lean();
   return repos.map((r) => r._id);

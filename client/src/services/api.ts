@@ -165,6 +165,23 @@ export const usersApi = {
   unpinRepository: (repoId: string) => api.delete(`/users/me/pin/${repoId}`),
   searchUsers: (q: string, page = 1) => api.get('/users/search', { params: { q, page } }),
   getTrendingDevelopers: () => api.get('/users/trending'),
+  getOrganizations: (username: string) => api.get(`/users/${username}/organizations`),
+};
+
+// ─── Organizations API ────────────────────────────────────────────────────────
+
+export const orgsApi = {
+  mine: () => api.get('/orgs'),
+  create: (data: { name: string; displayName?: string; description?: string }) => api.post('/orgs', data),
+  get: (org: string) => api.get(`/orgs/${encodeURIComponent(org)}`),
+  update: (org: string, data: Record<string, unknown>) => api.patch(`/orgs/${encodeURIComponent(org)}`, data),
+  remove: (org: string) => api.delete(`/orgs/${encodeURIComponent(org)}`),
+  members: (org: string) => api.get(`/orgs/${encodeURIComponent(org)}/members`),
+  setMember: (org: string, username: string, role: 'owner' | 'member') =>
+    api.put(`/orgs/${encodeURIComponent(org)}/members/${encodeURIComponent(username)}`, { role }),
+  removeMember: (org: string, username: string) =>
+    api.delete(`/orgs/${encodeURIComponent(org)}/members/${encodeURIComponent(username)}`),
+  repositories: (org: string, page = 1) => api.get(`/orgs/${encodeURIComponent(org)}/repositories`, { params: { page } }),
 };
 
 // ─── Repositories API ─────────────────────────────────────────────────────────
@@ -206,6 +223,8 @@ export const reposApi = {
   updateSettings: (owner: string, repo: string, data: Record<string, unknown>) =>
     api.patch(`/repositories/${owner}/${repo}/settings`, data),
   delete: (owner: string, repo: string) => api.delete(`/repositories/${owner}/${repo}`),
+  transfer: (owner: string, repo: string, newOwner: string) =>
+    api.post(`/repositories/${owner}/${repo}/transfer`, { newOwner }),
   listCollaborators: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/collaborators`),
   setCollaborator: (owner: string, repo: string, data: { username: string; permission: string }) =>
     api.put(`/repositories/${owner}/${repo}/collaborators`, data),

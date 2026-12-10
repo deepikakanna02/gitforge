@@ -3,6 +3,7 @@ import { RepositoryService } from '@services/repository.service';
 import { asyncHandler } from '@utils/asyncHandler';
 import { ApiResponse } from '@utils/ApiResponse';
 import { AuthRequest } from '@middlewares/auth.middleware';
+import { repoOwnerUserIds, OrganizationService, orgRoleOf } from '@services/organization.service';
 import { ApiError } from '@utils/ApiError';
 import { Star } from '@models/Social.model';
 import { Commit } from '@models/Commit.model';
@@ -20,11 +21,6 @@ const author = (req: AuthRequest) => ({
   userEmail: req.user!.email,
 });
 
-const repoOwnerId = (req: AuthRequest): string => {
-  const owner = req.repo!.owner as unknown as { _id?: { toString(): string } };
-  return owner._id ? owner._id.toString() : String(req.repo!.owner);
-};
-
 async function tagCommitDate(repoId: unknown, sha: string, fallback: Date): Promise<Date> {
   const c = await Commit.findOne({ repository: repoId, sha }).select('createdAt').lean();
   return c?.createdAt ?? fallback;
@@ -38,9 +34,23 @@ const pushPayload = (branch: string, commit: { sha: string; message: string }) =
 
 export const RepositoryController = {
   create: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const repo = await RepositoryService.create({ ...req.body, owner: req.user!._id.toString() });
+    const { owner: ownerName, ...body } = req.body as { owner?: string; name: string };
+    let organization: string | undefined;
+    if (ownerName && ownerName.toLowerCase() !== req.user!.username.toLowerCase()) {
+      const org = await OrganizationService.find(ownerName);
+      const role = orgRoleOf(org, req.user!._id);
+      if (!role) throw ApiError.forbidden(`You are not a member of ${org.username}`);
+      if (role !== 'owner' && !org.membersCanCreateRepos) throw ApiError.forbidden(`Only owners can create repositories in ${org.username}`);
+      organization = org.username;
+    }
+    const repo = await RepositoryService.create({ ...body, organization, owner: req.user!._id.toString() });
     await recordEvent(req.user!._id, 'repo_created', repo._id);
     res.status(201).json(ApiResponse.created('Repository created', { repository: repo }).toJSON());
+  }),
+
+  transfer: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const repository = await RepositoryService.transfer(req.repo!, req.user!._id.toString(), req.body.newOwner);
+    res.json(ApiResponse.ok(`Repository transferred to ${repository.fullName}`, { repository }).toJSON());
   }),
 
   getByFullName: asyncHandler(async (req: AuthRequest, res: Response) => {
@@ -149,9 +159,9 @@ export const RepositoryController = {
     const repository = req.repo!;
     const result = await RepositoryService.star(repository._id.toString(), req.user!._id.toString());
 
-    const ownerId = repoOwnerId(req);
     if (result.starred) await recordEvent(req.user!._id, 'starred', repository._id);
-    if (result.starred && ownerId !== req.user!._id.toString()) {
+    for (const ownerId of result.starred ? await repoOwnerUserIds(repository) : []) {
+      if (ownerId === req.user!._id.toString()) continue;
       const notification = await Notification.create({
         recipient: ownerId,
         sender: req.user!._id,

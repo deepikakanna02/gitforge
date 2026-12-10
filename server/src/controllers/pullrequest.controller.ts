@@ -7,6 +7,7 @@ import { Notification } from '@models/Notification.model';
 import { Label } from '@models/Social.model';
 import { asyncHandler } from '@utils/asyncHandler';
 import { ApiResponse, buildPaginationMeta } from '@utils/ApiResponse';
+import { repoOwnerUserIds } from '@services/organization.service';
 import { ApiError } from '@utils/ApiError';
 import { AuthRequest } from '@middlewares/auth.middleware';
 import { getNextPullRequestNumber } from '@models/RepositoryCounter.model';
@@ -30,9 +31,6 @@ async function findPull(req: AuthRequest) {
   if (!pr) throw ApiError.notFound('Pull request not found');
   return pr;
 }
-
-const ownerIdOf = (req: AuthRequest) =>
-  (req.repo!.owner as unknown as { _id: mongoose.Types.ObjectId })._id.toString();
 
 async function headSha(repoId: unknown, branch: string): Promise<string> {
   const c = await Commit.findOne({ repository: repoId, branch }).sort({ createdAt: -1, _id: -1 }).select('sha').lean();
@@ -157,8 +155,8 @@ export const PullRequestController = {
       isMergeable: cmp.conflicts.length === 0,
     });
 
-    const ownerId = ownerIdOf(req);
-    if (ownerId !== req.user!._id.toString()) {
+    for (const ownerId of await repoOwnerUserIds(repository)) {
+      if (ownerId === req.user!._id.toString()) continue;
       const notification = await Notification.create({
         recipient: ownerId,
         sender: req.user!._id,

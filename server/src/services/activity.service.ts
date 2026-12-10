@@ -3,22 +3,31 @@ import { Event, EventPayload, EventType } from '@models/Event.model';
 import { Repository } from '@models/Repository.model';
 import { logger } from '@config/logger';
 import { dispatchEvent } from '@services/webhook.service';
+import { orgIdsVisibleTo } from '@services/organization.service';
 
 type Id = mongoose.Types.ObjectId | string;
 
 const PAGE_SIZE = 30;
 
-/** Repositories the viewer may see, as a Mongo filter. */
-export function visibleRepoFilter(viewerId?: string) {
-  return viewerId
-    ? {
-        $or: [
-          { isPrivate: false },
-          { owner: new mongoose.Types.ObjectId(viewerId) },
-          { 'collaborators.user': new mongoose.Types.ObjectId(viewerId) },
-        ],
-      }
-    : { isPrivate: false };
+/** Repositories the viewer may see, as a Mongo filter: public ones, their own, ones they collaborate on, and their organizations'. */
+export async function visibleRepoFilter(viewerId?: string) {
+  if (!viewerId) return { isPrivate: false };
+  const orgs = await orgIdsVisibleTo(viewerId);
+  return {
+    $or: [
+      { isPrivate: false },
+      { owner: new mongoose.Types.ObjectId(viewerId) },
+      { 'collaborators.user': new mongoose.Types.ObjectId(viewerId) },
+      ...(orgs.length ? [{ owner: { $in: orgs }, ownerType: 'Organization' }] : []),
+    ],
+  };
+}
+
+/** Repositories someone works in: their own, ones they collaborate on, and their organizations'. */
+export async function workingRepoFilter(userId: Id) {
+  const me = new mongoose.Types.ObjectId(userId.toString());
+  const orgs = await orgIdsVisibleTo(me);
+  return { $or: [{ owner: me }, { 'collaborators.user': me }, ...(orgs.length ? [{ owner: { $in: orgs }, ownerType: 'Organization' }] : [])] };
 }
 
 /**
@@ -54,7 +63,7 @@ async function page(filter: Record<string, unknown>, pageNo: number) {
 }
 
 async function visibleRepoIds(viewerId?: string) {
-  return (await Repository.find(visibleRepoFilter(viewerId)).select('_id').lean()).map((r) => r._id);
+  return (await Repository.find(await visibleRepoFilter(viewerId)).select('_id').lean()).map((r) => r._id);
 }
 
 export const ActivityService = {
@@ -70,13 +79,13 @@ export const ActivityService = {
 
   /**
    * The signed-in person's dashboard: what people they follow did, plus what others did in
-   * repositories they own or collaborate on. Their own actions are left out.
+   * repositories they own, collaborate on, or that belong to their organizations. Their own actions are left out.
    */
   async feed(viewerId: string, following: Id[], pageNo = 1) {
     const me = new mongoose.Types.ObjectId(viewerId);
     const [visible, mine] = await Promise.all([
       visibleRepoIds(viewerId),
-      Repository.find({ $or: [{ owner: me }, { 'collaborators.user': me }] }).select('_id').lean(),
+      Repository.find(await workingRepoFilter(me)).select('_id').lean(),
     ]);
     return page(
       {

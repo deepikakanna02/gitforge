@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Bell, Search, Plus, Menu, X, BookOpen, Star, Settings, LogOut, User, Shield, ChevronDown, Compass, LayoutGrid } from 'lucide-react';
+import { Bell, Search, Plus, Menu, X, BookOpen, Star, Settings, LogOut, User, Shield, ChevronDown, Compass, LayoutGrid, Building2 } from 'lucide-react';
 import { useAuthStore } from '@store/authStore';
 import { useNotificationStore } from '@store/notificationStore';
 import { authApi, notificationsApi, searchApi } from '@services/api';
@@ -248,6 +248,7 @@ const NewMenu: React.FC = () => {
       {open && (
         <div role="menu" className="menu right-0 top-full mt-2 w-52">
           <Link role="menuitem" to="/new" onClick={close} className="menu-item"><BookOpen className="w-4 h-4 text-fg-muted" /> New repository</Link>
+          <Link role="menuitem" to="/organizations/new" onClick={close} className="menu-item"><Building2 className="w-4 h-4 text-fg-muted" /> New organization</Link>
         </div>
       )}
     </div>
@@ -365,6 +366,7 @@ const Navbar: React.FC = () => {
               <>
                 <Link to="/" className="sidebar-item" onClick={() => setMobileOpen(false)}><LayoutGrid className="w-4 h-4" /> Dashboard</Link>
                 <Link to="/new" className="sidebar-item" onClick={() => setMobileOpen(false)}><Plus className="w-4 h-4" /> New repository</Link>
+                <Link to="/organizations/new" className="sidebar-item" onClick={() => setMobileOpen(false)}><Building2 className="w-4 h-4" /> New organization</Link>
               </>
             ) : (
               <Link to="/signup" className="sidebar-item" onClick={() => setMobileOpen(false)}><User className="w-4 h-4" /> Create account</Link>

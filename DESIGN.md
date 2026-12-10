@@ -421,6 +421,13 @@ Compact and tactile: they press, and nothing bounces.
 - The card footer is labelled "Source code" and holds Download ZIP and Browse files, the two things people come for.
 - Viewing files at a tag shows a one-line note (tag icon, "a copy of the files as they were") above the file list. Editing controls are removed, not disabled, because a tag can never be edited.
 
+### Organizations (2026-12-10)
+- An organization's page puts its identity in a full-width header (a rounded-square avatar instead of a person's circle, the display name, then "Organization · name" with location, website and email). Tabs come below it. A person's profile keeps its sidebar, so the two read as different kinds of account at a glance.
+- Avatars: people are round, organizations are rounded squares, everywhere (profile org list, owner picker).
+- Role controls are plain selects (Member / Owner) inline on each person's row, with a remove (×) or leave (exit icon) button beside them. Only owners see controls; members see a badge.
+- Base permission is a radio list with one-line consequences, reusing the collaborator role wording so the two stay in step.
+- Transfer lives in the repository's Danger zone, between Archive and Delete. It needs the repository name typed to confirm, and says plainly that old links stop working.
+
 ### Delivery logs (webhooks)
 - One row per delivery: chevron, result icon (moss tick or rust cross), `event.action` in mono, then status code, duration and age on the right in tabular figures. Failures colour only the status code, not the row.
 - Expanding a row shows the request (headers, then pretty-printed JSON) and the response in inset code blocks with capped height, then a Redeliver button.

@@ -20,6 +20,7 @@ import repositoryRoutes from '@routes/repository.routes';
 import notificationRoutes from '@routes/notification.routes';
 import searchRoutes from '@routes/search.routes';
 import adminRoutes from '@routes/admin.routes';
+import organizationRoutes from '@routes/organization.routes';
 
 const app = express();
 
@@ -102,6 +103,7 @@ app.use('/api/repositories', repositoryRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/search', searchRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/orgs', organizationRoutes);
 
 // ─── Error Handling ──────────────────────────────────────────────────────────
 

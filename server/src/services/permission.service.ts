@@ -1,5 +1,6 @@
 import { Repository, IRepository } from '@models/Repository.model';
 import { IUser } from '@models/User.model';
+import { Organization, IOrganization } from '@models/Organization.model';
 import { ApiError } from '@utils/ApiError';
 
 /**
@@ -23,21 +24,42 @@ const ownerIdOf = (repo: IRepository): string => {
   return '_id' in owner && owner._id ? owner._id.toString() : owner.toString();
 };
 
-export function getRepoRole(repo: IRepository, user?: Pick<IUser, '_id' | 'role'> | null): RepoRole {
+const higher = (a: RepoRole, b: RepoRole): RepoRole => (RANK[a] >= RANK[b] ? a : b);
+
+/** The parts of an organization that decide access to its repositories. */
+export type OrgAccess = Pick<IOrganization, 'members' | 'defaultRepoPermission'>;
+
+/**
+ * A user's role in a repository. For an organization's repository pass the organization:
+ * its owners are owners of every repository, and members get the organization's default
+ * permission, raised by any per-repository collaborator role.
+ */
+export function getRepoRole(repo: IRepository, user?: Pick<IUser, '_id' | 'role'> | null, org?: OrgAccess | null): RepoRole {
   const publicFloor: RepoRole = repo.isPrivate ? 'none' : 'read';
   if (!user) return publicFloor;
 
   const userId = user._id.toString();
-  if (ownerIdOf(repo) === userId) return 'owner';
+  if (repo.ownerType !== 'Organization' && ownerIdOf(repo) === userId) return 'owner';
+
+  let role: RepoRole = publicFloor;
+  if (repo.ownerType === 'Organization' && org) {
+    const member = org.members.find((m) => m.user && m.user.toString() === userId);
+    if (member?.role === 'owner') return 'owner';
+    if (member && org.defaultRepoPermission !== 'none') role = higher(role, org.defaultRepoPermission as RepoRole);
+  }
   // Site administrators can moderate every repository.
-  if (user.role === 'admin') return 'admin';
+  if (user.role === 'admin') role = higher(role, 'admin');
 
   const collab = repo.collaborators?.find((c) => c.user && c.user.toString() === userId);
-  if (collab) {
-    const role = collab.permission as RepoRole;
-    return hasRole(role, publicFloor) ? role : publicFloor;
-  }
-  return publicFloor;
+  if (collab) role = higher(role, collab.permission as RepoRole);
+  return role;
+}
+
+/** getRepoRole, loading the owning organization when there is one. */
+export async function resolveRepoRole(repo: IRepository, user?: Pick<IUser, '_id' | 'role'> | null): Promise<RepoRole> {
+  if (repo.ownerType !== 'Organization' || !user) return getRepoRole(repo, user);
+  const org = await Organization.findById(ownerIdOf(repo)).select('members defaultRepoPermission').lean();
+  return getRepoRole(repo, user, org);
 }
 
 /**
@@ -54,7 +76,7 @@ export async function loadRepoWithRole(
     .exec();
   if (!repo) throw ApiError.notFound('Repository not found');
 
-  const role = getRepoRole(repo, user);
+  const role = await resolveRepoRole(repo, user);
   if (role === 'none') throw ApiError.notFound('Repository not found');
   if (!hasRole(role, minimum)) {
     if (!user) throw ApiError.unauthorized('Sign in to do that');

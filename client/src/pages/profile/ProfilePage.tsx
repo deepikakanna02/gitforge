@@ -3,6 +3,7 @@ import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MapPin, Globe, Building, AtSign, Users, BookOpen, Star, Pencil, UserPlus, UserMinus, Search } from 'lucide-react';
 import { usersApi, reposApi, getApiError } from '@services/api';
+import { OrgProfile } from '@pages/org/OrgPage';
 import { useAuthStore } from '@store/authStore';
 import RepoCard from '@components/repository/RepoCard';
 import ContributionGraph from '@components/profile/ContributionGraph';
@@ -10,7 +11,7 @@ import ActivityFeed from '@components/activity/ActivityFeed';
 import EmptyState from '@components/ui/EmptyState';
 import { useToast } from '@components/ui/Toast';
 import { getAvatarUrl, formatCount, cn } from '@utils/index';
-import { Repository, User, ActivityPage } from '@/types';
+import { Repository, User, ActivityPage, OrgMembership } from '@/types';
 
 type TabKey = 'overview' | 'repositories' | 'stars' | 'followers' | 'following';
 const TABS: TabKey[] = ['overview', 'repositories', 'stars', 'followers', 'following'];
@@ -77,6 +78,11 @@ const ProfilePage: React.FC = () => {
     queryFn: () => usersApi.getFollowers(username!).then((r) => (r.data.data?.followers || []) as User[]),
     enabled: !!profile && tab === 'followers',
   });
+  const orgs = useQuery({
+    queryKey: ['user-orgs', username],
+    queryFn: () => usersApi.getOrganizations(username!).then((r) => (r.data.data?.organizations || []) as OrgMembership[]),
+    enabled: !!profile,
+  });
   const following = useQuery({
     queryKey: ['following', username],
     queryFn: () => usersApi.getFollowing(username!).then((r) => (r.data.data?.following || []) as User[]),
@@ -103,12 +109,18 @@ const ProfilePage: React.FC = () => {
     );
   }
   if (isError || !profile) {
+    // Users and organizations share one namespace, so a name that isn't a person may be an organization.
     return (
-      <div className="page-container py-24 text-center">
-        <h1 className="display-title text-2xl mb-3">No one goes by <span className="normal-case italic text-accent-fg">“{username}”</span></h1>
-        <p className="text-fg-muted mb-6">Check the spelling, or search for the person instead.</p>
-        <Link to={`/search?q=${encodeURIComponent(username || '')}&type=users`} className="btn-secondary">Search people</Link>
-      </div>
+      <OrgProfile
+        name={username!}
+        notFound={
+          <div className="page-container py-24 text-center">
+            <h1 className="display-title text-2xl mb-3">No one goes by <span className="normal-case italic text-accent-fg">“{username}”</span></h1>
+            <p className="text-fg-muted mb-6">No person or organization has that name. Check the spelling, or search instead.</p>
+            <Link to={`/search?q=${encodeURIComponent(username || '')}&type=users`} className="btn-secondary">Search people</Link>
+          </div>
+        }
+      />
     );
   }
 
@@ -166,6 +178,21 @@ const ProfilePage: React.FC = () => {
               </li>
             )}
           </ul>
+
+          {!!orgs.data?.length && (
+            <section aria-labelledby="profile-orgs" className="mt-6 pt-4 border-t border-border-muted">
+              <h2 id="profile-orgs" className="text-sm font-semibold text-fg mb-2">Organizations</h2>
+              <ul className="flex flex-wrap gap-1.5">
+                {orgs.data.map((o) => (
+                  <li key={o._id}>
+                    <Link to={`/${o.username}`} title={o.displayName || o.username} aria-label={o.displayName || o.username}>
+                      <img src={getAvatarUrl(o.avatar, o.username)} alt="" className="w-8 h-8 rounded-md border border-border" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </aside>
 
         <div className="min-w-0">

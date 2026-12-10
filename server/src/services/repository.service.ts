@@ -19,6 +19,8 @@ import { Event } from '@models/Event.model';
 import { Release } from '@models/Release.model';
 import { Webhook, WebhookDelivery } from '@models/Webhook.model';
 import { recordBranchBase } from '@services/merge.service';
+import { Organization } from '@models/Organization.model';
+import { orgRoleOf } from '@services/organization.service';
 
 /** Random 40-hex identifier. Commits here are not git objects, so SHAs are only unique ids. */
 const newSha = (): string => crypto.randomBytes(20).toString('hex');
@@ -72,8 +74,10 @@ export const RepositoryService = {
     name: string;
     description?: string;
     isPrivate?: boolean;
+    /** The signed-in user: the author of the first commit, and the owner unless an organization is given. */
     owner: string;
-    ownerType?: 'User' | 'Organization';
+    /** Name of an organization to create the repository in (checked by the caller). */
+    organization?: string;
     license?: string;
     initWithReadme?: boolean;
     topics?: string[];
@@ -81,16 +85,20 @@ export const RepositoryService = {
   }): Promise<IRepository> {
     const owner = await User.findById(data.owner);
     if (!owner) throw ApiError.notFound('Owner not found');
+    const org = data.organization ? await Organization.findOne({ username: data.organization.toLowerCase() }).select('_id username') : null;
+    if (data.organization && !org) throw ApiError.notFound('Organization not found');
 
-    const fullName = `${owner.username}/${data.name}`.toLowerCase();
-    if (await Repository.exists({ fullName })) throw ApiError.conflict('You already have a repository with that name');
+    const fullName = `${org ? org.username : owner.username}/${data.name}`.toLowerCase();
+    if (await Repository.exists({ fullName })) {
+      throw ApiError.conflict(org ? `${org.username} already has a repository with that name` : 'You already have a repository with that name');
+    }
 
     const repo = await Repository.create({
       name: data.name,
       fullName,
       description: data.description || '',
-      owner: data.owner,
-      ownerType: data.ownerType || 'User',
+      owner: org ? org._id : data.owner,
+      ownerType: org ? 'Organization' : 'User',
       isPrivate: data.isPrivate || false,
       visibility: data.isPrivate ? 'private' : 'public',
       license: data.license || '',
@@ -419,6 +427,46 @@ export const RepositoryService = {
     await Fork.create({ user: userId, parentRepository: parentId, forkedRepository: forked._id });
     await Repository.updateOne({ _id: parentId }, { $inc: { forksCount: 1 } });
     return (await Repository.findById(forked._id).populate('owner', 'username displayName avatar'))!;
+  },
+
+  /**
+   * Move a repository to another account: to the caller's own account, or to an organization
+   * the caller may create repositories in. Old URLs do not redirect.
+   */
+  async transfer(repo: IRepository, actorId: string, newOwner: string): Promise<IRepository> {
+    const target = newOwner.trim().toLowerCase();
+    const actor = await User.findById(actorId).select('username');
+    if (!actor) throw ApiError.notFound('User not found');
+
+    let ownerId: mongoose.Types.ObjectId;
+    let ownerType: 'User' | 'Organization';
+    if (target === actor.username) {
+      ownerId = actor._id;
+      ownerType = 'User';
+    } else {
+      const org = await Organization.findOne({ username: target });
+      const role = org && orgRoleOf(org, actorId);
+      if (!org || !role) throw ApiError.badRequest('You can transfer a repository to your own account or to an organization you belong to');
+      if (role !== 'owner' && !org.membersCanCreateRepos) {
+        throw ApiError.forbidden(`Only owners can add repositories to ${org.username}`);
+      }
+      ownerId = org._id;
+      ownerType = 'Organization';
+    }
+
+    const currentOwner = (repo.owner as unknown as { _id?: mongoose.Types.ObjectId })._id ?? repo.owner;
+    if (currentOwner.toString() === ownerId.toString()) throw ApiError.badRequest(`${target} already owns this repository`);
+
+    const fullName = `${target}/${repo.name}`.toLowerCase();
+    if (await Repository.exists({ fullName })) throw ApiError.conflict(`${target} already has a repository called ${repo.name}`);
+
+    const updated = await Repository.findByIdAndUpdate(
+      repo._id,
+      { $set: { owner: ownerId, ownerType, fullName }, ...(ownerType === 'User' && { $pull: { collaborators: { user: ownerId } } }) },
+      { new: true }
+    ).populate('owner', 'username displayName avatar');
+    if (!updated) throw ApiError.notFound('Repository not found');
+    return updated;
   },
 
   async getUserRepositories(userId: string, viewerId?: string, page = 1, limit = 30) {
