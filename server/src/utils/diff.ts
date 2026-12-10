@@ -87,3 +87,95 @@ export function diffStats(before: string, after: string): { additions: number; d
   }
   return { additions, deletions };
 }
+
+// ─── Hunks: what the "Files changed" and commit views render ────────────────
+
+/** One line of a hunk: ' ' context, '+' added, '-' removed. */
+export type HunkLine = [kind: ' ' | '+' | '-', text: string];
+
+export interface Hunk {
+  oldStart: number;
+  oldLines: number;
+  newStart: number;
+  newLines: number;
+  lines: HunkLine[];
+}
+
+export interface FilePatch {
+  additions: number;
+  deletions: number;
+  /** Omitted when the change is too large to show, or the file is binary. */
+  hunks?: Hunk[];
+  omitted?: 'too_large' | 'binary';
+}
+
+/** Above these sizes a patch is not built or stored: the counts are still reported. */
+export const PATCH_LIMITS = { maxInputBytes: 1_000_000, maxHunkLines: 5000, maxHunkBytes: 400_000 };
+
+/** Group a line diff into hunks with `context` unchanged lines around each change. */
+export function buildHunks(ops: DiffOp[], context = 3): Hunk[] {
+  const hunks: Hunk[] = [];
+  // Positions (1-based) of each op in the old and new files.
+  let oldNo = 1;
+  let newNo = 1;
+  const pos = ops.map((op) => {
+    const p = { op, oldNo, newNo };
+    if (op.type !== 'add') oldNo++;
+    if (op.type !== 'del') newNo++;
+    return p;
+  });
+
+  let i = 0;
+  while (i < pos.length) {
+    if (pos[i].op.type === 'equal') { i++; continue; }
+    // Start a hunk `context` lines before the first change.
+    let start = Math.max(0, i - context);
+    while (start > 0 && pos[start - 1].op.type !== 'equal') start--;
+    let end = i;
+    // Extend while changes are within 2*context of each other.
+    for (;;) {
+      while (end < pos.length && pos[end].op.type !== 'equal') end++;
+      let gap = end;
+      while (gap < pos.length && pos[gap].op.type === 'equal' && gap - end < context * 2) gap++;
+      if (gap < pos.length && pos[gap].op.type !== 'equal') { end = gap; continue; }
+      end = Math.min(pos.length, end + context);
+      break;
+    }
+    const slice = pos.slice(start, end);
+    const lines: HunkLine[] = slice.map(({ op }) => [op.type === 'equal' ? ' ' : op.type === 'add' ? '+' : '-', op.line]);
+    const oldLines = slice.filter((p) => p.op.type !== 'add').length;
+    const newLines = slice.filter((p) => p.op.type !== 'del').length;
+    hunks.push({
+      oldStart: oldLines ? slice.find((p) => p.op.type !== 'add')!.oldNo : Math.max(0, slice[0].oldNo - 1),
+      oldLines,
+      newStart: newLines ? slice.find((p) => p.op.type !== 'del')!.newNo : Math.max(0, slice[0].newNo - 1),
+      newLines,
+      lines,
+    });
+    i = end;
+  }
+  return hunks;
+}
+
+/** Counts plus hunks for one file, within the size limits. */
+export function filePatch(before: string, after: string, opts: { binary?: boolean } = {}): FilePatch {
+  if (opts.binary) return { additions: 0, deletions: 0, omitted: 'binary' };
+  if (before.length + after.length > PATCH_LIMITS.maxInputBytes) {
+    return { ...diffStats(before, after), omitted: 'too_large' };
+  }
+  const ops = diffLines(before, after);
+  let additions = 0;
+  let deletions = 0;
+  for (const op of ops) {
+    if (op.type === 'add') additions++;
+    else if (op.type === 'del') deletions++;
+  }
+  const hunks = buildHunks(ops);
+  let lineCount = 0;
+  let bytes = 0;
+  for (const h of hunks) for (const [, text] of h.lines) { lineCount++; bytes += text.length + 2; }
+  if (lineCount > PATCH_LIMITS.maxHunkLines || bytes > PATCH_LIMITS.maxHunkBytes) {
+    return { additions, deletions, omitted: 'too_large' };
+  }
+  return { additions, deletions, hunks };
+}

@@ -12,7 +12,7 @@ import { Notification } from '@models/Notification.model';
 import { RepositoryCounter } from '@models/RepositoryCounter.model';
 import { ApiError } from '@utils/ApiError';
 import { buildPaginationMeta } from '@utils/ApiResponse';
-import { diffStats } from '@utils/diff';
+import { filePatch, FilePatch } from '@utils/diff';
 import { escapeRegex } from '@validators/common.validator';
 import { BranchBase } from '@models/BranchBase.model';
 import { recordBranchBase } from '@services/merge.service';
@@ -40,7 +40,7 @@ async function createCommit(data: Author & {
   branch: string;
   message: string;
   description?: string;
-  files: { path: string; status: 'added' | 'modified' | 'deleted'; additions: number; deletions: number }[];
+  files: ({ path: string; status: 'added' | 'modified' | 'deleted' } & FilePatch)[];
 }) {
   const parent = await headSha(data.repoId, data.branch);
   const sha = newSha();
@@ -107,7 +107,7 @@ export const RepositoryService = {
         userId: data.owner,
         userName: owner.displayName || owner.username,
         userEmail: owner.email,
-        files: [{ path: 'README.md', status: 'added', ...diffStats('', readme) }],
+        files: [{ path: 'README.md', status: 'added', ...filePatch('', readme) }],
       });
       await File.create({
         repository: repo._id,
@@ -241,7 +241,7 @@ export const RepositoryService = {
     if (isLive && existing!.content === data.content) throw ApiError.badRequest('No changes to commit');
 
     const name = segments[segments.length - 1];
-    const stats = diffStats(isLive ? existing!.content : '', data.content);
+    const stats = filePatch(isLive ? existing!.content : '', data.content, { binary: !!isLive && existing!.encoding === 'base64' });
     const commit = await createCommit({
       repoId,
       branch: data.branch,
@@ -290,7 +290,7 @@ export const RepositoryService = {
       userId: data.userId,
       userName: data.userName,
       userEmail: data.userEmail,
-      files: [{ path: data.path, status: 'deleted', ...diffStats(file.content, '') }],
+      files: [{ path: data.path, status: 'deleted', ...filePatch(file.content, '', { binary: file.encoding === 'base64' }) }],
     });
 
     await File.findByIdAndUpdate(file._id, { isDeleted: true, lastCommit: commit._id });
@@ -304,6 +304,7 @@ export const RepositoryService = {
     const filter = { repository: repoId, branch };
     const [commits, total] = await Promise.all([
       Commit.find(filter)
+        .select('-files.hunks')
         .populate('author.user', 'username displayName avatar')
         .sort({ createdAt: -1, _id: -1 })
         .skip((page - 1) * limit)
@@ -312,6 +313,14 @@ export const RepositoryService = {
       Commit.countDocuments(filter),
     ]);
     return { commits, meta: buildPaginationMeta(total, page, limit) };
+  },
+
+  /** One commit with its recorded line changes. A short sha is accepted when it is unambiguous. */
+  async getCommit(repoId: string, sha: string) {
+    const filter = sha.length === 40 ? { repository: repoId, sha } : { repository: repoId, shortSha: sha.slice(0, 7), sha: { $regex: `^${sha}` } };
+    const matches = await Commit.find(filter).populate('author.user', 'username displayName avatar').limit(2).lean();
+    if (matches.length !== 1) throw ApiError.notFound('Commit not found');
+    return matches[0];
   },
 
   /** Toggle a star. Safe against double submits: the unique index decides. */

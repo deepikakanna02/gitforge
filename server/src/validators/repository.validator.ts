@@ -89,6 +89,14 @@ export const commitsQuerySchema = z.object({
   }),
 });
 
+export const commitParamSchema = z.object({
+  params: z.object({ sha: z.string().regex(/^[0-9a-f]{7,40}$/i, 'Not a commit id') }).passthrough(),
+});
+
+export const compareQuerySchema = z.object({
+  query: z.object({ base: branchName, head: branchName }),
+});
+
 export const collaboratorSchema = z.object({
   body: z.object({
     username: z.string().trim().min(1).max(39),

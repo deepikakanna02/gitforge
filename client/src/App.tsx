@@ -32,6 +32,8 @@ const NewIssuePage = lazy(() => import('@pages/repository/NewIssuePage'));
 const PullRequestsPage = lazy(() => import('@pages/repository/PullRequestsPage'));
 const PullRequestPage = lazy(() => import('@pages/repository/PullRequestPage'));
 const NewPullRequestPage = lazy(() => import('@pages/repository/NewPullRequestPage'));
+const CommitsPage = lazy(() => import('@pages/repository/CommitsPage'));
+const CommitPage = lazy(() => import('@pages/repository/CommitPage'));
 
 const ExplorePage = lazy(() => import('@pages/explore/ExplorePage'));
 const SearchPage = lazy(() => import('@pages/search/SearchPage'));
@@ -179,6 +181,8 @@ const App: React.FC = () => {
                 <Route path="blob/*" element={<FileViewPage />} />
                 {/* Add or edit a file: new/<branch>[?path=<file to edit>|?dir=<folder>] */}
                 <Route path="new/*" element={<ProtectedRoute><AddFilePage /></ProtectedRoute>} />
+                <Route path="commits/*" element={<CommitsPage />} />
+                <Route path="commit/:sha" element={<CommitPage />} />
                 <Route path="settings" element={<ProtectedRoute><RepoSettingsPage /></ProtectedRoute>} />
                 <Route path="issues" element={<IssuesPage />} />
                 <Route path="issues/new" element={<ProtectedRoute><NewIssuePage /></ProtectedRoute>} />

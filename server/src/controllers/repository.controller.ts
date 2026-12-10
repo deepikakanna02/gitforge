@@ -9,6 +9,7 @@ import { User } from '@models/User.model';
 import { Notification } from '@models/Notification.model';
 import { emitRepoEvent, pushNotification, RepoEvents } from '@socket/events';
 import { hasRole } from '@services/permission.service';
+import { diffBranches } from '@services/merge.service';
 
 const author = (req: AuthRequest) => ({
   userId: req.user!._id.toString(),
@@ -105,6 +106,21 @@ export const RepositoryController = {
     await RepositoryService.assertBranch(repository, branch);
     const result = await RepositoryService.getCommits(repository._id.toString(), branch, Number(page), Number(limit));
     res.json(ApiResponse.ok('Commits retrieved', result, result.meta).toJSON());
+  }),
+
+  getCommit: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const commit = await RepositoryService.getCommit(req.repo!._id.toString(), req.params.sha.toLowerCase());
+    res.json(ApiResponse.ok('Commit retrieved', { commit }).toJSON());
+  }),
+
+  compare: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const repository = req.repo!;
+    const { base, head } = req.query as { base: string; head: string };
+    await RepositoryService.assertBranch(repository, base);
+    await RepositoryService.assertBranch(repository, head);
+    if (base === head) throw ApiError.badRequest('Choose two different branches to compare');
+    const comparison = await diffBranches(repository._id.toString(), base, head);
+    res.json(ApiResponse.ok('Comparison ready', { comparison }).toJSON());
   }),
 
   star: asyncHandler(async (req: AuthRequest, res: Response) => {

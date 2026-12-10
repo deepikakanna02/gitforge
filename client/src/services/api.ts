@@ -180,6 +180,10 @@ export const reposApi = {
     api.delete(`/repositories/${owner}/${repo}/files`, { data }),
   getCommits: (owner: string, repo: string, branch = 'main', page = 1) =>
     api.get(`/repositories/${owner}/${repo}/commits`, { params: { branch, page } }),
+  getCommit: (owner: string, repo: string, sha: string) =>
+    api.get(`/repositories/${owner}/${repo}/commits/${encodeURIComponent(sha)}`),
+  compare: (owner: string, repo: string, base: string, head: string) =>
+    api.get(`/repositories/${owner}/${repo}/compare`, { params: { base, head } }),
   star: (owner: string, repo: string) => api.post(`/repositories/${owner}/${repo}/star`),
   fork: (owner: string, repo: string) => api.post(`/repositories/${owner}/${repo}/fork`),
   getUserRepos: (username: string, page = 1) =>
@@ -240,6 +244,8 @@ export const pullsApi = {
   },
   get: (owner: string, repo: string, number: number) =>
     api.get(`/repositories/${owner}/${repo}/pulls/${number}`),
+  files: (owner: string, repo: string, number: number) =>
+    api.get(`/repositories/${owner}/${repo}/pulls/${number}/files`),
   create: (owner: string, repo: string, data: Record<string, unknown>) =>
     api.post(`/repositories/${owner}/${repo}/pulls`, data),
   merge: (owner: string, repo: string, number: number, mergeMethod = 'merge') =>

@@ -11,7 +11,7 @@ import { ApiError } from '@utils/ApiError';
 import { AuthRequest } from '@middlewares/auth.middleware';
 import { getNextPullRequestNumber } from '@models/RepositoryCounter.model';
 import { hasRole, assertNotArchived } from '@services/permission.service';
-import { compareBranches, applyMerge } from '@services/merge.service';
+import { compareBranches, applyMerge, diffBranches } from '@services/merge.service';
 import { emitRepoEvent, pushNotification, RepoEvents } from '@socket/events';
 
 const POPULATE = [
@@ -152,6 +152,35 @@ export const PullRequestController = {
     res.json(
       ApiResponse.ok('Pull requests retrieved', { pullRequests: prs, counts: { open, closed, merged } }, buildPaginationMeta(total, pageNum, limitNum)).toJSON()
     );
+  }),
+
+  /**
+   * The "Files changed" view. Open (or closed, unmerged) pull requests diff the two branches
+   * live. Merged ones show the line changes recorded on their merge commit, when it has them.
+   */
+  files: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const pr = await findPull(req);
+    const repo = req.repo!;
+    if (pr.state === 'merged') {
+      const commit = pr.mergeCommitSha
+        ? await Commit.findOne({ repository: repo._id, sha: pr.mergeCommitSha }).lean()
+        : null;
+      const files = (commit?.files ?? []).map((f) => ({ ...f, conflict: false }));
+      res.json(ApiResponse.ok('Files retrieved', {
+        source: 'merge_commit',
+        mergeCommit: commit ? { sha: commit.sha, shortSha: commit.shortSha } : null,
+        recorded: files.length > 0 && files.some((f) => f.hunks || f.omitted),
+        files,
+        commits: [],
+      }).toJSON());
+      return;
+    }
+    if (!repo.branches.includes(pr.head.branch) || !repo.branches.includes(pr.base.branch)) {
+      res.json(ApiResponse.ok('Files retrieved', { source: 'missing_branch', recorded: false, files: [], commits: [] }).toJSON());
+      return;
+    }
+    const cmp = await diffBranches(repo._id.toString(), pr.base.branch, pr.head.branch);
+    res.json(ApiResponse.ok('Files retrieved', { source: 'branches', recorded: true, ...cmp }).toJSON());
   }),
 
   getOne: asyncHandler(async (req: AuthRequest, res: Response) => {

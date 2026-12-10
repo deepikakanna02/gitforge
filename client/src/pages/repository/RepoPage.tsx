@@ -1,58 +1,16 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Globe, GitBranch, ChevronDown, File, Folder, Plus, Check, BookOpen, Scale, Star, GitFork, Eye } from 'lucide-react';
+import { Globe, GitBranch, History, File, Folder, Plus, BookOpen, Scale, Star, GitFork, Eye } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { reposApi } from '@services/api';
 import { Repository, FileEntry, RepoPermissions, Commit } from '@/types';
-import { cn, formatCount, timeAgo } from '@utils/index';
+import { formatCount, timeAgo } from '@utils/index';
 import { splitRef, refUrl } from '@utils/ref';
-import { useDismiss } from '@/hooks/useDismiss';
+import BranchMenu from '@components/repository/BranchMenu';
 import EmptyState from '@components/ui/EmptyState';
 import PathRail from '@components/brand/PathRail';
-
-// ─── Branch switcher ──────────────────────────────────────────────────────────
-
-const BranchMenu: React.FC<{ owner: string; repo: string; branches: string[]; current: string; defaultBranch: string; dirPath: string }> = ({ owner, repo, branches, current, defaultBranch, dirPath }) => {
-  const [open, setOpen] = useState(false);
-  const [filter, setFilter] = useState('');
-  const ref = useRef<HTMLDivElement>(null);
-  const btn = useRef<HTMLButtonElement>(null);
-  const close = useCallback(() => { setOpen(false); setFilter(''); }, []);
-  useDismiss(ref, open, close, btn);
-  const shown = branches.filter((b) => b.toLowerCase().includes(filter.toLowerCase()));
-
-  return (
-    <div ref={ref} className="relative">
-      <button ref={btn} className="btn-secondary max-w-[16rem]" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-        <GitBranch className="w-4 h-4 text-fg-muted shrink-0" />
-        <span className="truncate font-mono text-[13px]">{current}</span>
-        <ChevronDown className="w-3 h-3 text-fg-muted shrink-0" />
-      </button>
-      {open && (
-        <div className="menu menu-left left-0 top-full mt-2 w-72 py-0 overflow-hidden">
-          <div className="p-2 border-b border-border-muted">
-            <label htmlFor="branch-filter" className="sr-only">Find a branch</label>
-            <input id="branch-filter" autoFocus value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a branch" className="input" />
-          </div>
-          <ul role="listbox" aria-label="Branches" className="max-h-72 overflow-auto py-1">
-            {shown.map((b) => (
-              <li key={b} role="option" aria-selected={b === current}>
-                <Link to={refUrl(owner, repo, 'tree', b, dirPath)} onClick={close} className="menu-item">
-                  <Check className={cn('w-4 h-4 shrink-0', b === current ? 'text-accent-fg' : 'invisible')} />
-                  <span className="truncate font-mono text-[13px]">{b}</span>
-                  {b === defaultBranch && <span className="badge-default ml-auto">default</span>}
-                </Link>
-              </li>
-            ))}
-            {shown.length === 0 && <li className="px-3 py-3 text-sm text-fg-muted">No branch matches “{filter}”.</li>}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-};
 
 // ─── Language bar ─────────────────────────────────────────────────────────────
 
@@ -131,7 +89,7 @@ const RepoPage: React.FC = () => {
         <div className="min-w-0">
           {/* Toolbar */}
           <div className="flex flex-wrap items-center gap-3 mb-3">
-            <BranchMenu owner={owner!} repo={repo!} branches={repository.branches} current={branch} defaultBranch={repository.defaultBranch} dirPath={dirPath} />
+            <BranchMenu branches={repository.branches} current={branch} defaultBranch={repository.defaultBranch} hrefFor={(b) => refUrl(owner!, repo!, 'tree', b, dirPath)} />
             {crumbs.length > 0 && (
               <PathRail
                 label="Folder"
@@ -156,16 +114,18 @@ const RepoPage: React.FC = () => {
               {latest?.commit ? (
                 <span className="flex items-center gap-2 min-w-0">
                   <span className="font-semibold shrink-0">{author?.name}</span>
-                  <span className="text-fg-muted truncate">{latest.commit.message}</span>
+                  <Link to={`/${owner}/${repo}/commit/${latest.commit.sha}`} className="text-fg-muted hover:text-accent-fg truncate">{latest.commit.message}</Link>
                 </span>
               ) : (
                 <span className="text-fg-muted">No commits on this branch yet</span>
               )}
               {latest?.commit && (
                 <span className="flex items-center gap-3 shrink-0 text-xs text-fg-muted">
-                  <code className="hidden sm:inline">{latest.commit.shortSha || latest.commit.sha.slice(0, 7)}</code>
+                  <Link to={`/${owner}/${repo}/commit/${latest.commit.sha}`} className="hidden sm:inline font-mono text-fg-muted hover:text-accent-fg">{latest.commit.shortSha || latest.commit.sha.slice(0, 7)}</Link>
                   <time dateTime={latest.commit.createdAt}>{timeAgo(latest.commit.createdAt)}</time>
-                  <span className="tabular">{latest.total} {latest.total === 1 ? 'commit' : 'commits'}</span>
+                  <Link to={`/${owner}/${repo}/commits/${branch.split('/').map(encodeURIComponent).join('/')}`} className="tabular inline-flex items-center gap-1 text-fg hover:text-accent-fg font-semibold">
+                    <History className="w-3.5 h-3.5" aria-hidden /> {latest.total} {latest.total === 1 ? 'commit' : 'commits'}
+                  </Link>
                 </span>
               )}
             </div>

@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation } from '@tanstack/react-query';
-import { GitPullRequest, ArrowLeft, GitMerge, Send, AlertCircle } from 'lucide-react';
+import { GitPullRequest, ArrowLeft, GitMerge, Send, AlertCircle, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { pullsApi, reposApi, getApiError } from '@services/api';
+import { Comparison } from '@/types';
+import DiffView from '@components/repository/DiffView';
+import CommitList from '@components/repository/CommitList';
 
 const NewPullRequestPage: React.FC = () => {
   const { owner, repo } = useParams<{ owner: string; repo: string }>();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
 
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
@@ -28,12 +32,24 @@ const NewPullRequestPage: React.FC = () => {
   // Set defaults when repo loads
   React.useEffect(() => {
     if (repository) {
-      setBase(repository.defaultBranch || 'main');
-      // Suggest a non-default branch as head if available
+      const wantBase = params.get('base');
+      const wantHead = params.get('head');
+      setBase(wantBase && branches.includes(wantBase) ? wantBase : repository.defaultBranch || 'main');
+      // Use the branch named in the link, or suggest a non-default branch.
       const nonDefault = branches.find((b) => b !== repository.defaultBranch);
-      if (nonDefault) setHead(nonDefault);
+      const pick = wantHead && branches.includes(wantHead) ? wantHead : nonDefault;
+      if (pick) setHead(pick);
     }
   }, [repository]);
+
+  const ready = !!head && head !== base;
+  const { data: cmp, isFetching: comparing, isError: compareFailed } = useQuery({
+    queryKey: ['compare', owner, repo, base, head],
+    queryFn: () => reposApi.compare(owner!, repo!, base, head).then((r) => r.data.data.comparison as Comparison),
+    enabled: !!owner && !!repo && ready,
+    staleTime: 10_000,
+  });
+  const nothingToMerge = !!cmp && cmp.changedFiles === 0;
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -82,7 +98,7 @@ const NewPullRequestPage: React.FC = () => {
   };
 
   return (
-    <div className="page-container py-8 max-w-3xl mx-auto">
+    <div className="page-container py-8 max-w-5xl mx-auto">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 mb-6 text-sm">
         <Link to={`/${owner}/${repo}/pull`} className="flex items-center gap-1.5 text-fg-muted hover:text-accent-fg transition-colors">
@@ -140,6 +156,16 @@ const NewPullRequestPage: React.FC = () => {
                 </select>
               </div>
             </div>
+            {ready && (
+              <p className="mt-3 text-sm flex items-center gap-2" aria-live="polite">
+                {comparing && !cmp ? <span className="text-fg-muted">Comparing branches…</span>
+                  : compareFailed ? <span className="text-danger-fg">Couldn't compare these branches.</span>
+                  : nothingToMerge ? <><AlertCircle className="w-4 h-4 text-fg-muted" /> <span className="text-fg-muted">There's nothing to merge: <code>{head}</code> has no changes compared to <code>{base}</code>.</span></>
+                  : cmp && cmp.conflicts.length > 0 ? <><AlertTriangle className="w-4 h-4 text-warning-fg" /> <span><span className="font-semibold text-warning-fg">Can't merge automatically.</span> <span className="text-fg-muted">{cmp.conflicts.length} {cmp.conflicts.length === 1 ? 'file was' : 'files were'} changed on both branches. You can still open the pull request.</span></span></>
+                  : cmp ? <><CheckCircle2 className="w-4 h-4 text-success-fg" /> <span><span className="font-semibold text-success-fg">Able to merge.</span> <span className="text-fg-muted">These branches can be merged automatically.</span></span></>
+                  : null}
+              </p>
+            )}
           </div>
 
           {/* Title */}
@@ -208,7 +234,7 @@ const NewPullRequestPage: React.FC = () => {
             </Link>
             <button
               type="submit"
-              disabled={createMutation.isPending || !title.trim() || !head || head === base}
+              disabled={createMutation.isPending || !title.trim() || !ready || nothingToMerge}
               className="btn-primary btn flex items-center gap-2"
             >
               <Send className="w-4 h-4" />
@@ -220,6 +246,22 @@ const NewPullRequestPage: React.FC = () => {
           </div>
         </form>
       </div>
+
+      {cmp && cmp.changedFiles > 0 && (
+        <section aria-labelledby="compare-title" className="mt-10 space-y-8">
+          <h2 id="compare-title" className="display-title text-2xl">
+            Comparing <span className="normal-case font-mono text-[0.8em]">{base}</span> ← <span className="normal-case font-mono text-[0.8em]">{head}</span>
+          </h2>
+          {cmp.commits.length > 0 && <CommitList commits={cmp.commits} owner={owner!} repo={repo!} />}
+          <DiffView
+            files={cmp.files}
+            fileHref={(path) => `/${owner}/${repo}/blob/${head}/${path}`}
+            notice={cmp.conflicts.length > 0 ? (
+              <p className="text-sm text-fg-muted">Files marked <span className="text-warning-fg font-semibold">changed on both branches</span> are shown against <code>{base}</code> as it is now.</p>
+            ) : undefined}
+          />
+        </section>
+      )}
     </div>
   );
 };

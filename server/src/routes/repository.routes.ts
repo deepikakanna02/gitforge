@@ -12,6 +12,8 @@ import {
   createBranchSchema,
   branchParamSchema,
   commitsQuerySchema,
+  commitParamSchema,
+  compareQuerySchema,
   collaboratorSchema,
 } from '@validators/repository.validator';
 import issueRoutes from '@routes/issue.routes';
@@ -36,6 +38,8 @@ router.get('/:owner/:repo', ...read, RepositoryController.getByFullName);
 router.get('/:owner/:repo/files', ...read, validate(fileQuerySchema), RepositoryController.getFiles);
 router.get('/:owner/:repo/file', ...read, validate(fileQuerySchema), RepositoryController.getFile);
 router.get('/:owner/:repo/commits', ...read, validate(commitsQuerySchema), RepositoryController.getCommits);
+router.get('/:owner/:repo/commits/:sha', ...read, validate(commitParamSchema), RepositoryController.getCommit);
+router.get('/:owner/:repo/compare', ...read, validate(compareQuerySchema), RepositoryController.compare);
 router.get('/:owner/:repo/collaborators', ...read, RepositoryController.listCollaborators);
 
 // Issues and pull requests enforce their own per-route access (mergeParams).

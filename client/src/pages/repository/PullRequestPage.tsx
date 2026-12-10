@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, Check, X, MessageSquare, FileDiff, ArrowLeft, AlertTriangle } from 'lucide-react';
+import { GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, Check, X, MessageSquare, FileDiff, ArrowLeft, AlertTriangle, GitCommitHorizontal } from 'lucide-react';
 import { pullsApi, getApiError } from '@services/api';
 import { useAuthStore } from '@store/authStore';
 import { PullRequest, Comment } from '@/types';
@@ -10,6 +10,7 @@ import { useToast } from '@components/ui/Toast';
 import { LabelChip } from '@components/repository/Items';
 import { Timeline, TimelineComment, TimelineEvent, CommentComposer, SideSection } from '@components/repository/Timeline';
 import { StatePill } from './IssuePage';
+import { PullFilesTab, PullCommitsTab } from '@components/repository/PullFiles';
 
 interface PullPermissions { canMerge: boolean; canClose: boolean; canReview: boolean; canComment: boolean }
 
@@ -27,7 +28,7 @@ const PullRequestPage: React.FC = () => {
   const toast = useToast();
   const [comment, setComment] = useState('');
   const [mergeMethod, setMergeMethod] = useState('merge');
-  const [tab, setTab] = useState<'conversation' | 'files'>('conversation');
+  const [tab, setTab] = useState<'conversation' | 'commits' | 'files'>('conversation');
   const [mergeError, setMergeError] = useState('');
   const key = ['pr', owner, repo, number];
 
@@ -111,6 +112,9 @@ const PullRequestPage: React.FC = () => {
         <button role="tab" aria-selected={tab === 'conversation'} className={cn('tab-item', tab === 'conversation' && 'active')} onClick={() => setTab('conversation')}>
           <MessageSquare className="w-4 h-4" /> Conversation <span className="tab-counter">{comments.length}</span>
         </button>
+        <button role="tab" aria-selected={tab === 'commits'} className={cn('tab-item', tab === 'commits' && 'active')} onClick={() => setTab('commits')}>
+          <GitCommitHorizontal className="w-4 h-4" /> Commits
+        </button>
         <button role="tab" aria-selected={tab === 'files'} className={cn('tab-item', tab === 'files' && 'active')} onClick={() => setTab('files')}>
           <FileDiff className="w-4 h-4" /> Files changed <span className="tab-counter">{pr.changedFiles}</span>
         </button>
@@ -120,11 +124,9 @@ const PullRequestPage: React.FC = () => {
       </div>
 
       {tab === 'files' ? (
-        <div className="card p-8 text-center max-w-2xl">
-          <FileDiff className="w-6 h-6 text-fg-muted mx-auto mb-3" aria-hidden />
-          <p className="font-semibold mb-1">{pr.changedFiles} {pr.changedFiles === 1 ? 'file' : 'files'} changed: <span className="text-success-fg">+{pr.additions}</span> <span className="text-danger-fg">−{pr.deletions}</span></p>
-          <p className="text-sm text-fg-muted">A line-by-line view of these changes isn't available yet. Open <Link to={`/${owner}/${repo}/tree/${pr.head.branch}`} className="font-mono">{pr.head.branch}</Link> to read the files.</p>
-        </div>
+        <PullFilesTab owner={owner!} repo={repo!} pr={pr} />
+      ) : tab === 'commits' ? (
+        <PullCommitsTab owner={owner!} repo={repo!} pr={pr} />
       ) : (
         <div className="grid lg:grid-cols-[minmax(0,1fr)_16rem] gap-8">
           <Timeline>

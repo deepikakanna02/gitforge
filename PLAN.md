@@ -201,9 +201,39 @@ Review screenshots live in `.impeccable/review/` (not committed). DESIGN.md and 
 
 **Heading font (your call: "use the font you think best").** Headings now use Inter Tight, a clean Helvetica-style grotesk closest to your "LOYALTY. BETRAYAL. POWER." reference, at bold weight with tight spacing. Archivo was removed.
 
-**Still open from the redesign:** the PR "Files changed" tab shows counts only, with honest copy; the line-by-line diff is Phase 3 work (branch compare). The file view's syntax highlighter is a 230 kB gzipped chunk, loaded only on file pages.
+**Still open from the redesign:** the file view's syntax highlighter is a 230 kB gzipped chunk, loaded only on file pages. (The PR "Files changed" diff is done; see Phase 3.)
 
 ## Phase 3 scope (what I will and won't build)
+
+### Phase 3 log, part 1: diffs, compare and history (2026-12-10)
+
+**Built and tested:**
+- **Line diffs.** `server/src/utils/diff.ts` gains `buildHunks` (3 lines of context; nearby changes join one hunk) and `filePatch` (counts plus hunks, within limits).
+  - Patches are skipped above 1 MB of input, or above 5,000 hunk lines / 400 kB of hunk text. The counts are still given and the UI says "too large to show".
+  - Files stored as base64 are reported as binary.
+- **Per-commit diffs from now on.** This is an additive change: new commits store `files[].hunks` (or `files[].omitted`). It covers file edits, deletes, the initial README and merge commits.
+  - Commits made before this have no hunks. The commit page says their line changes weren't recorded and shows the counts.
+  - No data was migrated or rewritten.
+- **Branch compare.** `diffBranches` reuses the 3-way merge planner.
+  - For every file the merge would apply, the base branch's copy equals the fork point, so the diff is exactly the branch's change. Files changed on the base branch alone never show as reverts.
+  - Files changed on both branches are flagged as conflicts and diffed against the base branch as it is now. The UI says so.
+  - Commits listed are those on the head branch since it forked from (or last merged into) another branch.
+- **New read-only endpoints.** All use the existing read-access rules, so private repos answer 404:
+  - `GET /api/repositories/:owner/:repo/commits/:sha`: one commit with hunks. Accepts a full or unambiguous short sha.
+  - `GET /api/repositories/:owner/:repo/compare?base=&head=`
+  - `GET /api/repositories/:owner/:repo/pulls/:number/files`: live branch diff for open or closed PRs. Merged PRs show the merge commit's recorded diff.
+- **API change.** `GET …/commits` (list) now leaves out `files[].hunks` to keep the list light. Nothing else in the existing API contracts changed.
+- **Client.**
+  - A shared unified `DiffView`: jump list, collapsible sticky file headers, two line-number gutters, and screen-reader labels for added and removed lines. Large and deleted files start collapsed.
+  - The PR page gets "Commits" and "Files changed" tabs.
+  - "Open a pull request" shows "Able to merge" or "Can't merge automatically", the commits and the full diff before you submit. It accepts `?base=&head=`.
+  - New pages: `/:owner/:repo/commits/<branch>` (history, 30 per page, grouped by day) and `/:owner/:repo/commit/:sha`.
+  - The code page links its latest commit and commit count there.
+- **Tests.** 12 new tests (5 unit, 7 API): hunk numbering and joining, size limits, commit by full or short sha, legacy commits, compare excluding base-only changes, conflict flagging, PR files before and after merge. Server suite: 124/124.
+
+**Found while testing:** the blank-page `insertBefore`/`removeChild` errors seen during earlier screenshot sessions came from my screenshot script removing the React Query devtools element from the DOM. Hiding it with CSS instead produces no errors. It was never an app bug.
+
+**Still to do in Phase 3:** branch management UI (create and delete from the branch menu), PR review comments on diff lines, labels and milestones UI, collaborator management UI, activity feed.
 
 **P1 (planned):** branch switcher and branch management UI; commit history; **per-commit diffs from now on** (additive `changes[].before/after` or a unified patch stored on new commits); **branch compare + PR Files-changed** (diff of branch snapshots); **real PR merge** (apply head files to base, with conflict detection using a fork-point snapshot recorded at branch creation); PR review comments anchored to diff lines; labels and milestones UI and filters; repo collaborators (invite by username, set permission); repo settings; issue/PR search and filters; activity feed (new `Event` collection written alongside existing actions); profile contributions.
 

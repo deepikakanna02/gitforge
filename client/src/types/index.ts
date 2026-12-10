@@ -141,6 +141,44 @@ export interface CommitFile {
   additions: number;
   deletions: number;
   oldPath?: string;
+  /** Line changes. Absent on commits made before per-commit diffs were recorded. */
+  hunks?: Hunk[];
+  omitted?: 'too_large' | 'binary';
+  /** Branch compare only: both branches changed this file. */
+  conflict?: boolean;
+}
+
+/** One line of a hunk: ' ' context, '+' added, '-' removed. */
+export type HunkLine = [' ' | '+' | '-', string];
+
+export interface Hunk {
+  oldStart: number;
+  oldLines: number;
+  newStart: number;
+  newLines: number;
+  lines: HunkLine[];
+}
+
+export type CommitSummary = Pick<Commit, '_id' | 'sha' | 'shortSha' | 'message' | 'author' | 'createdAt' | 'additions' | 'deletions' | 'filesChanged'>;
+
+export interface Comparison {
+  base: string;
+  head: string;
+  additions: number;
+  deletions: number;
+  changedFiles: number;
+  conflicts: string[];
+  hasMergeBase: boolean;
+  files: CommitFile[];
+  commits: CommitSummary[];
+}
+
+export interface PullFiles extends Partial<Comparison> {
+  source: 'branches' | 'merge_commit' | 'missing_branch';
+  recorded: boolean;
+  files: CommitFile[];
+  commits: CommitSummary[];
+  mergeCommit?: { sha: string; shortSha: string } | null;
 }
 
 // ─── Issue Types ──────────────────────────────────────────────────────────────
