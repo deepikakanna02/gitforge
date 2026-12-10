@@ -433,8 +433,8 @@ The motif in full: lanes, nodes and a curved branch that draws in once (700ms ea
 
 The signed-out home page is the one Persuade surface. It is a **stage**: near-black with a green cast in every theme (`.stage` tokens in `tokens.css`, applied together with `.dark` by `MainLayout` on signed-out `/`). The navbar, search field and footer take the stage tokens, so nothing reads as a separate strip. There are no background gradients; the green comes from the accent, the 3D lights and one soft shadow under the "how it works" window.
 
-- **Display face:** Archivo Variable at 86% width (the width axis is loaded), tracking -0.03em, set like a poster grotesk; bold (700) for big headings and 650 for section headings and labels (lightened from 900/800 on request), uppercase, tracking -0.01em, leading 0.9–0.95. Hero `clamp(2.75rem, 6.6vw, 5.5rem)`; section headings `clamp(1.6rem, 2.8vw, 2.4rem)`. The verb that lands, "Merge it." and "today.", is set in Archivo italic in jade. UI and body text stay Plus Jakarta Sans.
-- **Logo:** an arrow moving up and right, with a branch merging into its shaft, on the jade tile. The wordmark is Archivo uppercase.
+- **Display face:** Inter Tight Variable (a Helvetica-like grotesk, chosen to match the owner's poster reference), tracking -0.03em; bold (700) for big headings and 650 for section headings and labels (lightened from 900/800 on request), uppercase, tracking -0.01em, leading 0.9–0.95. Hero `clamp(2.75rem, 6.6vw, 5.5rem)`; section headings `clamp(1.6rem, 2.8vw, 2.4rem)`. The verb that lands, "Merge it." and "today.", is set in Inter Tight italic in jade. UI and body text stay Plus Jakarta Sans.
+- **Logo:** an arrow moving up and right, with a branch merging into its shaft, on the jade tile. The wordmark is Inter Tight uppercase.
 - **Hero:** a black panel with a hairline inner edge. As the page scrolls through the first 280px, its 28px corners square off and its 12px inset closes, so it meets the viewport edges. The 3D commit tree (`BranchScene`) leans toward the pointer, and the numbered steps 01–04 auto-play and light the matching part of the tree.
 - **How it works:** five steps on the left. On desktop a pinned app window on the right swaps to that step's illustration (file tree and README; branch menu and `src/search.ts`; pull request; live review thread; merge box with the merge rail). The swap is a 280ms blur-fade. On phones each window sits inline under its step. Every window is labelled "Illustration".
 - **Feature cards:** six cards in a 3-column grid with mixed spans. Each card has its own small three.js model (`FeatureScenes.tsx`): stacked files, a branching tree, a branch merging with a travelling commit, reviewers orbiting a change, the open-issue ring and dot, and a star. Hovering or focusing a card opens or speeds up its model. A canvas renders only while on screen; under reduced motion every model rests.
@@ -462,14 +462,14 @@ Every model is lit and shaded like a product render, from one kit (`client/src/c
 
 - **Dark theme:** it now uses the stage's near-black green tokens, and it is the default for new visitors. An explicit light or system choice is kept.
 - **Navbar search:** it blends into the bar on every dark page.
-- **Dashboard:** it opens with an Archivo uppercase "Welcome back, *name*." header and New repository / Explore pills.
-- **Repository header:** it sits on the canvas, and the repo name is set in Archivo uppercase.
-- **Section labels:** "Your repositories", "About", "Languages" and the like use a small uppercase Archivo label style (`.section-title`). `.display-title` is the large version.
+- **Dashboard:** it opens with an Inter Tight uppercase "Welcome back, *name*." header and New repository / Explore pills.
+- **Repository header:** it sits on the canvas, and the repo name is set in Inter Tight uppercase.
+- **Section labels:** "Your repositories", "About", "Languages" and the like use a small uppercase Inter Tight label style (`.section-title`). `.display-title` is the large version.
 
 ### Headings on every page (2026-12-10)
 
-- `.page-title`: Archivo bold (700), uppercase, `clamp(1.75rem, 3.6vw, 2.75rem)`. Used for static page names: Explore, Search, Notifications, Settings, Create a new repository, Sign in, and so on. A search query inside it stays in its own case, in jade italic.
-- `.content-title`: Archivo 650 in sentence case, for user-written titles (issues, pull requests). These can be long, and uppercase would hurt reading.
+- `.page-title`: Inter Tight bold (700), uppercase, `clamp(1.75rem, 3.6vw, 2.75rem)`. Used for static page names: Explore, Search, Notifications, Settings, Create a new repository, Sign in, and so on. A search query inside it stays in its own case, in jade italic.
+- `.content-title`: Inter Tight 650 in sentence case, for user-written titles (issues, pull requests). These can be long, and uppercase would hurt reading.
 - `.section-title`: a small uppercase label for sub-sections and filter groups.
 - **Sign-in, sign-up and reset pages:** the side panel is a black stage with the hero's 3D commit tree, cycling through the four steps. Without WebGL it falls back to the history rail.
 

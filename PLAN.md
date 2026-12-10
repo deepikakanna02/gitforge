@@ -199,6 +199,8 @@ Review screenshots live in `.impeccable/review/` (not committed). DESIGN.md and 
 - The dark theme uses the home page's black-green and is the default for new visitors.
 - The dashboard and repository pages use the Archivo display headings.
 
+**Heading font (your call: "use the font you think best").** Headings now use Inter Tight, a clean Helvetica-style grotesk closest to your "LOYALTY. BETRAYAL. POWER." reference, at bold weight with tight spacing. Archivo was removed.
+
 **Still open from the redesign:** the PR "Files changed" tab shows counts only, with honest copy; the line-by-line diff is Phase 3 work (branch compare). The file view's syntax highlighter is a 230 kB gzipped chunk, loaded only on file pages.
 
 ## Phase 3 scope (what I will and won't build)
