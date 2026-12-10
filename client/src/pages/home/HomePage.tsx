@@ -62,7 +62,7 @@ const Hero: React.FC = () => {
         className="hero-stage relative overflow-hidden min-h-[min(860px,calc(100dvh-68px))] flex flex-col"
       >
         <div className="relative flex-1 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[1fr_minmax(0,22rem)] gap-6 lg:gap-10 px-6 sm:px-10 lg:px-14 pt-12 sm:pt-16 lg:pt-24">
-          <h1 className="font-display uppercase font-black tracking-[-0.01em] leading-[0.9] text-[clamp(2.75rem,6.6vw,5.5rem)] self-start">
+          <h1 className="font-display uppercase font-bold tracking-[-0.01em] leading-[0.9] text-[clamp(2.75rem,6.6vw,5.5rem)] self-start">
             <span className="line-mask"><span style={{ ['--i' as string]: 0 }}>Share it.</span></span>
             <span className="line-mask"><span style={{ ['--i' as string]: 1 }}>Branch it.</span></span>
             <span className="line-mask pr-[0.12em]"><span style={{ ['--i' as string]: 2 }} className="italic text-accent-fg">Merge it.</span></span>
@@ -278,7 +278,7 @@ const HowItWorks: React.FC = () => {
   return (
     <section className="border-t border-border-muted">
       <div className="page-container pt-20 lg:pt-28">
-        <h2 className="font-display uppercase font-extrabold tracking-[-0.01em] leading-[0.95] text-[clamp(1.6rem,2.8vw,2.4rem)] max-w-[22ch]">How work moves through a project</h2>
+        <h2 className="font-display uppercase font-[650] tracking-[-0.01em] leading-[0.95] text-[clamp(1.6rem,2.8vw,2.4rem)] max-w-[22ch]">How work moves through a project</h2>
         <p className="mt-4 text-[15px] text-fg-muted max-w-[52ch]">From the first file to a reviewed change, all in the browser. Git command-line access (<code>git clone</code>, <code>git push</code>) isn't available yet.</p>
       </div>
       <div className="page-container grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-10 lg:gap-16 pb-20 lg:pb-28">
@@ -363,7 +363,7 @@ const Features: React.FC = () => {
   return (
     <section className="border-t border-border-muted">
       <div className="page-container py-20 lg:py-28">
-        <h2 className="font-display uppercase font-extrabold tracking-[-0.01em] leading-[0.95] text-[clamp(1.6rem,2.8vw,2.4rem)] max-w-[22ch]">Everything a small team needs</h2>
+        <h2 className="font-display uppercase font-[650] tracking-[-0.01em] leading-[0.95] text-[clamp(1.6rem,2.8vw,2.4rem)] max-w-[22ch]">Everything a small team needs</h2>
         <p className="mt-4 text-[15px] text-fg-muted max-w-[52ch]">One place for the code, the conversation about it, and the decision to ship it.</p>
         <ul className="mt-12 grid grid-cols-[minmax(0,1fr)] sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {FEATURES.map((f) => <FeatureCard key={f.kind} {...f} webgl={webgl} still={still} />)}
@@ -384,7 +384,7 @@ const Projects: React.FC = () => {
   return (
     <section className="page-container py-20 border-t border-border-muted">
       <div className="flex items-end justify-between gap-4 mb-10">
-        <h2 className="font-display uppercase font-extrabold tracking-[-0.01em] leading-[0.95] text-[clamp(1.6rem,2.8vw,2.4rem)]">Recently active projects</h2>
+        <h2 className="font-display uppercase font-[650] tracking-[-0.01em] leading-[0.95] text-[clamp(1.6rem,2.8vw,2.4rem)]">Recently active projects</h2>
         <Link to="/explore" className="text-sm font-semibold shrink-0">See all</Link>
       </div>
       {isLoading ? (
@@ -422,7 +422,7 @@ const Projects: React.FC = () => {
 const Closing: React.FC = () => (
   <section className="border-t border-border-muted">
     <div className="page-container py-20 lg:py-24 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
-      <h2 className="font-display uppercase font-black tracking-[-0.01em] leading-[0.92] text-[clamp(2rem,4.4vw,3.5rem)] max-w-[18ch]">
+      <h2 className="font-display uppercase font-bold tracking-[-0.01em] leading-[0.92] text-[clamp(2rem,4.4vw,3.5rem)] max-w-[18ch]">
         Start your first repository <span className="italic text-accent-fg">today.</span>
       </h2>
       <div className="flex flex-wrap gap-3">

@@ -64,7 +64,7 @@ const NotificationsPage: React.FC = () => {
         <div className="flex items-center gap-3">
           <h1 className="page-title">Notifications</h1>
           {unreadCount > 0 && (
-            <span className="badge-danger badge">{unreadCount} unread</span>
+            <span className="badge-default">{unreadCount} unread</span>
           )}
         </div>
 
@@ -104,7 +104,7 @@ const NotificationsPage: React.FC = () => {
           {notifications.map((n) => (
             <div
               key={n._id}
-              className={cn('flex items-start gap-3 px-4 py-3 group hover:bg-canvas-subtle transition-colors', !n.isRead && 'bg-accent-subtle')}
+              className={cn('flex items-start gap-3 px-4 py-3 group hover:bg-canvas-subtle transition-colors', !n.isRead && 'shadow-[inset_2px_0_0_oklch(var(--accent-fg))]')}
             >
               {/* Unread indicator */}
               <div className="shrink-0 mt-1.5">

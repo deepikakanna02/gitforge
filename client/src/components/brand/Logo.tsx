@@ -20,6 +20,6 @@ export const LogoMark: React.FC<{ className?: string }> = ({ className }) => (
 export const Logo: React.FC<{ className?: string; showName?: boolean }> = ({ className, showName = true }) => (
   <span className={cn('inline-flex items-center gap-2 text-fg', className)}>
     <LogoMark />
-    {showName && <span className="font-display text-[17px] font-extrabold tracking-[-0.01em] uppercase">GitForge</span>}
+    {showName && <span className="font-display text-[17px] font-[650] tracking-[-0.01em] uppercase">GitForge</span>}
   </span>
 );
