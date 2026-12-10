@@ -6,9 +6,9 @@ import { usersApi } from '@services/api';
 import { useAuthStore } from '@store/authStore';
 import RepoCard from '@components/repository/RepoCard';
 import ContributionGraph from '@components/profile/ContributionGraph';
-import EmptyState from '@components/ui/EmptyState';
+import ActivityFeed from '@components/activity/ActivityFeed';
 import { getAvatarUrl } from '@utils/index';
-import { Repository } from '@/types';
+import { Repository, ActivityPage } from '@/types';
 
 interface Dashboard { followingActivity: Repository[]; myRepositories: Repository[]; trending: Repository[] }
 
@@ -90,25 +90,18 @@ const DashboardPage: React.FC = () => {
           </section>
 
           <section aria-labelledby="following-title" className="order-1 lg:order-2">
-            <h2 id="following-title" className="section-title mb-1.5">From people you follow</h2>
-            <p className="text-sm text-fg-muted mb-3">Public repositories they've updated most recently.</p>
-            {isLoading ? (
-              <div className="card p-4"><ListSkeleton rows={5} /></div>
-            ) : data?.followingActivity.length ? (
-              <ul className="card divide-y divide-border-muted">
-                {data.followingActivity.map((repo) => <li key={repo._id} className="px-4"><RepoCard repo={repo} showOwner /></li>)}
-              </ul>
-            ) : (
-              <div className="card">
-                <EmptyState
-                  compact
-                  preset="noActivity"
-                  title={user.following.length ? 'Nothing new from people you follow' : "You're not following anyone yet"}
-                  description={user.following.length ? 'When they create or update a public repository it will show up here.' : 'Follow people from their profile to see their projects here.'}
-                  action={{ label: 'Explore projects', href: '/explore' }}
-                />
-              </div>
-            )}
+            <h2 id="following-title" className="section-title mb-1.5">Activity</h2>
+            <p className="text-sm text-fg-muted mb-4">What people you follow are doing, and what others do in your repositories.</p>
+            <div className="card p-4 sm:p-5">
+              <ActivityFeed
+                queryKey={['activity', 'feed', user._id]}
+                fetchPage={(page) => usersApi.getFeed(page).then((r) => r.data.data as ActivityPage)}
+                emptyTitle={user.following.length ? 'Nothing new yet' : "You're not following anyone yet"}
+                emptyDescription={user.following.length
+                  ? 'When people you follow push, open issues or pull requests, or start projects, it shows up here.'
+                  : 'Follow people from their profile, or add collaborators, to see their work here.'}
+              />
+            </div>
           </section>
         </div>
 

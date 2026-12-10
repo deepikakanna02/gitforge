@@ -66,6 +66,45 @@ export const createMilestoneSchema = z.object({
   }),
 });
 
+const labelColor = z
+  .string()
+  .trim()
+  .regex(/^#?[0-9a-fA-F]{6}$/, 'Color must be a 6-digit hex value')
+  .transform((c) => c.replace('#', '').toLowerCase());
+
+export const updateLabelSchema = z.object({
+  params: z.object({ labelId: objectId }).passthrough(),
+  body: z
+    .object({
+      name: z.string().trim().min(1, 'Label name is required').max(50),
+      color: labelColor,
+      description: z.string().trim().max(100),
+    })
+    .partial(),
+});
+
+export const labelParamSchema = z.object({ params: z.object({ labelId: objectId }).passthrough() });
+
+const milestoneParam = z.object({ milestoneNumber: z.coerce.number().int().min(1) }).passthrough();
+
+export const updateMilestoneSchema = z.object({
+  params: milestoneParam,
+  body: z
+    .object({
+      title: z.string().trim().min(1, 'Milestone title is required').max(256),
+      description: z.string().max(2000),
+      dueDate: z.coerce.date().nullable(),
+      state: z.enum(['open', 'closed']),
+    })
+    .partial(),
+});
+
+export const milestoneParamSchema = z.object({ params: milestoneParam });
+
+export const milestoneListQuerySchema = z.object({
+  query: z.object({ state: z.enum(['open', 'closed', 'all']).optional() }).passthrough(),
+});
+
 export const issueListQuerySchema = z.object({
   query: z
     .object({
@@ -115,13 +154,20 @@ export const reviewSchema = z.object({
 
 export const pullCommentSchema = z.object({
   params: numberParam,
-  body: z.object({
-    body: z.string().trim().min(1, 'Comment cannot be empty').max(65536),
-    path: z.string().max(255).optional(),
-    line: z.number().int().min(1).optional(),
-    side: z.enum(['LEFT', 'RIGHT']).optional(),
-    diffHunk: z.string().max(10000).optional(),
-  }),
+  body: z
+    .object({
+      body: z.string().trim().min(1, 'Comment cannot be empty').max(65536),
+      path: z.string().max(255).optional(),
+      line: z.number().int().min(1).optional(),
+      side: z.enum(['LEFT', 'RIGHT']).optional(),
+      // Still accepted for older clients, but the server now works out the context itself.
+      diffHunk: z.string().max(10000).optional(),
+      replyTo: objectId.optional(),
+    })
+    .refine((b) => (b.path === undefined) === (b.line === undefined), {
+      message: 'A line comment needs both a file path and a line number',
+      path: ['line'],
+    }),
 });
 
 export const pullListQuerySchema = z.object({

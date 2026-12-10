@@ -14,6 +14,7 @@ import { Issue } from '@models/Issue.model';
 import { PullRequest } from '@models/PullRequest.model';
 import { pushNotification } from '@socket/events';
 import { saveAvatar, removeAvatar } from '@services/upload.service';
+import { visibleRepoFilter, ActivityService } from '@services/activity.service';
 
 /** Fields that are safe to show to anyone. */
 const PUBLIC_USER_FIELDS = 'username displayName avatar bio location company website';
@@ -23,18 +24,6 @@ const pageParams = (q: Record<string, unknown>) => {
   const limit = Math.min(100, Math.max(1, parseInt(String(q.limit ?? '30'), 10) || 30));
   return { page, limit, skip: (page - 1) * limit };
 };
-
-/** Repositories the viewer may see. */
-const visibleRepoFilter = (viewerId?: string) =>
-  viewerId
-    ? {
-        $or: [
-          { isPrivate: false },
-          { owner: new mongoose.Types.ObjectId(viewerId) },
-          { 'collaborators.user': new mongoose.Types.ObjectId(viewerId) },
-        ],
-      }
-    : { isPrivate: false };
 
 /** Serialize a user for other people: hides the email unless the user made it public. */
 const publicUser = (u: IUser) => {
@@ -180,6 +169,21 @@ export const UserController = {
       Repository.find({ isPrivate: false }).populate('owner', 'username displayName avatar').sort({ starsCount: -1 }).limit(5).exec(),
     ]);
     res.json(ApiResponse.ok('Dashboard data', { followingActivity: recentRepos, myRepositories: myRepos, trending }).toJSON());
+  }),
+
+  /** Public activity of one person, limited to repositories the viewer may see. */
+  getActivity: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const user = await User.findOne({ username: req.params.username.toLowerCase() }).select('_id').lean();
+    if (!user) throw ApiError.notFound('User not found');
+    const result = await ActivityService.forUser(user._id, req.user?._id.toString(), pageParams(req.query).page);
+    res.json(ApiResponse.ok('Activity', result).toJSON());
+  }),
+
+  /** The signed-in person's dashboard feed. */
+  getFeed: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const me = req.user!;
+    const result = await ActivityService.feed(me._id.toString(), me.following ?? [], pageParams(req.query).page);
+    res.json(ApiResponse.ok('Feed', result).toJSON());
   }),
 
   /**

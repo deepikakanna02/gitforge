@@ -31,6 +31,7 @@ router.get('/:username/followers', optionalAuth, UserController.getFollowers);
 router.get('/:username/following', optionalAuth, UserController.getFollowing);
 router.get('/:username/starred', optionalAuth, UserController.getStarredRepos);
 router.get('/:username/contributions', optionalAuth, UserController.getContributions);
+router.get('/:username/activity', optionalAuth, UserController.getActivity);
 
 // Protected
 router.use(authenticate);
@@ -39,6 +40,7 @@ router.post('/me/avatar', avatarUpload, UserController.uploadAvatar);
 router.post('/me/pin', validate(pinSchema), UserController.pinRepository);
 router.delete('/me/pin/:repoId', UserController.unpinRepository);
 router.get('/me/dashboard', UserController.getDashboardActivity);
+router.get('/me/feed', UserController.getFeed);
 router.post('/:username/follow', UserController.follow);
 
 export default router;

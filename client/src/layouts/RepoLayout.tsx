@@ -137,7 +137,7 @@ const RepoLayout: React.FC = () => {
   }
 
   const base = `/${owner}/${repo}`;
-  const section = pathname.startsWith(`${base}/issues`) ? 'issues'
+  const section = pathname.startsWith(`${base}/issues`) || pathname.startsWith(`${base}/labels`) || pathname.startsWith(`${base}/milestones`) ? 'issues'
     : pathname.startsWith(`${base}/pull`) || pathname.startsWith(`${base}/compare`) ? 'pulls'
     : pathname.startsWith(`${base}/settings`) ? 'settings' : 'code';
   const tab = (key: string) => cn('tab-item', section === key && 'active');

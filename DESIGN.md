@@ -399,6 +399,22 @@ Compact and tactile: they press, and nothing bounces.
 - **Sidebar items:** 32px rows. Hover uses the subtle ground. The active item is semibold ink on the subtle ground.
 - **Menus:** 10px corners, hairline border, overlay shadow, 32px items. They open from their trigger corner with a 180ms pop-in (scale 0.96, rise 4px). Escape or an outside click closes them and returns focus to the trigger.
 
+### Diff view and line comments (2026-12-10)
+- Unified diff with two line-number gutters (old, new) and a sign column. Added lines on `success-subtle`, removed on `danger-subtle`, hunk headers on `accent-subtle`. Screen readers hear "added" or "removed", not the sign glyph.
+- File headers stick under the navbar on a solid `canvas-subtle`. They must stay opaque, or code shows through as you scroll.
+- The comment "+" sits on the sign column's left edge, hidden until row hover or keyboard focus. It fades and scales in over 150 ms, which is quick because it appears tens of times per review.
+- Threads sit in a full-width row under their line. The thread card is pinned to the visible width (`sticky left-0`), so long code lines never push a comment off screen.
+- Threads whose line has since changed collect at the end of their file under a quiet heading, each showing the lines as they were, with the commented line outlined.
+
+### Activity rail
+- Activity reuses the history-rail idea: a hairline down the left, a 32 px icon node per event, coloured by kind (moss for opened, plum for merged or closed-as-done, rust for closed PRs, copper for created).
+- Each line reads as a sentence, "*mira* opened issue #2 · 5 minutes ago", with the issue title, pull request title or commit message underneath as the link.
+
+### Management pages (branches, labels, milestones)
+- Page title, then one primary action at the top right, then a single card list.
+- Destructive actions open a small confirmation dialog that names exactly what will be lost and says "This can't be undone." The dialog body is padded `px-5 py-4`, because the shared Modal adds no padding.
+- Secondary text inside rows (commit messages, issue counts) is `fg-muted`. Only the row's main name is a full-weight link.
+
 ### History Rail (signature)
 The motif in full: lanes, nodes and a curved branch that draws in once (700ms ease-out, starting after 250ms). It is the hero of the signed-out home page and the sign-in aside. Each entry is a 13px medium title with a 12px muted meta line.
 

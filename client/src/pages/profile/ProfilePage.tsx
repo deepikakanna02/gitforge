@@ -6,10 +6,11 @@ import { usersApi, reposApi, getApiError } from '@services/api';
 import { useAuthStore } from '@store/authStore';
 import RepoCard from '@components/repository/RepoCard';
 import ContributionGraph from '@components/profile/ContributionGraph';
+import ActivityFeed from '@components/activity/ActivityFeed';
 import EmptyState from '@components/ui/EmptyState';
 import { useToast } from '@components/ui/Toast';
 import { getAvatarUrl, formatCount, cn } from '@utils/index';
-import { Repository, User } from '@/types';
+import { Repository, User, ActivityPage } from '@/types';
 
 type TabKey = 'overview' | 'repositories' | 'stars' | 'followers' | 'following';
 const TABS: TabKey[] = ['overview', 'repositories', 'stars', 'followers', 'following'];
@@ -193,6 +194,17 @@ const ProfilePage: React.FC = () => {
                 ) : (
                   <div className="card"><EmptyState compact preset="noRepos" title={isSelf ? "You haven't created a repository yet" : `${profile.username} has no public repositories yet`} description={isSelf ? 'A repository holds a project’s files, issues and history.' : ''} action={isSelf ? { label: 'Create a repository', href: '/new' } : undefined} /></div>
                 )}
+              </section>
+              <section aria-labelledby="profile-activity">
+                <h2 id="profile-activity" className="section-title mb-3">Recent activity</h2>
+                <div className="card p-4 sm:p-5">
+                  <ActivityFeed
+                    queryKey={['activity', 'user', profile.username]}
+                    fetchPage={(page) => usersApi.getActivity(profile.username, page).then((r) => r.data.data as ActivityPage)}
+                    emptyTitle="No recent activity"
+                    emptyDescription={isSelf ? 'What you do in repositories from now on will be listed here.' : `What ${profile.username} does in repositories you can see will be listed here.`}
+                  />
+                </div>
               </section>
             </div>
           )}

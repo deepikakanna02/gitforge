@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, Link, useSearchParams } from 'react-router-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import { Plus, Search, Tag, ChevronDown, MessageSquare, Check, ArrowDownUp, X } from 'lucide-react';
+import { Plus, Search, Tag, ChevronDown, MessageSquare, Check, ArrowDownUp, X, Milestone as MilestoneIcon } from 'lucide-react';
 import { issuesApi } from '@services/api';
 import { useAuthStore } from '@store/authStore';
-import { Issue, Label } from '@/types';
+import { Issue, Label, Milestone } from '@/types';
 import { cn, timeAgo } from '@utils/index';
 import { useDismiss } from '@/hooks/useDismiss';
 import EmptyState from '@components/ui/EmptyState';
@@ -39,6 +39,7 @@ const IssuesPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const state = (params.get('state') === 'closed' ? 'closed' : 'open') as 'open' | 'closed';
   const label = params.get('label') || '';
+  const milestone = params.get('milestone') || '';
   const sort = params.get('sort') || 'created';
   const page = Math.max(1, Number(params.get('page')) || 1);
   const q = params.get('q') || '';
@@ -61,8 +62,8 @@ const IssuesPage: React.FC = () => {
   }, [draft, q, update]);
 
   const { data, isLoading, isError, isFetching } = useQuery({
-    queryKey: ['issues', owner, repo, state, label, sort, q, page],
-    queryFn: () => issuesApi.list(owner!, repo!, { state, sort, page: String(page), limit: '25', ...(label && { label }), ...(q && { q }) }).then((r) => r.data),
+    queryKey: ['issues', owner, repo, state, label, milestone, sort, q, page],
+    queryFn: () => issuesApi.list(owner!, repo!, { state, sort, page: String(page), limit: '25', ...(label && { label }), ...(milestone && { milestone }), ...(q && { q }) }).then((r) => r.data),
     enabled: !!owner && !!repo,
     placeholderData: keepPreviousData,
   });
@@ -72,9 +73,16 @@ const IssuesPage: React.FC = () => {
     enabled: !!owner && !!repo,
   });
 
+  const { data: milestones } = useQuery({
+    queryKey: ['milestones', owner, repo, 'all'],
+    queryFn: () => issuesApi.listMilestones(owner!, repo!).then((r) => (r.data.data?.milestones || []) as Milestone[]),
+    enabled: !!owner && !!repo,
+  });
+  const milestoneTitle = milestones?.find((m) => m._id === milestone)?.title ?? (milestone ? 'a milestone' : '');
+
   const issues: Issue[] = data?.data?.issues || [];
   const counts = data?.data?.counts as { open: number; closed: number } | undefined;
-  const filtered = !!(label || q);
+  const filtered = !!(label || milestone || q);
 
   return (
     <div className="page-container py-6">
@@ -84,9 +92,13 @@ const IssuesPage: React.FC = () => {
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-subtle" aria-hidden />
           <input id="issue-search" type="search" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Search issue titles" className="input pl-8" />
         </div>
-        {user && (
-          <Link to={`/${owner}/${repo}/issues/new`} className="btn-primary ml-auto"><Plus className="w-4 h-4" /> New issue</Link>
-        )}
+        <div className="flex items-center gap-2 ml-auto">
+          <Link to={`/${owner}/${repo}/labels`} className="btn-secondary"><Tag className="w-4 h-4" /> Labels</Link>
+          <Link to={`/${owner}/${repo}/milestones`} className="btn-secondary"><MilestoneIcon className="w-4 h-4" /> Milestones</Link>
+          {user && (
+            <Link to={`/${owner}/${repo}/issues/new`} className="btn-primary"><Plus className="w-4 h-4" /> New issue</Link>
+          )}
+        </div>
       </div>
 
       <div className="card overflow-hidden">
@@ -116,6 +128,23 @@ const IssuesPage: React.FC = () => {
                 </>
               )}
             </FilterMenu>
+            <FilterMenu label={milestone ? milestoneTitle : 'Milestone'} icon={<MilestoneIcon className="w-4 h-4" />} active={!!milestone}>
+              {(close) => (
+                <>
+                  <button role="menuitemradio" aria-checked={!milestone} className="menu-item" onClick={() => { update({ milestone: null }); close(); }}>
+                    <Check className={cn('w-4 h-4', milestone ? 'invisible' : 'text-accent-fg')} /> Any milestone
+                  </button>
+                  {(milestones || []).map((m) => (
+                    <button key={m._id} role="menuitemradio" aria-checked={milestone === m._id} className="menu-item" onClick={() => { update({ milestone: m._id }); close(); }}>
+                      <Check className={cn('w-4 h-4', milestone === m._id ? 'text-accent-fg' : 'invisible')} />
+                      <span className="truncate">{m.title}</span>
+                      {m.state === 'closed' && <span className="badge-default ml-auto">closed</span>}
+                    </button>
+                  ))}
+                  {milestones?.length === 0 && <p className="px-3 py-2 text-xs text-fg-muted">This repository has no milestones yet.</p>}
+                </>
+              )}
+            </FilterMenu>
             <FilterMenu label="Sort" icon={<ArrowDownUp className="w-4 h-4" />}>
               {(close) => SORTS.map((s) => (
                 <button key={s.value} role="menuitemradio" aria-checked={sort === s.value} className="menu-item" onClick={() => { update({ sort: s.value === 'created' ? null : s.value }); close(); }}>
@@ -128,8 +157,8 @@ const IssuesPage: React.FC = () => {
 
         {filtered && (
           <div className="flex items-center gap-2 px-4 py-2 border-b border-border-muted text-sm text-fg-muted">
-            Filtered{label && <> by label <strong className="text-fg">{label}</strong></>}{q && <> matching <strong className="text-fg">“{q}”</strong></>}
-            <button className="btn-ghost btn-sm ml-auto" onClick={() => { setDraft(''); update({ label: null, q: null }); }}><X className="w-3.5 h-3.5" /> Clear</button>
+            Filtered{label && <> by label <strong className="text-fg">{label}</strong></>}{milestone && <> in milestone <strong className="text-fg">{milestoneTitle}</strong></>}{q && <> matching <strong className="text-fg">“{q}”</strong></>}
+            <button className="btn-ghost btn-sm ml-auto" onClick={() => { setDraft(''); update({ label: null, milestone: null, q: null }); }}><X className="w-3.5 h-3.5" /> Clear</button>
           </div>
         )}
 

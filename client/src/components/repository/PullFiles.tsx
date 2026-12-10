@@ -5,6 +5,7 @@ import { AlertTriangle } from 'lucide-react';
 import { pullsApi } from '@services/api';
 import { PullFiles, PullRequest } from '@/types';
 import DiffView from './DiffView';
+import { LineCommentsApi, LineCommentsProvider } from './LineComments';
 import CommitList from './CommitList';
 
 export const usePullFiles = (owner: string, repo: string, pr: PullRequest) =>
@@ -22,7 +23,7 @@ const Loading = () => (
 );
 
 /** The pull request's "Files changed" tab. */
-export const PullFilesTab: React.FC<{ owner: string; repo: string; pr: PullRequest }> = ({ owner, repo, pr }) => {
+export const PullFilesTab: React.FC<{ owner: string; repo: string; pr: PullRequest; lineComments?: LineCommentsApi }> = ({ owner, repo, pr, lineComments }) => {
   const { data, isLoading, isError } = usePullFiles(owner, repo, pr);
   if (isLoading) return <Loading />;
   if (isError || !data) return <p className="card px-4 py-8 text-sm text-fg-muted text-center">Couldn't load the changes. Try again in a moment.</p>;
@@ -52,12 +53,14 @@ export const PullFilesTab: React.FC<{ owner: string; repo: string; pr: PullReque
 
   const headExists = data.source === 'branches';
   return (
-    <DiffView
-      files={data.files}
-      notice={notice}
-      fileHref={(path) => `/${owner}/${repo}/blob/${headExists ? pr.head.branch : pr.base.branch}/${path}`}
-      missingNote="This pull request was merged before line-by-line changes were recorded, so only the counts are available."
-    />
+    <LineCommentsProvider value={lineComments ?? null}>
+      <DiffView
+        files={data.files}
+        notice={notice}
+        fileHref={(path) => `/${owner}/${repo}/blob/${headExists ? pr.head.branch : pr.base.branch}/${path}`}
+        missingNote="This pull request was merged before line-by-line changes were recorded, so only the counts are available."
+      />
+    </LineCommentsProvider>
   );
 };
 

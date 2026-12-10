@@ -159,6 +159,8 @@ export const usersApi = {
   getStarredRepos: (username: string, page = 1) => api.get(`/users/${username}/starred?page=${page}`),
   getContributions: (username: string) => api.get(`/users/${username}/contributions`),
   getDashboard: () => api.get('/users/me/dashboard'),
+  getActivity: (username: string, page = 1) => api.get(`/users/${username}/activity`, { params: { page } }),
+  getFeed: (page = 1) => api.get('/users/me/feed', { params: { page } }),
   pinRepository: (repoId: string) => api.post('/users/me/pin', { repoId }),
   unpinRepository: (repoId: string) => api.delete(`/users/me/pin/${repoId}`),
   searchUsers: (q: string, page = 1) => api.get('/users/search', { params: { q, page } }),
@@ -194,6 +196,9 @@ export const reposApi = {
     const params = new URLSearchParams({ q, page: String(page), ...filters });
     return api.get(`/repositories/search?${params.toString()}`);
   },
+  listBranches: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/branches`),
+  getActivity: (owner: string, repo: string, page = 1) =>
+    api.get(`/repositories/${owner}/${repo}/activity`, { params: { page } }),
   createBranch: (owner: string, repo: string, data: { branchName: string; fromBranch?: string }) =>
     api.post(`/repositories/${owner}/${repo}/branches`, data),
   deleteBranch: (owner: string, repo: string, branch: string) =>
@@ -230,9 +235,18 @@ export const issuesApi = {
   listLabels: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/issues/labels`),
   createLabel: (owner: string, repo: string, data: Record<string, unknown>) =>
     api.post(`/repositories/${owner}/${repo}/issues/labels`, data),
-  listMilestones: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/issues/milestones`),
+  updateLabel: (owner: string, repo: string, id: string, data: Record<string, unknown>) =>
+    api.patch(`/repositories/${owner}/${repo}/issues/labels/${id}`, data),
+  deleteLabel: (owner: string, repo: string, id: string) =>
+    api.delete(`/repositories/${owner}/${repo}/issues/labels/${id}`),
+  listMilestones: (owner: string, repo: string, state: 'open' | 'closed' | 'all' = 'all') =>
+    api.get(`/repositories/${owner}/${repo}/issues/milestones`, { params: { state } }),
   createMilestone: (owner: string, repo: string, data: Record<string, unknown>) =>
     api.post(`/repositories/${owner}/${repo}/issues/milestones`, data),
+  updateMilestone: (owner: string, repo: string, number: number, data: Record<string, unknown>) =>
+    api.patch(`/repositories/${owner}/${repo}/issues/milestones/${number}`, data),
+  deleteMilestone: (owner: string, repo: string, number: number) =>
+    api.delete(`/repositories/${owner}/${repo}/issues/milestones/${number}`),
 };
 
 // ─── Pull Requests API ────────────────────────────────────────────────────────

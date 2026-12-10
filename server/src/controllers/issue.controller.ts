@@ -14,6 +14,8 @@ import { getNextIssueNumber } from '@models/RepositoryCounter.model';
 import { hasRole, assertNotArchived } from '@services/permission.service';
 import { searchTerm } from '@validators/common.validator';
 import { emitRepoEvent, pushNotification, RepoEvents } from '@socket/events';
+import { recordEvent } from '@services/activity.service';
+import { PullRequest } from '@models/PullRequest.model';
 
 const POPULATE = [
   { path: 'author', select: 'username displayName avatar' },
@@ -91,6 +93,7 @@ export const IssueController = {
       pushNotification(req, ownerId, notification);
     }
 
+    await recordEvent(req.user!._id, 'issue_opened', repository._id, { number, title: issue.title });
     const populated = await issue.populate(POPULATE);
     emitRepoEvent(req, repository._id.toString(), RepoEvents.IssueCreated, { number, issue: populated });
     res.status(201).json(ApiResponse.created('Issue created', { issue: populated }).toJSON());
@@ -129,7 +132,7 @@ export const IssueController = {
 
     const [issues, total, openCount, closedCount] = await Promise.all([
       Issue.find(filter)
-        .populate(POPULATE.slice(0, 3))
+        .populate([...POPULATE.slice(0, 3), { path: 'milestone', select: 'title number state' }])
         .sort(sortMap[String(sort)] || sortMap.created)
         .skip((pageNum - 1) * limitNum)
         .limit(limitNum)
@@ -216,6 +219,10 @@ export const IssueController = {
     if (!updated) throw ApiError.conflict('The issue changed while you were editing it. Reload and try again.');
 
     await Repository.updateOne({ _id: req.repo!._id }, { $inc: { openIssuesCount: newState === 'closed' ? -1 : 1 } });
+    await recordEvent(req.user!._id, newState === 'closed' ? 'issue_closed' : 'issue_reopened', req.repo!._id, {
+      number: issue.number,
+      title: issue.title,
+    });
     emitRepoEvent(req, req.repo!._id.toString(), RepoEvents.IssueUpdated, { number: issue.number, issue: updated });
     res.json(ApiResponse.ok(`Issue ${newState}`, { issue: updated }).toJSON());
   }),
@@ -268,9 +275,48 @@ export const IssueController = {
     res.status(201).json(ApiResponse.created('Label created', { label }).toJSON());
   }),
 
+  /** Labels, each with the number of open issues that carry it (additive field). */
   listLabels: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const labels = await Label.find({ repository: req.repo!._id }).sort({ name: 1 }).exec();
-    res.json(ApiResponse.ok('Labels retrieved', { labels }).toJSON());
+    const repoId = req.repo!._id;
+    const [labels, counts] = await Promise.all([
+      Label.find({ repository: repoId }).sort({ name: 1 }).lean(),
+      Issue.aggregate<{ _id: mongoose.Types.ObjectId; n: number }>([
+        { $match: { repository: repoId, state: 'open' } },
+        { $unwind: '$labels' },
+        { $group: { _id: '$labels', n: { $sum: 1 } } },
+      ]),
+    ]);
+    const byId = new Map(counts.map((c) => [c._id.toString(), c.n]));
+    res.json(
+      ApiResponse.ok('Labels retrieved', {
+        labels: labels.map((l) => ({ ...l, openIssues: byId.get(l._id.toString()) ?? 0 })),
+      }).toJSON()
+    );
+  }),
+
+  updateLabel: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const label = await Label.findOneAndUpdate(
+      { _id: req.params.labelId, repository: req.repo!._id },
+      { $set: req.body },
+      { new: true, runValidators: true }
+    ).catch((err) => {
+      if (err?.code === 11000) throw ApiError.conflict('A label with that name already exists');
+      throw err;
+    });
+    if (!label) throw ApiError.notFound('Label not found');
+    res.json(ApiResponse.ok('Label updated', { label }).toJSON());
+  }),
+
+  /** Deleting a label also takes it off every issue and pull request that had it. */
+  deleteLabel: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const repoId = req.repo!._id;
+    const label = await Label.findOneAndDelete({ _id: req.params.labelId, repository: repoId });
+    if (!label) throw ApiError.notFound('Label not found');
+    await Promise.all([
+      Issue.updateMany({ repository: repoId, labels: label._id }, { $pull: { labels: label._id } }),
+      PullRequest.updateMany({ repository: repoId, labels: label._id }, { $pull: { labels: label._id } }),
+    ]);
+    res.json(ApiResponse.ok('Label deleted', null).toJSON());
   }),
 
   createMilestone: asyncHandler(async (req: AuthRequest, res: Response) => {
@@ -296,8 +342,60 @@ export const IssueController = {
     throw ApiError.conflict('Could not create the milestone, please retry');
   }),
 
+  /**
+   * Milestones with issue counts worked out now, not read from the stored counters (which
+   * nothing kept up to date). Filter with ?state=open|closed|all; the default stays "all".
+   */
   listMilestones: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const milestones = await Milestone.find({ repository: req.repo!._id }).sort({ dueDate: 1, number: 1 }).exec();
-    res.json(ApiResponse.ok('Milestones retrieved', { milestones }).toJSON());
+    const repoId = req.repo!._id;
+    const state = (req.query.state as string | undefined) ?? 'all';
+    const filter: Record<string, unknown> = { repository: repoId };
+    if (state !== 'all') filter.state = state;
+    const [milestones, counts] = await Promise.all([
+      Milestone.find(filter).sort({ dueDate: 1, number: 1 }).lean(),
+      Issue.aggregate<{ _id: { m: mongoose.Types.ObjectId; s: string }; n: number }>([
+        { $match: { repository: repoId, milestone: { $ne: null } } },
+        { $group: { _id: { m: '$milestone', s: '$state' }, n: { $sum: 1 } } },
+      ]),
+    ]);
+    const count = (id: mongoose.Types.ObjectId, s: string) =>
+      counts.find((c) => c._id.m.toString() === id.toString() && c._id.s === s)?.n ?? 0;
+    res.json(
+      ApiResponse.ok('Milestones retrieved', {
+        milestones: milestones.map((m) => ({ ...m, openIssues: count(m._id, 'open'), closedIssues: count(m._id, 'closed') })),
+      }).toJSON()
+    );
+  }),
+
+  updateMilestone: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const set: Record<string, unknown> = {};
+    const unset: Record<string, 1> = {};
+    for (const key of ['title', 'description'] as const) if (req.body[key] !== undefined) set[key] = req.body[key];
+    if (req.body.dueDate === null) unset.dueDate = 1;
+    else if (req.body.dueDate !== undefined) set.dueDate = req.body.dueDate;
+    if (req.body.state === 'closed') Object.assign(set, { state: 'closed', closedAt: new Date() });
+    if (req.body.state === 'open') {
+      set.state = 'open';
+      unset.closedAt = 1;
+    }
+    const milestone = await Milestone.findOneAndUpdate(
+      { repository: req.repo!._id, number: Number(req.params.milestoneNumber) },
+      { ...(Object.keys(set).length ? { $set: set } : {}), ...(Object.keys(unset).length ? { $unset: unset } : {}) },
+      { new: true, runValidators: true }
+    );
+    if (!milestone) throw ApiError.notFound('Milestone not found');
+    res.json(ApiResponse.ok('Milestone updated', { milestone }).toJSON());
+  }),
+
+  /** Deleting a milestone leaves its issues in place, just without a milestone. */
+  deleteMilestone: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const repoId = req.repo!._id;
+    const milestone = await Milestone.findOneAndDelete({ repository: repoId, number: Number(req.params.milestoneNumber) });
+    if (!milestone) throw ApiError.notFound('Milestone not found');
+    await Promise.all([
+      Issue.updateMany({ repository: repoId, milestone: milestone._id }, { $unset: { milestone: 1 } }),
+      PullRequest.updateMany({ repository: repoId, milestone: milestone._id }, { $unset: { milestone: 1 } }),
+    ]);
+    res.json(ApiResponse.ok('Milestone deleted', null).toJSON());
   }),
 };

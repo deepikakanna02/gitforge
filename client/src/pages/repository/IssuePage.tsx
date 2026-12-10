@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, CircleSlash, CircleDot, Settings2, Check, Pencil } from 'lucide-react';
 import { issuesApi, getApiError } from '@services/api';
 import { useAuthStore } from '@store/authStore';
-import { Issue, Comment, Label } from '@/types';
+import { Issue, Comment, Label, Milestone } from '@/types';
 import { cn, timeAgo, getAvatarUrl } from '@utils/index';
 import { useDismiss } from '@/hooks/useDismiss';
 import { useToast } from '@components/ui/Toast';
@@ -57,6 +57,38 @@ const LabelPicker: React.FC<{ all: Label[]; selected: string[]; onChange: (ids: 
   );
 };
 
+/** Pick one open milestone, or none. Closed milestones stay out of the list but keep their issues. */
+const MilestonePicker: React.FC<{ all: Milestone[]; selected?: string; onChange: (id: string | null) => void }> = ({ all, selected, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(ref, open, close, btn);
+  const choose = (id: string | null) => { if (id !== (selected ?? null)) onChange(id); setOpen(false); };
+  const openOnes = all.filter((m) => m.state === 'open' || m._id === selected);
+  return (
+    <div ref={ref} className="relative">
+      <button ref={btn} className="btn-ghost btn-icon w-7 h-7" aria-label="Edit milestone" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <Settings2 className="w-4 h-4" />
+      </button>
+      {open && (
+        <div role="menu" aria-label="Milestone" className="menu right-0 top-full mt-1 w-60 max-h-72 overflow-auto">
+          <button role="menuitemradio" aria-checked={!selected} className="menu-item" onClick={() => choose(null)}>
+            <Check className={cn('w-4 h-4', selected ? 'invisible' : 'text-accent-fg')} /> No milestone
+          </button>
+          {openOnes.map((m) => (
+            <button key={m._id} role="menuitemradio" aria-checked={m._id === selected} className="menu-item" onClick={() => choose(m._id)}>
+              <Check className={cn('w-4 h-4 shrink-0', m._id === selected ? 'text-accent-fg' : 'invisible')} />
+              <span className="truncate">{m.title}</span>
+            </button>
+          ))}
+          {openOnes.length === 0 && <p className="px-3 py-2 text-xs text-fg-muted">No open milestones.</p>}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const IssuePage: React.FC = () => {
   const { owner, repo, number } = useParams<{ owner: string; repo: string; number: string }>();
   const num = Number(number);
@@ -89,6 +121,12 @@ const IssuePage: React.FC = () => {
     queryClient.invalidateQueries({ queryKey: ['issues', owner, repo] });
     queryClient.invalidateQueries({ queryKey: ['issue-count', owner, repo] });
   };
+
+  const { data: allMilestones } = useQuery({
+    queryKey: ['milestones', owner, repo, 'all'],
+    queryFn: () => issuesApi.listMilestones(owner!, repo!).then((r) => (r.data.data?.milestones || []) as Milestone[]),
+    enabled: !!owner && !!repo && !!perms?.canTriage,
+  });
 
   const addComment = useMutation({
     mutationFn: () => issuesApi.addComment(owner!, repo!, num, comment),
@@ -212,8 +250,12 @@ const IssuePage: React.FC = () => {
           ) : undefined}>
             {issue.labels.length ? <div className="flex flex-wrap gap-1.5">{issue.labels.map((l) => <LabelChip key={l._id} label={l} />)}</div> : <p className="text-fg-muted">None yet</p>}
           </SideSection>
-          <SideSection title="Milestone">
-            <p className={issue.milestone ? 'text-fg' : 'text-fg-muted'}>{issue.milestone?.title ?? 'No milestone'}</p>
+          <SideSection title="Milestone" action={perms?.canTriage && allMilestones ? (
+            <MilestonePicker all={allMilestones} selected={issue.milestone?._id} onChange={(id) => update.mutate({ milestone: id })} />
+          ) : undefined}>
+            {issue.milestone ? (
+              <Link to={`/${owner}/${repo}/issues?milestone=${issue.milestone._id}`} className="text-fg hover:text-accent-fg">{issue.milestone.title}</Link>
+            ) : <p className="text-fg-muted">No milestone</p>}
           </SideSection>
         </aside>
       </div>

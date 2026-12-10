@@ -13,6 +13,9 @@ import { getNextPullRequestNumber } from '@models/RepositoryCounter.model';
 import { hasRole, assertNotArchived } from '@services/permission.service';
 import { compareBranches, applyMerge, diffBranches } from '@services/merge.service';
 import { emitRepoEvent, pushNotification, RepoEvents } from '@socket/events';
+import { recordEvent } from '@services/activity.service';
+import type { Hunk } from '@utils/diff';
+import type { IRepository } from '@models/Repository.model';
 
 const POPULATE = [
   { path: 'author', select: 'username displayName avatar' },
@@ -65,6 +68,53 @@ async function refreshStats(req: AuthRequest, pr: IPullRequest) {
     }
   );
   return pr;
+}
+
+/**
+ * What the "Files changed" view shows. Open (or closed, unmerged) pull requests diff the two
+ * branches live. Merged ones show the line changes recorded on their merge commit.
+ */
+async function loadPullFiles(repo: IRepository, pr: IPullRequest) {
+  if (pr.state === 'merged') {
+    const commit = pr.mergeCommitSha ? await Commit.findOne({ repository: repo._id, sha: pr.mergeCommitSha }).lean() : null;
+    const files = (commit?.files ?? []).map((f) => ({ ...f, conflict: false }));
+    return {
+      source: 'merge_commit' as const,
+      mergeCommit: commit ? { sha: commit.sha, shortSha: commit.shortSha } : null,
+      recorded: files.length > 0 && files.some((f) => f.hunks || f.omitted),
+      files,
+      commits: [],
+    };
+  }
+  if (!repo.branches.includes(pr.head.branch) || !repo.branches.includes(pr.base.branch)) {
+    return { source: 'missing_branch' as const, recorded: false, files: [], commits: [] };
+  }
+  const cmp = await diffBranches(repo._id.toString(), pr.base.branch, pr.head.branch);
+  return { source: 'branches' as const, recorded: true, ...cmp };
+}
+
+/**
+ * Find a line in a file's hunks. LEFT counts lines of the old file, RIGHT of the new one.
+ * Returns up to four lines ending at that line (as "+text", "-text" or " text"), or null.
+ */
+export function lineContext(hunks: Hunk[] | undefined, side: 'LEFT' | 'RIGHT', line: number): string | null {
+  for (const h of hunks ?? []) {
+    let oldNo = h.oldStart;
+    let newNo = h.newStart;
+    for (let i = 0; i < h.lines.length; i++) {
+      const [kind] = h.lines[i];
+      const hit = side === 'LEFT' ? kind !== '+' && oldNo === line : kind !== '-' && newNo === line;
+      if (hit) {
+        return h.lines
+          .slice(Math.max(0, i - 3), i + 1)
+          .map(([k, t]) => k + t)
+          .join('\n');
+      }
+      if (kind !== '+') oldNo++;
+      if (kind !== '-') newNo++;
+    }
+  }
+  return null;
 }
 
 export const PullRequestController = {
@@ -123,6 +173,7 @@ export const PullRequestController = {
       pushNotification(req, ownerId, notification);
     }
 
+    await recordEvent(req.user!._id, 'pr_opened', repository._id, { number, title: pr.title });
     const populated = await pr.populate(POPULATE);
     emitRepoEvent(req, repository._id.toString(), RepoEvents.PullCreated, { number, pullRequest: populated });
     res.status(201).json(ApiResponse.created('Pull request created', { pullRequest: populated }).toJSON());
@@ -160,27 +211,7 @@ export const PullRequestController = {
    */
   files: asyncHandler(async (req: AuthRequest, res: Response) => {
     const pr = await findPull(req);
-    const repo = req.repo!;
-    if (pr.state === 'merged') {
-      const commit = pr.mergeCommitSha
-        ? await Commit.findOne({ repository: repo._id, sha: pr.mergeCommitSha }).lean()
-        : null;
-      const files = (commit?.files ?? []).map((f) => ({ ...f, conflict: false }));
-      res.json(ApiResponse.ok('Files retrieved', {
-        source: 'merge_commit',
-        mergeCommit: commit ? { sha: commit.sha, shortSha: commit.shortSha } : null,
-        recorded: files.length > 0 && files.some((f) => f.hunks || f.omitted),
-        files,
-        commits: [],
-      }).toJSON());
-      return;
-    }
-    if (!repo.branches.includes(pr.head.branch) || !repo.branches.includes(pr.base.branch)) {
-      res.json(ApiResponse.ok('Files retrieved', { source: 'missing_branch', recorded: false, files: [], commits: [] }).toJSON());
-      return;
-    }
-    const cmp = await diffBranches(repo._id.toString(), pr.base.branch, pr.head.branch);
-    res.json(ApiResponse.ok('Files retrieved', { source: 'branches', recorded: true, ...cmp }).toJSON());
+    res.json(ApiResponse.ok('Files retrieved', await loadPullFiles(req.repo!, pr)).toJSON());
   }),
 
   getOne: asyncHandler(async (req: AuthRequest, res: Response) => {
@@ -264,6 +295,7 @@ export const PullRequestController = {
       pushNotification(req, pr.author.toString(), notification);
     }
 
+    await recordEvent(req.user!._id, 'pr_merged', repository._id, { number: pr.number, title: pr.title, branch: pr.base.branch });
     emitRepoEvent(req, repository._id.toString(), RepoEvents.PullMerged, { number: pr.number, pullRequest: updated });
     emitRepoEvent(req, repository._id.toString(), RepoEvents.RepoPush, { branch: pr.base.branch, sha: result.commit.sha });
     res.json(ApiResponse.ok('Pull request merged', { pullRequest: updated }).toJSON());
@@ -293,6 +325,10 @@ export const PullRequestController = {
     const updated = await PullRequest.findOneAndUpdate({ _id: pr._id, state: pr.state }, update, { new: true }).populate(POPULATE);
     if (!updated) throw ApiError.conflict('The pull request changed while you were editing it. Reload and try again.');
 
+    await recordEvent(req.user!._id, newState === 'closed' ? 'pr_closed' : 'pr_reopened', req.repo!._id, {
+      number: pr.number,
+      title: pr.title,
+    });
     emitRepoEvent(req, req.repo!._id.toString(), RepoEvents.PullUpdated, { number: pr.number, pullRequest: updated });
     res.json(ApiResponse.ok(`Pull request ${newState}`, { pullRequest: updated }).toJSON());
   }),
@@ -353,18 +389,41 @@ export const PullRequestController = {
     assertNotArchived(repository);
     const pr = await findPull(req);
 
+    // A line comment must point at a line the diff shows; a reply joins its parent's thread.
+    let anchor: { path?: string; line?: number; side?: 'LEFT' | 'RIGHT'; diffHunk?: string; replyTo?: unknown } = {};
+    if (req.body.replyTo) {
+      const parent = await Comment.findOne({
+        _id: req.body.replyTo,
+        parentId: pr._id,
+        parentType: 'PullRequest',
+        isDeleted: false,
+      }).lean();
+      if (!parent) throw ApiError.notFound('The comment you are replying to was not found');
+      anchor = {
+        replyTo: parent.replyTo ?? parent._id,
+        path: parent.path,
+        line: parent.line,
+        side: parent.side,
+        diffHunk: parent.diffHunk,
+      };
+    } else if (req.body.path) {
+      const side: 'LEFT' | 'RIGHT' = req.body.side ?? 'RIGHT';
+      const { files } = await loadPullFiles(repository, pr);
+      const file = (files as { path: string; hunks?: Hunk[] }[]).find((f) => f.path === req.body.path);
+      const context = lineContext(file?.hunks, side, req.body.line);
+      if (!context) throw ApiError.unprocessable("That line isn't part of this pull request's changes");
+      anchor = { path: req.body.path, line: req.body.line, side, diffHunk: context };
+    }
+
     const comment = await Comment.create({
       body: req.body.body,
       author: req.user!._id,
       parentType: 'PullRequest',
       parentId: pr._id,
       repository: repository._id,
-      diffHunk: req.body.diffHunk,
-      path: req.body.path,
-      line: req.body.line,
-      side: req.body.side,
+      ...anchor,
     });
-    await PullRequest.updateOne({ _id: pr._id }, { $inc: req.body.path ? { comments: 1, reviewComments: 1 } : { comments: 1 } });
+    await PullRequest.updateOne({ _id: pr._id }, { $inc: anchor.path ? { comments: 1, reviewComments: 1 } : { comments: 1 } });
 
     if (pr.author.toString() !== req.user!._id.toString()) {
       const notification = await Notification.create({

@@ -5,10 +5,11 @@ import { Globe, GitBranch, History, File, Folder, Plus, BookOpen, Scale, Star, G
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { reposApi } from '@services/api';
-import { Repository, FileEntry, RepoPermissions, Commit } from '@/types';
+import { Repository, FileEntry, RepoPermissions, Commit, ActivityPage } from '@/types';
 import { formatCount, timeAgo } from '@utils/index';
 import { splitRef, refUrl } from '@utils/ref';
 import BranchMenu from '@components/repository/BranchMenu';
+import ActivityFeed from '@components/activity/ActivityFeed';
 import EmptyState from '@components/ui/EmptyState';
 import PathRail from '@components/brand/PathRail';
 
@@ -89,7 +90,7 @@ const RepoPage: React.FC = () => {
         <div className="min-w-0">
           {/* Toolbar */}
           <div className="flex flex-wrap items-center gap-3 mb-3">
-            <BranchMenu branches={repository.branches} current={branch} defaultBranch={repository.defaultBranch} hrefFor={(b) => refUrl(owner!, repo!, 'tree', b, dirPath)} />
+            <BranchMenu branches={repository.branches} current={branch} defaultBranch={repository.defaultBranch} hrefFor={(b) => refUrl(owner!, repo!, 'tree', b, dirPath)} owner={owner} repo={repo} canCreate={canWrite} />
             {crumbs.length > 0 && (
               <PathRail
                 label="Folder"
@@ -207,7 +208,7 @@ const RepoPage: React.FC = () => {
               <li className="flex items-center gap-2"><Star className="w-4 h-4" /> <strong className="text-fg tabular">{formatCount(repository.starsCount)}</strong> {repository.starsCount === 1 ? "star" : "stars"}</li>
               <li className="flex items-center gap-2"><Eye className="w-4 h-4" /> <strong className="text-fg tabular">{formatCount(repository.watchersCount)}</strong> watching</li>
               <li className="flex items-center gap-2"><GitFork className="w-4 h-4" /> <strong className="text-fg tabular">{formatCount(repository.forksCount)}</strong> {repository.forksCount === 1 ? "fork" : "forks"}</li>
-              <li className="flex items-center gap-2"><GitBranch className="w-4 h-4" /> <strong className="text-fg tabular">{repository.branches.length}</strong> {repository.branches.length === 1 ? 'branch' : 'branches'}</li>
+              <li><Link to={`/${owner}/${repo}/branches`} className="flex items-center gap-2 text-fg-muted hover:text-accent-fg"><GitBranch className="w-4 h-4" /> <strong className="text-fg tabular">{repository.branches.length}</strong> {repository.branches.length === 1 ? 'branch' : 'branches'}</Link></li>
             </ul>
           </section>
           {repository.languages && Object.keys(repository.languages).length > 0 && (
@@ -216,6 +217,19 @@ const RepoPage: React.FC = () => {
               <LanguageBar languages={repository.languages} />
             </section>
           )}
+          <section aria-labelledby="repo-activity-title" className="pt-6 border-t border-border-muted">
+            <div className="flex items-baseline justify-between mb-3">
+              <h2 id="repo-activity-title" className="section-title">Recent activity</h2>
+              <Link to={`/${owner}/${repo}/activity`} className="text-xs font-semibold text-accent-fg hover:underline">View all</Link>
+            </div>
+            <ActivityFeed
+              queryKey={['activity', 'repo', owner, repo]}
+              fetchPage={(page) => reposApi.getActivity(owner!, repo!, page).then((r) => r.data.data as ActivityPage)}
+              showRepo={false}
+              limit={4}
+              emptyDescription="Pushes, issues and pull requests will be listed here."
+            />
+          </section>
         </aside>
       </div>
     </div>

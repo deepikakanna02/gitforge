@@ -233,7 +233,62 @@ Review screenshots live in `.impeccable/review/` (not committed). DESIGN.md and 
 
 **Found while testing:** the blank-page `insertBefore`/`removeChild` errors seen during earlier screenshot sessions came from my screenshot script removing the React Query devtools element from the DOM. Hiding it with CSS instead produces no errors. It was never an app bug.
 
-**Still to do in Phase 3:** branch management UI (create and delete from the branch menu), PR review comments on diff lines, labels and milestones UI, collaborator management UI, activity feed.
+### Phase 3 log, part 2: collaboration (2026-12-10)
+
+**Built and tested** (server suite 136/136, 12 new API tests in `server/tests/collab.test.ts`):
+
+- **Branches.**
+  - The branch menu now offers "Create branch *name* from *current*" when you type a name that doesn't exist yet (write access). The name is checked with the same rules the server uses.
+  - New `/:owner/:repo/branches` page: each branch with its latest commit, any open pull request from it, a Compare link, a create form (pick the starting branch) and delete with confirmation.
+  - New `GET …/branches`.
+  - **Behaviour change:** deleting a branch that an open pull request uses (as head or base) now returns 409 "Pull request #N is still open on this branch. Merge or close it first." Before, the delete went through and left the pull request unable to show or merge its changes.
+- **Collaborators.**
+  - Repository settings has a Collaborators section: add by username with a role, change a role, remove. It uses the existing endpoints, and each role is explained in plain words.
+  - Settings also gains a default-branch picker (the API already supported it).
+  - The Archive button, which did nothing, now archives and unarchives through the existing `isArchived` setting.
+- **Labels.**
+  - New `/labels` page: create, edit (name, colour, description, live preview) and delete with confirmation.
+  - New `PATCH` / `DELETE …/issues/labels/:labelId`. Deleting a label removes it from every issue and pull request that had it.
+  - The label list now includes `openIssues` (additive).
+- **Milestones.**
+  - New `/milestones` page: open and closed tabs, due date (past-due shown in red), progress bar, links to the milestone's open and closed issues, and edit, close, reopen and delete.
+  - New `PATCH` / `DELETE …/issues/milestones/:number`, and `?state=` on the list.
+  - Issue counts are now worked out on each request: the stored counters were never kept up to date. Deleting a milestone keeps its issues, just without a milestone.
+  - The issue page sidebar has a milestone picker (triage access), and the issue list has a milestone filter.
+  - The issue list now includes the milestone's title. Before, it sent only the id, so rows showed a stray "·".
+- **Line comments on pull requests.**
+  - Hover a line in "Files changed" and press +, or tab to the button, to comment on it. Comments thread, and anyone who can comment can reply.
+  - The server checks that the line is part of the pull request's current diff (422 if not) and stores up to four lines of context.
+  - Replies (`replyTo`) join the first comment's thread and copy its anchor.
+  - When the branch changes so the line no longer matches, the thread moves to "on lines that have changed since" under that file, shown with its original context.
+  - The conversation tab shows each thread with its context and a "View in files" button.
+  - The existing `path` / `line` / `side` fields are used. Sending `path` without `line` is now rejected (422); before, it was stored as a broken anchor.
+- **Activity.**
+  - New `Event` collection, written as things happen:
+    - repository created or forked;
+    - push;
+    - branch created or deleted;
+    - issue opened, closed or reopened;
+    - pull request opened, merged, closed or reopened;
+    - starred.
+  - Writing an event never fails the request.
+  - Feeds:
+    - `GET …/:repo/activity` (repository page sidebar, plus a full page);
+    - `GET /users/:username/activity` (profile overview);
+    - `GET /users/me/feed` (dashboard: people you follow, plus others' actions in your repositories).
+  - Private repositories are filtered for the viewer, and deleting a repository deletes its events.
+  - **Nothing is backfilled**, so feeds start empty for older repositories.
+
+**Found while testing:**
+- Creating a branch whose name contains "/" briefly read the address as branch plus folder, which caused two 404s before it settled. Fixed by adding the branch to the cache before navigating.
+- The global dark-mode rule that makes the top navbar translucent also matched the diff's sticky file headers, so code showed through them. It is now limited to the top navbar.
+- The browser console showed two 500 responses while I was restarting the test API server. I couldn't reproduce them afterwards: a full walk-through of every new page and action logged no 5xx.
+
+**Not built** (still open, needs a decision or more infrastructure):
+- Review summaries that batch several line comments into one "Request changes" review.
+- Editing and deleting comments.
+- Activity for comments, reviews and collaborator changes.
+- Backfilling the feed from existing commits, issues and pull requests.
 
 **P1 (planned):** branch switcher and branch management UI; commit history; **per-commit diffs from now on** (additive `changes[].before/after` or a unified patch stored on new commits); **branch compare + PR Files-changed** (diff of branch snapshots); **real PR merge** (apply head files to base, with conflict detection using a fork-point snapshot recorded at branch creation); PR review comments anchored to diff lines; labels and milestones UI and filters; repo collaborators (invite by username, set permission); repo settings; issue/PR search and filters; activity feed (new `Event` collection written alongside existing actions); profile contributions.
 

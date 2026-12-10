@@ -212,6 +212,40 @@ export interface Label {
   color: string;
   repository: string;
   isDefault: boolean;
+  /** Open issues carrying this label (from the label list). */
+  openIssues?: number;
+}
+
+export interface BranchInfo {
+  name: string;
+  isDefault: boolean;
+  commit: {
+    sha: string;
+    shortSha: string;
+    message: string;
+    date: string;
+    author: { name: string; user: Pick<User, '_id' | 'username' | 'displayName' | 'avatar'> | null };
+  } | null;
+  pullRequest: { number: number; title: string; base: string } | null;
+}
+
+export type ActivityType =
+  | 'repo_created' | 'repo_forked' | 'push' | 'branch_created' | 'branch_deleted'
+  | 'issue_opened' | 'issue_closed' | 'issue_reopened'
+  | 'pr_opened' | 'pr_merged' | 'pr_closed' | 'pr_reopened' | 'starred';
+
+export interface ActivityEvent {
+  _id: string;
+  type: ActivityType;
+  actor: Pick<User, '_id' | 'username' | 'displayName' | 'avatar'>;
+  repository: { _id: string; name: string; fullName: string; isPrivate: boolean };
+  payload: { number?: number; title?: string; branch?: string; sha?: string; message?: string; from?: string };
+  createdAt: string;
+}
+
+export interface ActivityPage {
+  events: ActivityEvent[];
+  hasMore: boolean;
 }
 
 export interface Milestone {
@@ -223,6 +257,7 @@ export interface Milestone {
   repository: string;
   creator: User;
   dueDate?: string;
+  closedAt?: string;
   openIssues: number;
   closedIssues: number;
   createdAt: string;

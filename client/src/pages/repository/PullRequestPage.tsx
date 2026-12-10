@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, Check, X, MessageSquare, FileDiff, ArrowLeft, AlertTriangle, GitCommitHorizontal } from 'lucide-react';
@@ -11,6 +11,7 @@ import { LabelChip } from '@components/repository/Items';
 import { Timeline, TimelineComment, TimelineEvent, CommentComposer, SideSection } from '@components/repository/Timeline';
 import { StatePill } from './IssuePage';
 import { PullFilesTab, PullCommitsTab } from '@components/repository/PullFiles';
+import { groupThreads, LineCommentsApi, LineCommentsProvider, ConversationThread } from '@components/repository/LineComments';
 
 interface PullPermissions { canMerge: boolean; canClose: boolean; canReview: boolean; canComment: boolean }
 
@@ -19,6 +20,18 @@ const MERGE_METHODS = [
   { value: 'squash', label: 'Squash and merge' },
   { value: 'rebase', label: 'Rebase and merge' },
 ];
+
+type ConversationItem = { kind: 'comment'; comment: Comment; at: string } | { kind: 'thread'; thread: ReturnType<typeof groupThreads>[number]; at: string };
+
+/** Plain comments and line threads in time order; replies live inside their thread. */
+function conversationItems(comments: Comment[], threads: ReturnType<typeof groupThreads>): ConversationItem[] {
+  const inThreads = new Set(threads.flatMap((t) => [t.root._id, ...t.replies.map((r) => r._id)]));
+  const items: ConversationItem[] = [
+    ...comments.filter((c) => !inThreads.has(c._id)).map((c) => ({ kind: 'comment' as const, comment: c, at: c.createdAt })),
+    ...threads.map((t) => ({ kind: 'thread' as const, thread: t, at: t.root.createdAt })),
+  ];
+  return items.sort((a, b) => a.at.localeCompare(b.at));
+}
 
 const PullRequestPage: React.FC = () => {
   const { owner, repo, number } = useParams<{ owner: string; repo: string; number: string }>();
@@ -39,8 +52,9 @@ const PullRequestPage: React.FC = () => {
     retry: false,
   });
   const pr: PullRequest | undefined = data?.pullRequest;
-  const comments: Comment[] = data?.comments || [];
+  const comments: Comment[] = useMemo(() => data?.comments || [], [data?.comments]);
   const perms: PullPermissions | undefined = data?.permissions;
+  const threads = useMemo(() => groupThreads(comments), [comments]);
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: key });
@@ -52,6 +66,18 @@ const PullRequestPage: React.FC = () => {
     onSuccess: () => { setComment(''); refresh(); },
     onError: (err) => toast.error(getApiError(err)),
   });
+  const postLineComment = (payload: Record<string, unknown>) =>
+    pullsApi.addComment(owner!, repo!, num, payload)
+      .then(() => queryClient.invalidateQueries({ queryKey: key }))
+      .catch((err) => { toast.error(getApiError(err)); throw err; });
+  const lineComments: LineCommentsApi = {
+    threads,
+    user,
+    canComment: !!user && !!perms?.canComment,
+    add: (v) => postLineComment(v),
+    reply: (rootId, body) => postLineComment({ body, replyTo: rootId }),
+  };
+
   const merge = useMutation({
     mutationFn: () => pullsApi.merge(owner!, repo!, num, mergeMethod),
     onMutate: () => setMergeError(''),
@@ -124,14 +150,20 @@ const PullRequestPage: React.FC = () => {
       </div>
 
       {tab === 'files' ? (
-        <PullFilesTab owner={owner!} repo={repo!} pr={pr} />
+        <PullFilesTab owner={owner!} repo={repo!} pr={pr} lineComments={lineComments} />
       ) : tab === 'commits' ? (
         <PullCommitsTab owner={owner!} repo={repo!} pr={pr} />
       ) : (
         <div className="grid lg:grid-cols-[minmax(0,1fr)_16rem] gap-8">
           <Timeline>
             <TimelineComment author={pr.author} createdAt={pr.createdAt} verb="opened this" body={pr.body} badge={<span className="badge-default">Author</span>} />
-            {comments.map((c) => <TimelineComment key={c._id} author={c.author} createdAt={c.createdAt} body={c.body} edited={c.isEdited} />)}
+            <LineCommentsProvider value={lineComments}>
+              {conversationItems(comments, threads).map((item) => item.kind === 'thread' ? (
+                <ConversationThread key={item.thread.root._id} thread={item.thread} onShowFiles={() => setTab('files')} />
+              ) : (
+                <TimelineComment key={item.comment._id} author={item.comment.author} createdAt={item.comment.createdAt} body={item.comment.body} edited={item.comment.isEdited} />
+              ))}
+            </LineCommentsProvider>
             {pr.reviewers.filter((r) => r.state === 'approved' || r.state === 'changes_requested').map((r) => (
               <TimelineEvent key={r.user._id} icon={r.state === 'approved' ? <Check className="w-3.5 h-3.5 text-success-fg" /> : <X className="w-3.5 h-3.5 text-danger-fg" />}>
                 <Link to={`/${r.user.username}`} className="font-semibold text-fg">{r.user.username}</Link> {r.state === 'approved' ? 'approved these changes' : 'requested changes'}

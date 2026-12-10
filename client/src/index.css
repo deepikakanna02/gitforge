@@ -235,7 +235,7 @@
   .section-title { @apply font-display uppercase font-[650] text-[13px] tracking-[0.08em] text-fg-muted; }
 
   /* ─── Home stage: navbar and search sit in the black instead of on a strip ─── */
-  .dark header[class*='sticky'] { background: oklch(var(--canvas) / 0.72); border-color: oklch(var(--border-muted) / 0.8); }
+  .dark header.top-0[class*='sticky'] { background: oklch(var(--canvas) / 0.72); border-color: oklch(var(--border-muted) / 0.8); }
   .stage > header { background: oklch(var(--canvas) / 0.72); border-color: oklch(var(--border-muted) / 0.6); }
   .dark #global-search { background: oklch(1 0 0 / 0.035); border-color: oklch(1 0 0 / 0.07); }
   .dark #global-search:focus { border-color: oklch(var(--accent-fg) / 0.7); box-shadow: 0 0 0 3px oklch(var(--accent-fg) / 0.15); }

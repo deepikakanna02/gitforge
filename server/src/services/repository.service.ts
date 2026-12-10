@@ -15,6 +15,7 @@ import { buildPaginationMeta } from '@utils/ApiResponse';
 import { filePatch, FilePatch } from '@utils/diff';
 import { escapeRegex } from '@validators/common.validator';
 import { BranchBase } from '@models/BranchBase.model';
+import { Event } from '@models/Event.model';
 import { recordBranchBase } from '@services/merge.service';
 
 /** Random 40-hex identifier. Commits here are not git objects, so SHAs are only unique ids. */
@@ -493,9 +494,71 @@ export const RepositoryService = {
     await recordBranchBase(repoId, branchName, fromBranch);
   },
 
+  /** Every branch, newest activity first, with its latest commit and any open pull request from it. */
+  async listBranches(repo: IRepository) {
+    const [latest, openPrs] = await Promise.all([
+      Commit.aggregate([
+        { $match: { repository: repo._id, branch: { $in: repo.branches } } },
+        { $sort: { createdAt: -1, _id: -1 } },
+        {
+          $group: {
+            _id: '$branch',
+            sha: { $first: '$sha' },
+            shortSha: { $first: '$shortSha' },
+            message: { $first: '$message' },
+            authorName: { $first: '$author.name' },
+            authorUser: { $first: '$author.user' },
+            date: { $first: '$createdAt' },
+          },
+        },
+      ]),
+      PullRequest.find({ repository: repo._id, state: 'open', 'head.branch': { $in: repo.branches } })
+        .select('number title head.branch base.branch')
+        .lean(),
+    ]);
+    const users = await User.find({ _id: { $in: latest.map((c) => c.authorUser).filter(Boolean) } })
+      .select('username displayName avatar')
+      .lean();
+    const userById = new Map(users.map((u) => [u._id.toString(), u]));
+    const commitByBranch = new Map(latest.map((c) => [c._id as string, c]));
+
+    return repo.branches
+      .map((name) => {
+        const c = commitByBranch.get(name);
+        const pr = openPrs.find((p) => p.head.branch === name);
+        return {
+          name,
+          isDefault: name === repo.defaultBranch,
+          commit: c
+            ? {
+                sha: c.sha,
+                shortSha: c.shortSha,
+                message: c.message,
+                date: c.date,
+                author: { name: c.authorName, user: c.authorUser ? userById.get(c.authorUser.toString()) ?? null : null },
+              }
+            : null,
+          pullRequest: pr ? { number: pr.number, title: pr.title, base: pr.base.branch } : null,
+        };
+      })
+      .sort((a, b) => {
+        if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
+        return (b.commit?.date?.getTime?.() ?? 0) - (a.commit?.date?.getTime?.() ?? 0);
+      });
+  },
+
   async deleteBranch(repo: IRepository, branchName: string): Promise<void> {
     if (branchName === repo.defaultBranch) throw ApiError.badRequest('You cannot delete the default branch');
     await this.assertBranch(repo, branchName);
+    // An open pull request would lose its diff and could never merge. Ask for it to be closed first.
+    const openPr = await PullRequest.findOne({
+      repository: repo._id,
+      state: 'open',
+      $or: [{ 'head.branch': branchName }, { 'base.branch': branchName }],
+    }).select('number').lean();
+    if (openPr) {
+      throw ApiError.conflict(`Pull request #${openPr.number} is still open on this branch. Merge or close it first.`);
+    }
     await File.deleteMany({ repository: repo._id, branch: branchName });
     await BranchBase.deleteMany({ repository: repo._id, branch: branchName });
     await Repository.updateOne({ _id: repo._id }, { $pull: { branches: branchName } });
@@ -570,6 +633,7 @@ export const RepositoryService = {
       Milestone.deleteMany({ repository: repoId }),
       RepositoryCounter.deleteMany({ repository: repoId }),
       BranchBase.deleteMany({ repository: repoId }),
+      Event.deleteMany({ repository: repoId }),
       Notification.deleteMany({ repository: repoId }),
       Star.deleteMany({ repository: repoId }),
       Watch.deleteMany({ repository: repoId }),

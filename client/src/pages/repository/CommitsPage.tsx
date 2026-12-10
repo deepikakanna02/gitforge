@@ -46,6 +46,8 @@ const CommitsPage: React.FC = () => {
           current={branch}
           defaultBranch={repository.defaultBranch}
           hrefFor={(b) => `/${owner}/${repo}/commits/${b.split('/').map(encodeURIComponent).join('/')}`}
+          owner={owner}
+          repo={repo}
         />
       </div>
 

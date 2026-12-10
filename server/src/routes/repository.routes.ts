@@ -41,6 +41,8 @@ router.get('/:owner/:repo/commits', ...read, validate(commitsQuerySchema), Repos
 router.get('/:owner/:repo/commits/:sha', ...read, validate(commitParamSchema), RepositoryController.getCommit);
 router.get('/:owner/:repo/compare', ...read, validate(compareQuerySchema), RepositoryController.compare);
 router.get('/:owner/:repo/collaborators', ...read, RepositoryController.listCollaborators);
+router.get('/:owner/:repo/branches', ...read, RepositoryController.listBranches);
+router.get('/:owner/:repo/activity', ...read, RepositoryController.activity);
 
 // Issues and pull requests enforce their own per-route access (mergeParams).
 router.use('/:owner/:repo/issues', issueRoutes);

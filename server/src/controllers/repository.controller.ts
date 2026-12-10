@@ -10,6 +10,7 @@ import { Notification } from '@models/Notification.model';
 import { emitRepoEvent, pushNotification, RepoEvents } from '@socket/events';
 import { hasRole } from '@services/permission.service';
 import { diffBranches } from '@services/merge.service';
+import { recordEvent, ActivityService } from '@services/activity.service';
 
 const author = (req: AuthRequest) => ({
   userId: req.user!._id.toString(),
@@ -22,9 +23,16 @@ const repoOwnerId = (req: AuthRequest): string => {
   return owner._id ? owner._id.toString() : String(req.repo!.owner);
 };
 
+const pushPayload = (branch: string, commit: { sha: string; message: string }) => ({
+  branch,
+  sha: commit.sha,
+  message: commit.message.split(/\r?\n/)[0].slice(0, 200),
+});
+
 export const RepositoryController = {
   create: asyncHandler(async (req: AuthRequest, res: Response) => {
     const repo = await RepositoryService.create({ ...req.body, owner: req.user!._id.toString() });
+    await recordEvent(req.user!._id, 'repo_created', repo._id);
     res.status(201).json(ApiResponse.created('Repository created', { repository: repo }).toJSON());
   }),
 
@@ -79,6 +87,7 @@ export const RepositoryController = {
       ...author(req),
     });
     emitRepoEvent(req, repository._id.toString(), RepoEvents.RepoPush, { branch, sha: result.commit.sha, path: req.body.path });
+    await recordEvent(req.user!._id, 'push', repository._id, pushPayload(branch, result.commit));
     res.status(201).json(ApiResponse.created('File saved', result).toJSON());
   }),
 
@@ -93,6 +102,7 @@ export const RepositoryController = {
       ...author(req),
     });
     emitRepoEvent(req, repository._id.toString(), RepoEvents.RepoPush, { branch, sha: commit.sha, path: req.body.path });
+    await recordEvent(req.user!._id, 'push', repository._id, pushPayload(branch, commit));
     res.json(ApiResponse.ok('File deleted', { commit }).toJSON());
   }),
 
@@ -128,6 +138,7 @@ export const RepositoryController = {
     const result = await RepositoryService.star(repository._id.toString(), req.user!._id.toString());
 
     const ownerId = repoOwnerId(req);
+    if (result.starred) await recordEvent(req.user!._id, 'starred', repository._id);
     if (result.starred && ownerId !== req.user!._id.toString()) {
       const notification = await Notification.create({
         recipient: ownerId,
@@ -145,6 +156,7 @@ export const RepositoryController = {
 
   fork: asyncHandler(async (req: AuthRequest, res: Response) => {
     const forked = await RepositoryService.fork(req.repo!, req.user!._id.toString());
+    await recordEvent(req.user!._id, 'repo_forked', forked._id, { from: req.repo!.fullName });
     res.status(201).json(ApiResponse.created('Repository forked', { repository: forked }).toJSON());
   }),
 
@@ -179,6 +191,7 @@ export const RepositoryController = {
     const { branchName, fromBranch } = req.body;
     await RepositoryService.createBranch(repository, branchName, fromBranch || repository.defaultBranch);
     emitRepoEvent(req, repository._id.toString(), RepoEvents.RepoPush, { branch: branchName, action: 'branch_created' });
+    await recordEvent(req.user!._id, 'branch_created', repository._id, { branch: branchName });
     res.status(201).json(ApiResponse.created('Branch created', { branchName }).toJSON());
   }),
 
@@ -186,7 +199,20 @@ export const RepositoryController = {
     const repository = req.repo!;
     await RepositoryService.deleteBranch(repository, req.params.branch);
     emitRepoEvent(req, repository._id.toString(), RepoEvents.RepoPush, { branch: req.params.branch, action: 'branch_deleted' });
+    await recordEvent(req.user!._id, 'branch_deleted', repository._id, { branch: req.params.branch });
     res.json(ApiResponse.ok('Branch deleted', null).toJSON());
+  }),
+
+  /** Every branch with its latest commit and any open pull request from it. */
+  listBranches: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const branches = await RepositoryService.listBranches(req.repo!);
+    res.json(ApiResponse.ok('Branches', { branches }).toJSON());
+  }),
+
+  activity: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const pageNo = Math.max(1, parseInt(String(req.query.page ?? '1'), 10) || 1);
+    const result = await ActivityService.forRepository(req.repo!._id, pageNo);
+    res.json(ApiResponse.ok('Activity', result).toJSON());
   }),
 
   updateSettings: asyncHandler(async (req: AuthRequest, res: Response) => {

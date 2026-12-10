@@ -34,6 +34,10 @@ const PullRequestPage = lazy(() => import('@pages/repository/PullRequestPage'));
 const NewPullRequestPage = lazy(() => import('@pages/repository/NewPullRequestPage'));
 const CommitsPage = lazy(() => import('@pages/repository/CommitsPage'));
 const CommitPage = lazy(() => import('@pages/repository/CommitPage'));
+const BranchesPage = lazy(() => import('@pages/repository/BranchesPage'));
+const LabelsPage = lazy(() => import('@pages/repository/LabelsPage'));
+const MilestonesPage = lazy(() => import('@pages/repository/MilestonesPage'));
+const RepoActivityPage = lazy(() => import('@pages/repository/RepoActivityPage'));
 
 const ExplorePage = lazy(() => import('@pages/explore/ExplorePage'));
 const SearchPage = lazy(() => import('@pages/search/SearchPage'));
@@ -183,6 +187,10 @@ const App: React.FC = () => {
                 <Route path="new/*" element={<ProtectedRoute><AddFilePage /></ProtectedRoute>} />
                 <Route path="commits/*" element={<CommitsPage />} />
                 <Route path="commit/:sha" element={<CommitPage />} />
+                <Route path="branches" element={<BranchesPage />} />
+                <Route path="activity" element={<RepoActivityPage />} />
+                <Route path="labels" element={<LabelsPage />} />
+                <Route path="milestones" element={<MilestonesPage />} />
                 <Route path="settings" element={<ProtectedRoute><RepoSettingsPage /></ProtectedRoute>} />
                 <Route path="issues" element={<IssuesPage />} />
                 <Route path="issues/new" element={<ProtectedRoute><NewIssuePage /></ProtectedRoute>} />
