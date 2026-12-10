@@ -1,0 +1,122 @@
+/*
+ * GitForge design tokens: "rings and roots", blue-green edition.
+ * Colours are OKLCH "L C H" triplets consumed as oklch(var(--x) / alpha) by Tailwind.
+ * Light: cool paper with a blue-green undertone. Dark: deep teal ink. One accent, jade green "sapwood".
+ * States keep GitHub's conventions: open = moss, merged = plum, closed = rust, attention = ochre.
+ * All text pairs were checked for WCAG AA (4.5:1) in both themes.
+ */
+
+:root {
+  color-scheme: light;
+
+  --canvas: 98.5% 0.006 200;
+  --canvas-subtle: 96.2% 0.008 200;
+  --canvas-inset: 94.6% 0.01 200;
+  --canvas-overlay: 100% 0 0;
+  --border: 87.5% 0.014 205;
+  --border-muted: 92% 0.01 205;
+
+  --fg: 24% 0.02 215;
+  --fg-muted: 46% 0.02 212;
+  --fg-subtle: 52% 0.018 212;
+  --fg-on-emphasis: 99% 0.004 200;
+
+  --accent-fg: 49% 0.12 160;
+  --accent-emphasis: 50% 0.12 160;
+  --accent-hover: 45% 0.115 160;
+  --accent-muted: 88% 0.06 165;
+  --accent-subtle: 95% 0.028 170;
+
+  --success-fg: 47% 0.12 138;
+  --success-emphasis: 49% 0.13 138;
+  --success-muted: 88% 0.07 138;
+  --success-subtle: 94.5% 0.04 138;
+
+  --danger-fg: 50% 0.17 28;
+  --danger-emphasis: 52% 0.18 28;
+  --danger-muted: 89% 0.06 28;
+  --danger-subtle: 95% 0.03 28;
+
+  --warning-fg: 50% 0.1 75;
+  --warning-emphasis: 66% 0.14 80;
+  --warning-muted: 90% 0.08 85;
+  --warning-subtle: 95.5% 0.05 85;
+
+  --done-fg: 47% 0.15 310;
+  --done-emphasis: 50% 0.15 310;
+  --done-muted: 89% 0.06 310;
+  --done-subtle: 95% 0.03 310;
+
+  --shadow: 30% 0.02 215;
+
+  /* Contribution levels: moss, from bare ground to full growth. */
+  --grow-0: 93% 0.01 200;
+  --grow-1: 85% 0.08 140;
+  --grow-2: 72% 0.12 142;
+  --grow-3: 58% 0.13 145;
+  --grow-4: 44% 0.11 148;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --canvas: 11% 0.008 170;
+  --canvas-subtle: 14.5% 0.01 168;
+  --canvas-inset: 9% 0.006 170;
+  --canvas-overlay: 16.5% 0.012 168;
+  --border: 28% 0.014 168;
+  --border-muted: 19.5% 0.012 168;
+
+  --fg: 93% 0.01 200;
+  --fg-muted: 73% 0.015 205;
+  --fg-subtle: 64% 0.015 205;
+  --fg-on-emphasis: 12% 0.02 168;
+
+  --accent-fg: 78% 0.13 162;
+  --accent-emphasis: 74% 0.14 160;
+  --accent-hover: 81% 0.12 162;
+  --accent-muted: 33% 0.06 165;
+  --accent-subtle: 26% 0.04 170;
+
+  --success-fg: 75% 0.14 138;
+  --success-emphasis: 71% 0.14 138;
+  --success-muted: 32% 0.06 138;
+  --success-subtle: 25% 0.04 138;
+
+  --danger-fg: 72% 0.15 28;
+  --danger-emphasis: 67% 0.17 28;
+  --danger-muted: 32% 0.07 28;
+  --danger-subtle: 25% 0.05 28;
+
+  --warning-fg: 81% 0.13 85;
+  --warning-emphasis: 77% 0.14 82;
+  --warning-muted: 33% 0.06 85;
+  --warning-subtle: 26% 0.045 85;
+
+  --done-fg: 75% 0.12 310;
+  --done-emphasis: 69% 0.14 310;
+  --done-muted: 32% 0.07 310;
+  --done-subtle: 25% 0.05 310;
+
+  --shadow: 5% 0.012 210;
+
+  --grow-0: 29% 0.015 210;
+  --grow-1: 36% 0.07 145;
+  --grow-2: 50% 0.11 145;
+  --grow-3: 64% 0.14 145;
+  --grow-4: 78% 0.15 142;
+}
+
+/* Home stage: near-black with a green cast. Scoped, so it composes with .dark on a subtree. */
+.stage {
+  --canvas: 11% 0.008 170;
+  --canvas-subtle: 14% 0.01 168;
+  --canvas-inset: 9% 0.006 170;
+  --canvas-overlay: 15.5% 0.012 168;
+  --border: 24% 0.014 168;
+  --border-muted: 18.5% 0.012 168;
+  --fg-on-emphasis: 12% 0.02 168;
+}

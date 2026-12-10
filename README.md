@@ -1,216 +1,127 @@
-<<<<<<< HEAD
-# GitForge 🔮
+# GitForge
 
-> A production-ready, full-stack GitHub clone built with React 19, TypeScript, Node.js, Express, and MongoDB.
+A self-hosted place to keep code and work on it together: repositories, branches, pull requests with line comments, issues, releases, webhooks and activity feeds. React and TypeScript on the front, Express, MongoDB and Socket.IO behind.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178c6)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-7.0-47a248)](https://www.mongodb.com/)
+**Be clear on one thing first:** GitForge is not built on git. Files, commits and branches are stored as MongoDB documents. You edit files in the browser, and every save becomes a commit. There is no `git clone`, `git push` or SSH access. [Not built](#not-built) explains what those would take.
 
----
+## What works
 
-## ✨ Features
+Everything below is covered by automated tests (server: Jest + supertest against a real MongoDB) and was checked by hand in a browser at desktop and phone widths.
 
-### Core
-- **Authentication** — JWT-based auth with refresh tokens, email verification, forgot/reset password
-- **Repositories** — Create, browse, star, fork, clone (HTTPS), file tree, README rendering
-- **Issues** — Create issues, comment, label, assign, milestone, open/close
-- **Pull Requests** — Create, review (approve/request-changes), merge (merge/squash/rebase), comment
-- **Notifications** — Real-time via Socket.IO, mark read, delete, filter by type
-- **Search** — Full-text search for repos, users, and issues
-- **Profiles** — Contribution graph, pinned repos, followers/following
-- **Organizations** — Team management with roles
-- **Admin Panel** — User management, analytics, ban/unban, delete
+- **Accounts:** sign up, email verification, password reset, profiles with avatars, follow, contribution graph. Sessions use a short-lived access token kept in memory, plus a rotating refresh token in an httpOnly cookie.
+- **Repositories:** public and private, browse files and folders, README rendering, add, edit and delete files in the browser, star, fork. (There's a watcher count, but no way to watch a repository yet.)
+- **Branches:** create (from the branch menu or the Branches page), switch, compare, delete. A branch that an open pull request uses can't be deleted.
+- **History and diffs:** commit history per branch, line-by-line diffs for commits made since per-commit diffs were added, and branch comparison.
+- **Pull requests:** open, review (approve or request changes), comment on individual diff lines in threads, merge or close. Threads whose line has changed since are kept and shown as outdated.
+- **Issues:** labels, milestones (with progress), assignees, comments, filters.
+- **Tags and releases:** a tag freezes a copy of a branch's files, so the code at v1.0.0 stays browsable after the branch moves on. Releases add notes, drafts and pre-releases, and mark the newest full release Latest.
+- **Downloads:** any branch or tag as a ZIP.
+- **Webhooks:** see [Webhooks](#webhooks).
+- **Activity:** repository, profile and dashboard feeds.
+- **Notifications:** live updates over Socket.IO.
+- **Search:** repositories, people and issues. File contents are not searched.
+- **Collaborators:** Read, Triage, Write and Admin roles, checked on every API route.
+- **Organizations:** create one, add people as owners or members, and create repositories in it or transfer them in and out. Owners control every repository the organization owns. Members get a base permission the owners choose (none, read, triage, write or admin), and a repository's collaborator list can give someone more. People and organizations share one set of names. There are no teams, no invitations to accept (people are added directly and notified), and no redirects from a transferred repository's old address.
+- **Admin:** a dashboard for site admins (user list, ban).
 
-### UI/UX
-- GitHub-inspired dark theme with custom design system
-- Framer Motion animations throughout
-- Responsive layout (mobile-first)
-- Skeleton loading states, empty states, error boundaries
-- Toast notification system
-- Monaco Editor for code editing
+## Not built
 
----
+| Feature | Why, and what it would need |
+|---|---|
+| `git clone` / `git push` (HTTP or SSH) | Needs real git repositories on disk (or generated git objects), the smart-HTTP protocol or `git http-backend`, credentials for git clients, and a migration of all stored data. This replaces the storage layer. Download ZIP is the stand-in. |
+| CI/CD runners | Needs a job queue, isolated runners (containers or VMs), log streaming and secrets handling. Webhooks can trigger an outside CI service meanwhile. |
+| Teams, org invitations, transfer redirects | Organizations are built (see above) without teams (the `Team` model is unused), invitations people accept first, or redirects from old repository addresses after a transfer. |
+| Code search | Not built. File contents aren't indexed. |
+| Binary files | Uploads of binary files are refused with a clear message. Storing them is a storage-layer decision. |
 
-## 🛠️ Tech Stack
+## Run it locally
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | React 19, TypeScript, Vite |
-| Styling | Tailwind CSS 3 |
-| State | Zustand + TanStack Query |
-| Forms | React Hook Form + Zod |
-| Animation | Framer Motion |
-| Editor | Monaco Editor |
-| Backend | Node.js + Express + TypeScript |
-| Database | MongoDB + Mongoose |
-| Auth | JWT (access + refresh tokens) + bcrypt |
-| Real-time | Socket.IO |
-| Email | Nodemailer |
-| Logging | Winston |
-| Container | Docker + Docker Compose |
+You need Node 20+ (developed on Node 24) and MongoDB 7 running on `localhost:27017`.
 
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-- **Node.js** 20+
-- **MongoDB** 7.0+ (local or Atlas)
-- **Git**
-
-### 1. Clone & Install
-
-```bash
-git clone https://github.com/yourname/gitforge.git
-cd gitforge
-
-# Install backend dependencies
-cd server && npm install
-
-# Install frontend dependencies
-cd ../client && npm install --legacy-peer-deps
-```
-
-### 2. Configure Environment
-
-```bash
-# Backend
-cd server
-cp .env.example .env
-# Edit .env with your MongoDB URI, SMTP credentials, and secrets
-```
-
-### 3. Run in Development
-
-**Terminal 1 — Backend (port 5000):**
 ```bash
 cd server
-npm run dev
+npm install
+cp .env.example .env     # then fill in the secrets; see below
+npm run dev              # API on http://localhost:5000
+
+cd ../client
+npm install --legacy-peer-deps
+npm run dev              # app on http://localhost:5173 (proxies /api and /socket.io to :5000)
 ```
 
-**Terminal 2 — Frontend (port 5173):**
+There is also a `docker-compose.yml` (MongoDB, API, and the built app on port 3000). It was not run as part of the latest round of changes, so check it before relying on it.
+
+### Environment (`server/.env`)
+
+| Variable | Needed | What it does |
+|---|---|---|
+| `MONGODB_URI` | yes | MongoDB connection string |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | yes | Token signing keys, 32+ characters each |
+| `JWT_EMAIL_SECRET`, `JWT_RESET_SECRET` | in production | Email-verification and password-reset keys. In development a random value per process is used, with a warning. |
+| `CLIENT_URL`, `CORS_ORIGINS` | yes | The app's address, for CORS, email links and webhook payload links |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL` | for email | Without them, verification and reset emails can't be sent |
+| `WEBHOOK_ALLOW_PRIVATE` | no | `true` lets webhooks reach localhost and private networks. Leave it off in production. |
+| `EXPOSE_STACK` | no | `true` adds stack traces to 5xx error responses. Development only. |
+
+`server/.env.example` lists the rest (rate limits, upload size, bcrypt rounds).
+
+### Checks
+
 ```bash
-cd client
-npm run dev
+cd server && npm run lint && npm run typecheck && npm test && npm run build
+cd client && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-Open **http://localhost:5173** 🎉
+Server tests need the local MongoDB. They use the `gitforge_test` database and refuse to run against any database whose name doesn't end in `_test`.
 
-### 4. Run with Docker
+## API
 
-```bash
-# Copy and configure environment
-cp server/.env.example .env
-# Edit .env with your secrets
+Everything is under `/api`. Responses look like `{ success, message, data, meta? }`, and validation errors return 422.
 
-docker-compose up -d
+| Area | Paths |
+|---|---|
+| Auth | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`, email verification and password reset |
+| Users | `/users/:username`, `/users/:username/activity`, `/users/:username/organizations`, `/users/me/feed`, follow, profile and avatar |
+| Organizations | `/orgs` (yours; create), `/orgs/:org` (view, update, delete), `/orgs/:org/members[/:username]` (add, change role, remove, leave), `/orgs/:org/repositories` |
+| Repositories | `/repositories`, `/repositories/:owner/:repo` and below: `files`, `file`, `commits`, `compare`, `branches`, `tags`, `releases`, `archive`, `activity`, `collaborators`, `settings`, `hooks`, `star`, `fork`, `transfer`. `POST /repositories` takes an optional `owner` (an organization name). |
+| Issues | `/repositories/:owner/:repo/issues`, plus `labels` and `milestones` |
+| Pull requests | `/repositories/:owner/:repo/pulls`, reviews, comments (with `path`, `line` and `side` for line comments), merge |
+| Other | `/notifications`, `/search`, `/admin` |
+
+Wherever a branch name is accepted for reading (`files`, `file`, `commits`, `archive`), a tag name also works.
+
+Socket.IO events: `notification:new` and `notification:unread_count` per user. In a repository room (joining checks access): `issue:created`, `issue:updated`, `issue:comment`, `pr:created`, `pr:updated`, `pr:merged`, `pr:review`, `pr:comment` and `repo:push`.
+
+## Webhooks
+
+Repository admins add webhooks in **Settings → Webhooks**. A webhook can subscribe to any of: `push`, `branch`, `issues`, `pull_request`, `release`, `star`, `fork`.
+
+How deliveries work:
+- Each delivery is a JSON `POST` with these headers: `X-GitForge-Event`, `X-GitForge-Delivery` (a unique id) and `X-GitForge-Hook-ID`.
+- When the webhook has a secret, deliveries also carry `X-GitForge-Signature-256: sha256=<HMAC-SHA256 of the raw body>`.
+- A test `ping` is sent when a webhook is added, and on request.
+- The newest 50 deliveries per webhook are kept, with request and response, and any of them can be redelivered.
+- A delivery is sent once. Failures are not retried automatically. Redirects are not followed, and it times out after 10 seconds.
+- Deliveries to localhost, private networks, link-local and metadata addresses are refused. The address is checked when the webhook is saved and again after DNS lookup on every delivery.
+
+To check a signature in Node:
+
+```js
+const expected = Buffer.from('sha256=' + crypto.createHmac('sha256', secret).update(rawBody).digest('hex'));
+const received = Buffer.from(req.get('X-GitForge-Signature-256') ?? '');
+const valid = received.length === expected.length && crypto.timingSafeEqual(received, expected);
 ```
 
-Runs on: **http://localhost:3000**
-
----
-
-## 📁 Project Structure
+## Project layout
 
 ```
-gitforge/
-├── client/                  # React frontend
-│   ├── src/
-│   │   ├── components/      # Reusable UI components
-│   │   │   ├── layout/      # Navbar, Footer, layouts
-│   │   │   ├── repository/  # RepoCard, FileExplorer, DiffViewer
-│   │   │   ├── profile/     # ContributionGraph
-│   │   │   └── ui/          # Button, Input, Modal, Toast, Tabs...
-│   │   ├── contexts/        # AuthContext, SocketContext
-│   │   ├── layouts/         # MainLayout, AuthLayout
-│   │   ├── pages/           # Route-level components
-│   │   │   ├── auth/        # Login, Signup, ForgotPassword...
-│   │   │   ├── dashboard/   # DashboardPage
-│   │   │   ├── explore/     # ExplorePage
-│   │   │   ├── profile/     # ProfilePage, EditProfilePage
-│   │   │   ├── repository/  # RepoPage, IssuesPage, PRsPage...
-│   │   │   ├── search/      # SearchPage
-│   │   │   ├── notifications/ # NotificationsPage
-│   │   │   └── admin/       # AdminDashboard
-│   │   ├── services/        # api.ts — Axios service layer
-│   │   ├── store/           # Zustand stores (auth, notifications)
-│   │   ├── types/           # TypeScript interfaces
-│   │   └── utils/           # index.ts — helpers & formatters
-│   └── vite.config.ts
-│
-├── server/                  # Express backend
-│   ├── src/
-│   │   ├── controllers/     # Auth, Users, Repos, Issues, PRs...
-│   │   ├── middleware/      # auth, errorHandler, rateLimit...
-│   │   ├── models/          # Mongoose schemas
-│   │   ├── routes/          # Express routers
-│   │   ├── services/        # email, upload, etc.
-│   │   ├── socket/          # Socket.IO event handlers
-│   │   ├── utils/           # ApiError, logger, jwt helpers
-│   │   └── server.ts        # Entry point
-│   └── tsconfig.json
-│
-├── docker-compose.yml
-└── README.md
+client/   React 19 + Vite + Tailwind. Pages in src/pages, API client in src/services/api.ts.
+server/   Express + Mongoose. Routes, controllers, services, models, validators (Zod), tests/.
+DESIGN.md   Design system and interface patterns
+PLAN.md     Work log, decisions and API changes, phase by phase
+FEATURES.md Feature inventory as found at the start, with file references
 ```
 
----
+## Licence
 
-## 🔐 Environment Variables
-
-| Variable | Description |
-|----------|-------------|
-| `MONGODB_URI` | MongoDB connection string |
-| `JWT_ACCESS_SECRET` | Access token secret (32+ chars) |
-| `JWT_REFRESH_SECRET` | Refresh token secret (32+ chars) |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | Email credentials |
-| `CLIENT_URL` | Frontend URL for CORS and email links |
-
-See [`server/.env.example`](./server/.env.example) for all options.
-
----
-
-## 📋 API Endpoints
-
-| Resource | Base Path |
-|----------|-----------|
-| Auth | `POST /api/auth/register`, `/login`, `/refresh`, `/logout` |
-| Users | `GET /api/users/:username`, `PUT /api/users/profile` |
-| Repos | `GET /api/repos/:owner/:repo`, `POST /api/repos`, `GET /api/repos/trending` |
-| Issues | `GET /api/repos/:owner/:repo/issues`, `POST`, `PATCH /state` |
-| Pull Requests | `GET /api/repos/:owner/:repo/pulls`, `POST`, `PUT /merge` |
-| Notifications | `GET /api/notifications`, `PATCH /:id/read` |
-| Search | `GET /api/search?q=&type=` |
-| Admin | `GET /api/admin/dashboard`, `GET /api/admin/users` |
-
----
-
-## 🎨 Design System
-
-GitForge uses a custom GitHub-inspired dark theme with Tailwind CSS tokens:
-
-```css
-/* Canvas */
-bg-canvas           /* #0d1117 */
-bg-canvas-subtle    /* #161b22 */
-bg-canvas-overlay   /* #1c2128 */
-
-/* Foreground */
-text-fg             /* #e6edf3 */
-text-fg-muted       /* #8b949e */
-text-fg-subtle      /* #6e7681 */
-
-/* Semantic */
-bg-accent-*  bg-success-*  bg-danger-*  bg-warning-*  bg-done-*
-```
-
----
-
-## 📄 License
-
-MIT © GitForge Contributors
-=======
-# gitforge
->>>>>>> a628b9813de3061200440a79a4a58531abe1a183
+MIT

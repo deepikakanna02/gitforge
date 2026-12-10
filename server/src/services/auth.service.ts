@@ -1,3 +1,4 @@
+import { nameTaken } from '@services/organization.service';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { env } from '@config/env';
@@ -24,7 +25,8 @@ export const AuthService = {
   },
 
   generateRefreshToken(userId: string): string {
-    return jwt.sign({ userId }, env.JWT_REFRESH_SECRET, {
+    // jti makes every token unique, even two issued in the same second.
+    return jwt.sign({ userId, jti: crypto.randomUUID() }, env.JWT_REFRESH_SECRET, {
       expiresIn: env.JWT_REFRESH_EXPIRES_IN as any,
     });
   },
@@ -41,10 +43,10 @@ export const AuthService = {
     });
   },
 
-  async generateTokenPair(user: IUser): Promise<TokenPair> {
+  async generateTokenPair(user: IUser, isLogin = true): Promise<TokenPair> {
     const accessToken = this.generateAccessToken(user._id.toString(), user.role);
     const refreshToken = this.generateRefreshToken(user._id.toString());
-    await UserRepository.addRefreshToken(user._id.toString(), refreshToken);
+    await UserRepository.addRefreshToken(user._id.toString(), refreshToken, isLogin);
     return { accessToken, refreshToken };
   },
 
@@ -56,7 +58,7 @@ export const AuthService = {
   }): Promise<AuthResult> {
     const [emailExists, usernameExists] = await Promise.all([
       UserRepository.existsByEmail(data.email),
-      UserRepository.existsByUsername(data.username),
+      nameTaken(data.username),
     ]);
 
     if (emailExists) throw ApiError.conflict('Email already in use');
@@ -106,12 +108,21 @@ export const AuthService = {
       throw ApiError.unauthorized('Invalid or expired refresh token');
     }
 
-    const user = await UserRepository.findWithRefreshToken(payload.userId, token);
-    if (!user) throw ApiError.unauthorized('Refresh token not recognized');
+    // Rotate: the old token is consumed atomically. A valid token that is no longer stored
+    // has already been used, which suggests it was stolen, so every session is revoked.
+    const outcome = await UserRepository.consumeRefreshToken(payload.userId, token);
+    if (outcome === 'recent') {
+      // Another tab rotated this token a moment ago; its new cookie is already in the browser.
+      throw ApiError.unauthorized('Session was just refreshed; retry');
+    }
+    if (outcome === 'unknown') {
+      await UserRepository.revokeAllRefreshTokens(payload.userId);
+      throw ApiError.unauthorized('Refresh token not recognized');
+    }
 
-    // Rotate: remove old, generate new pair
-    await UserRepository.removeRefreshToken(payload.userId, token);
-    return this.generateTokenPair(user);
+    const user = await UserRepository.findById(payload.userId);
+    if (!user || !user.isActive || user.isBanned) throw ApiError.unauthorized('Account is not available');
+    return this.generateTokenPair(user, false);
   },
 
   async verifyEmail(token: string): Promise<IUser> {
@@ -174,7 +185,7 @@ export const AuthService = {
     }
 
     const user = await UserRepository.findByResetToken(token);
-    if (!user) throw ApiError.badRequest('Reset token is invalid or has expired');
+    if (!user || user._id.toString() !== payload.userId) throw ApiError.badRequest('Reset token is invalid or has expired');
 
     user.password = newPassword;
     user.passwordResetToken = undefined;
@@ -185,9 +196,9 @@ export const AuthService = {
   },
 
   async changePassword(userId: string, currentPassword: string, newPassword: string): Promise<void> {
-    const user = await UserRepository.findByEmail(
-      (await UserRepository.findById(userId))!.email
-    );
+    const current = await UserRepository.findById(userId);
+    if (!current) throw ApiError.notFound('User not found');
+    const user = await UserRepository.findByEmail(current.email);
     if (!user) throw ApiError.notFound('User not found');
 
     const isMatch = await user.comparePassword(currentPassword);

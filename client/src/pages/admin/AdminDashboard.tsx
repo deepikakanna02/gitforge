@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Routes, Route, Link, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
 import {
   LayoutDashboard, Users, BookOpen, BarChart2,
   Shield, Ban, UserCheck, Trash2, ChevronRight,
@@ -10,24 +9,22 @@ import {
 import { adminApi, getApiError } from '@services/api';
 import { useToast } from '@components/ui/Toast';
 import { User, Repository } from '@/types';
-import { cn, formatCount, formatDate, getAvatarUrl, timeAgo } from '@utils/index';
+import { cn, formatDate, getAvatarUrl, timeAgo } from '@utils/index';
 
 // ─── Overview stats ───────────────────────────────────────────────────────────
 
 const StatCard: React.FC<{ label: string; value: number; icon: React.ReactNode; color: string }> = ({ label, value, icon, color }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 10 }}
-    animate={{ opacity: 1, y: 0 }}
+  <div
     className="card p-5 flex items-center gap-4"
   >
     <div className={cn('w-12 h-12 rounded-xl flex items-center justify-center', color)}>
       {icon}
     </div>
     <div>
-      <p className="text-2xl font-bold text-fg-DEFAULT">{value.toLocaleString()}</p>
+      <p className="text-2xl font-bold text-fg">{value.toLocaleString()}</p>
       <p className="text-sm text-fg-muted">{label}</p>
     </div>
-  </motion.div>
+  </div>
 );
 
 // ─── Dashboard Overview ───────────────────────────────────────────────────────
@@ -55,8 +52,8 @@ const Overview: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card overflow-hidden">
-          <div className="px-4 py-3 border-b border-border-DEFAULT bg-canvas-subtle">
-            <h3 className="font-semibold text-fg-DEFAULT text-sm">Recent Users</h3>
+          <div className="px-4 py-3 border-b border-border bg-canvas-subtle">
+            <h3 className="section-title">Recent users</h3>
           </div>
           <table className="w-full">
             <tbody className="divide-y divide-border-muted">
@@ -65,7 +62,7 @@ const Overview: React.FC = () => {
                   <td className="py-2 px-4">
                     <div className="flex items-center gap-2">
                       <img src={getAvatarUrl(u.avatar, u.username)} alt="" className="w-7 h-7 rounded-full avatar" />
-                      <Link to={`/${u.username}`} className="text-sm font-medium text-fg-DEFAULT hover:text-accent-fg">{u.username}</Link>
+                      <Link to={`/${u.username}`} className="text-sm font-medium text-fg hover:text-accent-fg">{u.username}</Link>
                     </div>
                   </td>
                   <td className="py-2 px-4 text-xs text-fg-subtle text-right">{formatDate(u.createdAt)}</td>
@@ -76,8 +73,8 @@ const Overview: React.FC = () => {
         </div>
 
         <div className="card overflow-hidden">
-          <div className="px-4 py-3 border-b border-border-DEFAULT bg-canvas-subtle">
-            <h3 className="font-semibold text-fg-DEFAULT text-sm">Recent Repositories</h3>
+          <div className="px-4 py-3 border-b border-border bg-canvas-subtle">
+            <h3 className="section-title">Recent repositories</h3>
           </div>
           <table className="w-full">
             <tbody className="divide-y divide-border-muted">
@@ -131,7 +128,7 @@ const UserManagement: React.FC = () => {
       <div className="card overflow-hidden">
         <table className="w-full">
           <thead>
-            <tr className="border-b border-border-DEFAULT bg-canvas-subtle">
+            <tr className="border-b border-border bg-canvas-subtle">
               <th className="text-left px-4 py-3 text-xs font-semibold text-fg-muted uppercase tracking-wider">User</th>
               <th className="text-left px-4 py-3 text-xs font-semibold text-fg-muted uppercase tracking-wider hidden md:table-cell">Role</th>
               <th className="text-left px-4 py-3 text-xs font-semibold text-fg-muted uppercase tracking-wider hidden md:table-cell">Status</th>
@@ -146,7 +143,7 @@ const UserManagement: React.FC = () => {
                   <div className="flex items-center gap-3">
                     <img src={getAvatarUrl(u.avatar, u.username)} alt="" className="w-8 h-8 rounded-full avatar" />
                     <div>
-                      <Link to={`/${u.username}`} className="text-sm font-medium text-fg-DEFAULT hover:text-accent-fg">{u.username}</Link>
+                      <Link to={`/${u.username}`} className="text-sm font-medium text-fg hover:text-accent-fg">{u.username}</Link>
                       <p className="text-xs text-fg-subtle">{u.email}</p>
                     </div>
                   </div>
@@ -204,7 +201,7 @@ const AdminDashboard: React.FC = () => {
     <div className="page-container py-8">
       <div className="flex items-center gap-2 mb-6">
         <Shield className="w-6 h-6 text-accent-fg" />
-        <h1 className="text-xl font-bold text-fg-DEFAULT">Admin Panel</h1>
+        <h1 className="page-title">Admin panel</h1>
       </div>
 
       <div className="flex gap-6">
@@ -229,14 +226,14 @@ const AdminDashboard: React.FC = () => {
         </aside>
 
         {/* Content */}
-        <main className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0">
           <Routes>
             <Route index element={<Overview />} />
             <Route path="users" element={<UserManagement />} />
             <Route path="repositories" element={<div className="card p-8 text-center text-fg-muted">Repository management — same pattern as Users</div>} />
             <Route path="analytics" element={<div className="card p-8 text-center text-fg-muted">Analytics dashboard</div>} />
           </Routes>
-        </main>
+        </div>
       </div>
     </div>
   );

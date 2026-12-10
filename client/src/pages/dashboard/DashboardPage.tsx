@@ -1,157 +1,119 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
-import { Plus, BookOpen, Star, Users, GitCommit, RefreshCw } from 'lucide-react';
-import { usersApi, reposApi } from '@services/api';
+import { Plus, Lock, Search } from 'lucide-react';
+import { usersApi } from '@services/api';
 import { useAuthStore } from '@store/authStore';
 import RepoCard from '@components/repository/RepoCard';
 import ContributionGraph from '@components/profile/ContributionGraph';
-import { SkeletonCard } from '@components/ui/Skeleton';
-import EmptyState from '@components/ui/EmptyState';
-import { getAvatarUrl, formatCount, timeAgo } from '@utils/index';
-import { Repository } from '@/types';
+import ActivityFeed from '@components/activity/ActivityFeed';
+import { getAvatarUrl } from '@utils/index';
+import { Repository, ActivityPage } from '@/types';
+
+interface Dashboard { followingActivity: Repository[]; myRepositories: Repository[]; trending: Repository[] }
+
+const ListSkeleton: React.FC<{ rows?: number }> = ({ rows = 4 }) => (
+  <div className="space-y-3 py-1" aria-busy="true">{[...Array(rows)].map((_, i) => <div key={i} className="skeleton h-4" style={{ width: `${55 + ((i * 13) % 35)}%` }} />)}</div>
+);
 
 const DashboardPage: React.FC = () => {
   const { user } = useAuthStore();
+  const [filter, setFilter] = useState('');
 
-  const { data: dashboard, isLoading } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['dashboard'],
-    queryFn: () => usersApi.getDashboard().then((r) => r.data.data),
+    queryFn: () => usersApi.getDashboard().then((r) => r.data.data as Dashboard),
     enabled: !!user,
   });
-
   const { data: contributions } = useQuery({
     queryKey: ['contributions', user?.username],
     queryFn: () => usersApi.getContributions(user!.username).then((r) => r.data.data?.contributions || []),
     enabled: !!user,
   });
 
-  const { data: trendingData } = useQuery({
-    queryKey: ['trending-repos'],
-    queryFn: () => reposApi.getTrending('weekly').then((r) => r.data.data?.repositories || []),
-  });
+  if (!user) return null;
+  const mine = (data?.myRepositories || []).filter((r) => r.fullName.toLowerCase().includes(filter.toLowerCase()));
 
   return (
     <div className="page-container py-8">
-      <div className="flex gap-8">
-        {/* ─ Left Sidebar ── */}
-        <aside className="hidden lg:block w-72 shrink-0">
-          {user && (
-            <div className="card p-4 mb-4">
-              <Link to={`/${user.username}`}>
-                <img
-                  src={getAvatarUrl(user.avatar, user.username)}
-                  alt={user.username}
-                  className="w-14 h-14 rounded-full avatar mb-3"
-                />
-              </Link>
-              <Link to={`/${user.username}`} className="block no-underline">
-                <p className="font-semibold text-fg-DEFAULT hover:underline">{user.displayName}</p>
-                <p className="text-sm text-fg-muted">{user.username}</p>
-              </Link>
-              {user.bio && <p className="text-sm text-fg-muted mt-2">{user.bio}</p>}
-
-              <div className="flex items-center gap-4 mt-3 text-sm text-fg-muted">
-                <Link to={`/${user.username}?tab=followers`} className="flex items-center gap-1 hover:text-accent-fg no-underline">
-                  <Users className="w-3.5 h-3.5" />
-                  <strong className="text-fg-DEFAULT">{formatCount(user.followers.length)}</strong> followers
-                </Link>
-                <Link to={`/${user.username}?tab=following`} className="hover:text-accent-fg no-underline">
-                  <strong className="text-fg-DEFAULT">{formatCount(user.following.length)}</strong> following
-                </Link>
-              </div>
+      <header className="mb-10 pb-8 border-b border-border-muted flex flex-wrap items-end justify-between gap-6">
+        <div className="min-w-0">
+          <p className="section-title mb-3">Dashboard</p>
+          <h1 className="display-title text-[clamp(2rem,4.6vw,3.5rem)] break-words">
+            Welcome back, <span className="italic text-accent-fg">{user.username}.</span>
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/new" className="btn-primary btn-lg"><Plus className="w-4 h-4" /> New repository</Link>
+          <Link to="/explore" className="btn-secondary btn-lg">Explore projects</Link>
+        </div>
+      </header>
+      <div className="grid lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_17rem] gap-8">
+        {/* Your repositories */}
+        <aside aria-labelledby="your-repos">
+          <div className="flex items-center justify-between mb-3">
+            <h2 id="your-repos" className="section-title">Your repositories</h2>
+            <Link to="/new" className="btn-primary btn-sm"><Plus className="w-3.5 h-3.5" /> New</Link>
+          </div>
+          {(data?.myRepositories.length ?? 0) > 5 && (
+            <div className="relative mb-2">
+              <label htmlFor="repo-filter" className="sr-only">Find a repository</label>
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-fg-subtle" aria-hidden />
+              <input id="repo-filter" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a repository" className="input h-8 pl-8 text-sm" />
             </div>
           )}
-
-          <h3 className="text-xs font-semibold text-fg-subtle uppercase tracking-wider mb-2">Quick Links</h3>
-          <nav className="space-y-0.5 mb-6">
-            <Link to="/new" className="sidebar-item"><Plus className="w-4 h-4" /> New repository</Link>
-            <Link to={`/${user?.username}`} className="sidebar-item"><BookOpen className="w-4 h-4" /> Your repositories</Link>
-            <Link to={`/${user?.username}?tab=stars`} className="sidebar-item"><Star className="w-4 h-4" /> Your stars</Link>
-            <Link to="/explore" className="sidebar-item"><RefreshCw className="w-4 h-4" /> Explore</Link>
-          </nav>
+          {isLoading ? <ListSkeleton /> : isError ? (
+            <p className="text-sm text-fg-muted">Couldn't load your repositories.</p>
+          ) : data!.myRepositories.length === 0 ? (
+            <p className="text-sm text-fg-muted">You don't have any repositories yet. <Link to="/new">Create one</Link> to start sharing a project.</p>
+          ) : (
+            <ul className="space-y-0.5">
+              {mine.map((r) => (
+                <li key={r._id}>
+                  <Link to={`/${r.fullName}`} className="sidebar-item gap-2">
+                    <img src={getAvatarUrl(typeof r.owner === 'object' ? r.owner.avatar : undefined, r.fullName.split('/')[0])} alt="" className="w-4 h-4 avatar" />
+                    <span className="truncate">{r.fullName}</span>
+                    {r.isPrivate && <Lock className="w-3 h-3 text-fg-subtle shrink-0 ml-auto" aria-label="Private" />}
+                  </Link>
+                </li>
+              ))}
+              {mine.length === 0 && <li className="px-3 py-2 text-sm text-fg-muted">No repository matches “{filter}”.</li>}
+            </ul>
+          )}
         </aside>
 
-        {/* ─ Main Content ── */}
-        <main className="flex-1 min-w-0">
-          {/* Contribution graph */}
-          {user && (
-            <div className="card p-4 mb-6">
-              <ContributionGraph contributions={contributions || []} />
-            </div>
-          )}
+        {/* Main column */}
+        <div className="min-w-0 flex flex-col gap-8">
+          <section aria-labelledby="contrib-title" className="card p-4 order-2 lg:order-1">
+            <h2 id="contrib-title" className="sr-only">Your contributions</h2>
+            <ContributionGraph contributions={contributions || []} />
+          </section>
 
-          {/* Following activity */}
-          <div className="mb-6">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-semibold text-fg-DEFAULT">Recent activity</h2>
-            </div>
-
-            {isLoading ? (
-              <div className="space-y-3">
-                {[...Array(5)].map((_, i) => <SkeletonCard key={i} />)}
-              </div>
-            ) : dashboard?.followingActivity?.length > 0 ? (
-              <div className="card divide-y divide-border-DEFAULT">
-                {(dashboard.followingActivity as Repository[]).map((repo) => (
-                  <div key={repo._id} className="px-4">
-                    <RepoCard repo={repo} showOwner variant="default" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyState
-                preset="noActivity"
-                action={{ label: 'Explore repositories', href: '/explore' }}
+          <section aria-labelledby="following-title" className="order-1 lg:order-2">
+            <h2 id="following-title" className="section-title mb-1.5">Activity</h2>
+            <p className="text-sm text-fg-muted mb-4">What people you follow are doing, and what others do in your repositories.</p>
+            <div className="card p-4 sm:p-5">
+              <ActivityFeed
+                queryKey={['activity', 'feed', user._id]}
+                fetchPage={(page) => usersApi.getFeed(page).then((r) => r.data.data as ActivityPage)}
+                emptyTitle={user.following.length ? 'Nothing new yet' : "You're not following anyone yet"}
+                emptyDescription={user.following.length
+                  ? 'When people you follow push, open issues or pull requests, or start projects, it shows up here.'
+                  : 'Follow people from their profile, or add collaborators, to see their work here.'}
               />
-            )}
-          </div>
+            </div>
+          </section>
+        </div>
 
-          {/* My repos */}
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-semibold text-fg-DEFAULT">Your repositories</h2>
-              <Link to="/new" className="btn-primary btn-sm">New</Link>
-            </div>
-            <div className="card divide-y divide-border-DEFAULT">
-              {dashboard?.myRepositories?.length > 0 ? (
-                dashboard.myRepositories.map((repo: Repository) => (
-                  <div key={repo._id} className="px-4">
-                    <RepoCard repo={repo} />
-                  </div>
-                ))
-              ) : (
-                <EmptyState preset="noRepos" action={{ label: 'Create repository', href: '/new' }} />
-              )}
-            </div>
-          </div>
-        </main>
-
-        {/* ─ Right Sidebar ── */}
-        <aside className="hidden xl:block w-80 shrink-0">
-          <div className="sticky top-20">
-            <h3 className="text-xs font-semibold text-fg-subtle uppercase tracking-wider mb-3">Trending repositories</h3>
-            <div className="card divide-y divide-border-DEFAULT">
-              {trendingData?.slice(0, 5).map((repo: Repository, i: number) => (
-                <motion.div
-                  key={repo._id}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                  className="p-3"
-                >
-                  <RepoCard repo={repo} variant="compact" showOwner />
-                </motion.div>
-              ))}
-              {!trendingData && [...Array(5)].map((_, i) => (
-                <div key={i} className="p-3"><div className="skeleton h-4 w-full" /></div>
-              ))}
-            </div>
-            <Link to="/explore" className="text-sm text-accent-fg hover:underline mt-2 inline-block">
-              Explore more →
-            </Link>
-          </div>
+        {/* Most starred */}
+        <aside aria-labelledby="starred-title" className="hidden xl:block">
+          <h2 id="starred-title" className="section-title mb-3">Most starred</h2>
+          {isLoading ? <ListSkeleton rows={5} /> : (
+            <ul className="space-y-1">
+              {(data?.trending || []).map((repo) => <li key={repo._id}><RepoCard repo={repo} variant="compact" showOwner /></li>)}
+            </ul>
+          )}
+          <Link to="/explore" className="text-sm mt-3 inline-block">Explore more projects</Link>
         </aside>
       </div>
     </div>

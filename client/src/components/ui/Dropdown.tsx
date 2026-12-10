@@ -100,7 +100,7 @@ const Dropdown: React.FC<DropdownProps> = ({
             aria-orientation="vertical"
             className={cn(
               'absolute z-50 min-w-[180px] w-max',
-              'bg-canvas-overlay border border-border-DEFAULT rounded-lg shadow-overlay',
+              'bg-canvas-overlay border border-border rounded-lg shadow-overlay',
               'py-1 overflow-hidden',
               positionClasses[position],
               menuClassName
@@ -126,7 +126,7 @@ const Dropdown: React.FC<DropdownProps> = ({
                 'transition-colors duration-100',
                 item.danger
                   ? 'text-danger-fg hover:bg-danger-subtle'
-                  : 'text-fg-DEFAULT hover:bg-canvas-subtle',
+                  : 'text-fg hover:bg-canvas-subtle',
                 item.disabled && 'opacity-50 cursor-not-allowed pointer-events-none'
               );
 

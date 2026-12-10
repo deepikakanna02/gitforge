@@ -1,4 +1,5 @@
-import axios, { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
+import axios from 'axios';
+import type { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '@store/authStore';
 
 const API_BASE_URL = '/api';
@@ -25,51 +26,66 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// ─── Response Interceptor ─────────────────────────────────────────────────────
+// ─── Session refresh ──────────────────────────────────────────────────────────
 
-let isRefreshing = false;
-let failedQueue: { resolve: (value: unknown) => void; reject: (reason?: unknown) => void }[] = [];
+let refreshInFlight: Promise<string> | null = null;
 
-const processQueue = (error: Error | null, token: string | null = null) => {
-  failedQueue.forEach(({ resolve, reject }) => {
-    if (error) reject(error);
-    else resolve(token);
-  });
-  failedQueue = [];
+/**
+ * Exchange the httpOnly refresh cookie for a new access token. Concurrent callers share one
+ * request: refresh tokens rotate, so two parallel refreshes would race. If another tab rotated
+ * the cookie a moment earlier the server answers 401 "retry"; the browser already holds the
+ * new cookie, so one retry succeeds.
+ */
+export const refreshSession = (): Promise<string> => {
+  if (!refreshInFlight) {
+    const attempt = () => api.post<{ data: { accessToken: string } }>('/auth/refresh');
+    refreshInFlight = attempt()
+      .catch(async (err: AxiosError<{ message?: string }>) => {
+        if (err.response?.status === 401 && /retry/i.test(err.response.data?.message ?? '')) {
+          await new Promise((r) => setTimeout(r, 250));
+          return attempt();
+        }
+        throw err;
+      })
+      .then((res) => {
+        const token = res.data.data.accessToken;
+        useAuthStore.getState().setAccessToken(token);
+        return token;
+      })
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+  return refreshInFlight;
 };
+
+// ─── Response Interceptor ─────────────────────────────────────────────────────
 
 api.interceptors.response.use(
   (response: AxiosResponse) => response,
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        }).then((token) => {
-          originalRequest.headers.Authorization = `Bearer ${token}`;
-          return api(originalRequest);
-        });
-      }
+    // Never retry the refresh endpoint itself — prevents infinite loop
+    const isRefreshRequest = originalRequest?.url?.includes('/auth/refresh');
 
+    // Only signed-in sessions are refreshed; anonymous 401s ("sign in to do that") pass through.
+    const hadSession = !!useAuthStore.getState().accessToken;
+    if (error.response?.status === 401 && hadSession && originalRequest && !originalRequest._retry && !isRefreshRequest) {
       originalRequest._retry = true;
-      isRefreshing = true;
-
       try {
-        const response = await api.post<{ data: { accessToken: string } }>('/auth/refresh');
-        const { accessToken } = response.data.data!;
-        useAuthStore.getState().setAccessToken(accessToken);
+        const accessToken = await refreshSession();
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-        processQueue(null, accessToken);
         return api(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError as Error, null);
+        // Only a rejected refresh token ends the session. A rate limit, a network
+        // blip or a server error leaves the person signed in; this request just fails.
+        const status = (refreshError as AxiosError).response?.status;
+        if (status !== 401 && status !== 403) return Promise.reject(error);
         useAuthStore.getState().logout();
-        window.location.href = '/login';
+        const here = window.location.pathname + window.location.search;
+        if (!here.startsWith('/login')) window.location.href = `/login?next=${encodeURIComponent(here)}`;
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
 
@@ -90,6 +106,24 @@ export const getApiError = (error: unknown): string => {
   return 'An unexpected error occurred';
 };
 
+/**
+ * Resolve avatar/upload URLs.
+ * Uploaded files are served by the Express backend at /uploads/...
+ * Since nginx doesn't proxy /uploads to the backend in the current setup,
+ * we construct the full backend URL for any path starting with /uploads/.
+ */
+export const getUploadUrl = (path: string | null | undefined): string => {
+  if (!path) return '';
+  // Already a full URL (http/https) or external avatar — return as-is
+  if (path.startsWith('http://') || path.startsWith('https://')) return path;
+  // Local upload path — prefix with backend origin
+  if (path.startsWith('/uploads/')) {
+    const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+    return `${backendUrl}${path}`;
+  }
+  return path;
+};
+
 // ─── Auth API ─────────────────────────────────────────────────────────────────
 
 export const authApi = {
@@ -100,7 +134,7 @@ export const authApi = {
   logout: () => api.post('/auth/logout'),
   getMe: () => api.get('/auth/me'),
   refresh: () => api.post('/auth/refresh'),
-  verifyEmail: (token: string) => api.get(`/auth/verify-email?token=${token}`),
+  verifyEmail: (token: string) => api.get('/auth/verify-email', { params: { token } }),
   resendVerification: () => api.post('/auth/resend-verification'),
   forgotPassword: (email: string) => api.post('/auth/forgot-password', { email }),
   resetPassword: (data: { token: string; password: string; confirmPassword: string }) =>
@@ -125,10 +159,29 @@ export const usersApi = {
   getStarredRepos: (username: string, page = 1) => api.get(`/users/${username}/starred?page=${page}`),
   getContributions: (username: string) => api.get(`/users/${username}/contributions`),
   getDashboard: () => api.get('/users/me/dashboard'),
+  getActivity: (username: string, page = 1) => api.get(`/users/${username}/activity`, { params: { page } }),
+  getFeed: (page = 1) => api.get('/users/me/feed', { params: { page } }),
   pinRepository: (repoId: string) => api.post('/users/me/pin', { repoId }),
   unpinRepository: (repoId: string) => api.delete(`/users/me/pin/${repoId}`),
-  searchUsers: (q: string, page = 1) => api.get(`/users/search?q=${q}&page=${page}`),
+  searchUsers: (q: string, page = 1) => api.get('/users/search', { params: { q, page } }),
   getTrendingDevelopers: () => api.get('/users/trending'),
+  getOrganizations: (username: string) => api.get(`/users/${username}/organizations`),
+};
+
+// ─── Organizations API ────────────────────────────────────────────────────────
+
+export const orgsApi = {
+  mine: () => api.get('/orgs'),
+  create: (data: { name: string; displayName?: string; description?: string }) => api.post('/orgs', data),
+  get: (org: string) => api.get(`/orgs/${encodeURIComponent(org)}`),
+  update: (org: string, data: Record<string, unknown>) => api.patch(`/orgs/${encodeURIComponent(org)}`, data),
+  remove: (org: string) => api.delete(`/orgs/${encodeURIComponent(org)}`),
+  members: (org: string) => api.get(`/orgs/${encodeURIComponent(org)}/members`),
+  setMember: (org: string, username: string, role: 'owner' | 'member') =>
+    api.put(`/orgs/${encodeURIComponent(org)}/members/${encodeURIComponent(username)}`, { role }),
+  removeMember: (org: string, username: string) =>
+    api.delete(`/orgs/${encodeURIComponent(org)}/members/${encodeURIComponent(username)}`),
+  repositories: (org: string, page = 1) => api.get(`/orgs/${encodeURIComponent(org)}/repositories`, { params: { page } }),
 };
 
 // ─── Repositories API ─────────────────────────────────────────────────────────
@@ -137,33 +190,86 @@ export const reposApi = {
   create: (data: Record<string, unknown>) => api.post('/repositories', data),
   getByFullName: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}`),
   getFiles: (owner: string, repo: string, branch = 'main', path = '') =>
-    api.get(`/repositories/${owner}/${repo}/files?branch=${branch}&path=${encodeURIComponent(path)}`),
+    api.get(`/repositories/${owner}/${repo}/files`, { params: { branch, path } }),
   getFile: (owner: string, repo: string, branch: string, path: string) =>
-    api.get(`/repositories/${owner}/${repo}/file?branch=${branch}&path=${encodeURIComponent(path)}`),
+    api.get(`/repositories/${owner}/${repo}/file`, { params: { branch, path } }),
   createOrUpdateFile: (owner: string, repo: string, data: Record<string, unknown>) =>
     api.post(`/repositories/${owner}/${repo}/files`, data),
   deleteFile: (owner: string, repo: string, data: Record<string, unknown>) =>
     api.delete(`/repositories/${owner}/${repo}/files`, { data }),
   getCommits: (owner: string, repo: string, branch = 'main', page = 1) =>
-    api.get(`/repositories/${owner}/${repo}/commits?branch=${branch}&page=${page}`),
+    api.get(`/repositories/${owner}/${repo}/commits`, { params: { branch, page } }),
+  getCommit: (owner: string, repo: string, sha: string) =>
+    api.get(`/repositories/${owner}/${repo}/commits/${encodeURIComponent(sha)}`),
+  compare: (owner: string, repo: string, base: string, head: string) =>
+    api.get(`/repositories/${owner}/${repo}/compare`, { params: { base, head } }),
   star: (owner: string, repo: string) => api.post(`/repositories/${owner}/${repo}/star`),
   fork: (owner: string, repo: string) => api.post(`/repositories/${owner}/${repo}/fork`),
   getUserRepos: (username: string, page = 1) =>
     api.get(`/repositories/user/${username}?page=${page}`),
   getTrending: (period = 'weekly', language?: string) =>
-    api.get(`/repositories/trending?period=${period}${language ? `&language=${language}` : ''}`),
+    api.get('/repositories/trending', { params: { period, language } }),
   search: (q: string, filters: Record<string, string>, page = 1) => {
     const params = new URLSearchParams({ q, page: String(page), ...filters });
     return api.get(`/repositories/search?${params.toString()}`);
   },
+  listBranches: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/branches`),
+  getActivity: (owner: string, repo: string, page = 1) =>
+    api.get(`/repositories/${owner}/${repo}/activity`, { params: { page } }),
   createBranch: (owner: string, repo: string, data: { branchName: string; fromBranch?: string }) =>
     api.post(`/repositories/${owner}/${repo}/branches`, data),
   deleteBranch: (owner: string, repo: string, branch: string) =>
-    api.delete(`/repositories/${owner}/${repo}/branches/${branch}`),
+    api.delete(`/repositories/${owner}/${repo}/branches/${encodeURIComponent(branch)}`),
   updateSettings: (owner: string, repo: string, data: Record<string, unknown>) =>
     api.patch(`/repositories/${owner}/${repo}/settings`, data),
   delete: (owner: string, repo: string) => api.delete(`/repositories/${owner}/${repo}`),
+  transfer: (owner: string, repo: string, newOwner: string) =>
+    api.post(`/repositories/${owner}/${repo}/transfer`, { newOwner }),
+  listCollaborators: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/collaborators`),
+  setCollaborator: (owner: string, repo: string, data: { username: string; permission: string }) =>
+    api.put(`/repositories/${owner}/${repo}/collaborators`, data),
+  removeCollaborator: (owner: string, repo: string, username: string) =>
+    api.delete(`/repositories/${owner}/${repo}/collaborators/${encodeURIComponent(username)}`),
+
+  // Tags and releases. Tag names may contain "/", so they are encoded as one path segment.
+  listTags: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/tags`),
+  createTag: (owner: string, repo: string, data: { name: string; branch?: string; message?: string }) =>
+    api.post(`/repositories/${owner}/${repo}/tags`, data),
+  deleteTag: (owner: string, repo: string, tag: string) =>
+    api.delete(`/repositories/${owner}/${repo}/tags/${encodeURIComponent(tag)}`),
+  listReleases: (owner: string, repo: string, page = 1) =>
+    api.get(`/repositories/${owner}/${repo}/releases`, { params: { page } }),
+  getRelease: (owner: string, repo: string, tag: string) =>
+    api.get(`/repositories/${owner}/${repo}/releases/${encodeURIComponent(tag)}`),
+  createRelease: (owner: string, repo: string, data: ReleaseDraft & { tagName: string; target?: string }) =>
+    api.post(`/repositories/${owner}/${repo}/releases`, data),
+  updateRelease: (owner: string, repo: string, tag: string, data: Partial<ReleaseDraft>) =>
+    api.patch(`/repositories/${owner}/${repo}/releases/${encodeURIComponent(tag)}`, data),
+  deleteRelease: (owner: string, repo: string, tag: string) =>
+    api.delete(`/repositories/${owner}/${repo}/releases/${encodeURIComponent(tag)}`),
+  /** The files of a branch or tag as a zip. Fetched with the session's token, so private repositories work. */
+  downloadArchive: (owner: string, repo: string, ref: string) =>
+    api.get<Blob>(`/repositories/${owner}/${repo}/archive`, { params: { ref }, responseType: 'blob' }),
+
+  // Webhooks (admin only)
+  listHooks: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/hooks`),
+  createHook: (owner: string, repo: string, data: { url: string; events: string[]; active?: boolean; secret?: string }) =>
+    api.post(`/repositories/${owner}/${repo}/hooks`, data),
+  updateHook: (owner: string, repo: string, id: string, data: { url?: string; events?: string[]; active?: boolean; secret?: string }) =>
+    api.patch(`/repositories/${owner}/${repo}/hooks/${id}`, data),
+  deleteHook: (owner: string, repo: string, id: string) => api.delete(`/repositories/${owner}/${repo}/hooks/${id}`),
+  listHookDeliveries: (owner: string, repo: string, id: string) => api.get(`/repositories/${owner}/${repo}/hooks/${id}/deliveries`),
+  pingHook: (owner: string, repo: string, id: string) => api.post(`/repositories/${owner}/${repo}/hooks/${id}/pings`),
+  redeliverHook: (owner: string, repo: string, id: string, deliveryId: string) =>
+    api.post(`/repositories/${owner}/${repo}/hooks/${id}/deliveries/${deliveryId}/attempts`),
 };
+
+export interface ReleaseDraft {
+  name?: string;
+  body?: string;
+  draft?: boolean;
+  prerelease?: boolean;
+}
 
 // ─── Issues API ───────────────────────────────────────────────────────────────
 
@@ -180,14 +286,25 @@ export const issuesApi = {
     api.patch(`/repositories/${owner}/${repo}/issues/${number}`, data),
   toggleState: (owner: string, repo: string, number: number, reason?: string) =>
     api.post(`/repositories/${owner}/${repo}/issues/${number}/state`, { reason }),
+  setState: (owner: string, repo: string, number: number, state: 'open' | 'closed', reason?: string) =>
+    api.post(`/repositories/${owner}/${repo}/issues/${number}/state`, { state, reason }),
   addComment: (owner: string, repo: string, number: number, body: string) =>
     api.post(`/repositories/${owner}/${repo}/issues/${number}/comments`, { body }),
   listLabels: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/issues/labels`),
   createLabel: (owner: string, repo: string, data: Record<string, unknown>) =>
     api.post(`/repositories/${owner}/${repo}/issues/labels`, data),
-  listMilestones: (owner: string, repo: string) => api.get(`/repositories/${owner}/${repo}/issues/milestones`),
+  updateLabel: (owner: string, repo: string, id: string, data: Record<string, unknown>) =>
+    api.patch(`/repositories/${owner}/${repo}/issues/labels/${id}`, data),
+  deleteLabel: (owner: string, repo: string, id: string) =>
+    api.delete(`/repositories/${owner}/${repo}/issues/labels/${id}`),
+  listMilestones: (owner: string, repo: string, state: 'open' | 'closed' | 'all' = 'all') =>
+    api.get(`/repositories/${owner}/${repo}/issues/milestones`, { params: { state } }),
   createMilestone: (owner: string, repo: string, data: Record<string, unknown>) =>
     api.post(`/repositories/${owner}/${repo}/issues/milestones`, data),
+  updateMilestone: (owner: string, repo: string, number: number, data: Record<string, unknown>) =>
+    api.patch(`/repositories/${owner}/${repo}/issues/milestones/${number}`, data),
+  deleteMilestone: (owner: string, repo: string, number: number) =>
+    api.delete(`/repositories/${owner}/${repo}/issues/milestones/${number}`),
 };
 
 // ─── Pull Requests API ────────────────────────────────────────────────────────
@@ -199,12 +316,16 @@ export const pullsApi = {
   },
   get: (owner: string, repo: string, number: number) =>
     api.get(`/repositories/${owner}/${repo}/pulls/${number}`),
+  files: (owner: string, repo: string, number: number) =>
+    api.get(`/repositories/${owner}/${repo}/pulls/${number}/files`),
   create: (owner: string, repo: string, data: Record<string, unknown>) =>
     api.post(`/repositories/${owner}/${repo}/pulls`, data),
   merge: (owner: string, repo: string, number: number, mergeMethod = 'merge') =>
     api.post(`/repositories/${owner}/${repo}/pulls/${number}/merge`, { mergeMethod }),
   toggleState: (owner: string, repo: string, number: number) =>
     api.post(`/repositories/${owner}/${repo}/pulls/${number}/state`),
+  setState: (owner: string, repo: string, number: number, state: 'open' | 'closed') =>
+    api.post(`/repositories/${owner}/${repo}/pulls/${number}/state`, { state }),
   review: (owner: string, repo: string, number: number, data: { state: string; body?: string }) =>
     api.post(`/repositories/${owner}/${repo}/pulls/${number}/reviews`, data),
   addComment: (owner: string, repo: string, number: number, data: Record<string, unknown>) =>

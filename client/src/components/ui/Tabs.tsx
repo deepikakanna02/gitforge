@@ -40,7 +40,7 @@ export const TabList: React.FC<TabListProps> = ({ children, className, bordered 
   <div
     className={cn(
       'flex items-center overflow-x-auto no-scrollbar',
-      bordered && 'border-b border-border-DEFAULT',
+      bordered && 'border-b border-border',
       className
     )}
   >

@@ -33,7 +33,6 @@ const PALETTE = [
   'bg-accent-emphasis',
   'bg-success-emphasis',
   'bg-done-emphasis',
-  'bg-warning-emphasis',
   'bg-danger-emphasis',
   'bg-sponsors-emphasis',
 ];
@@ -87,7 +86,7 @@ const Avatar: React.FC<AvatarProps> = ({
       {showFallback ? (
         <span
           className={cn(
-            'avatar flex items-center justify-center font-semibold text-white select-none',
+            'avatar flex items-center justify-center font-semibold text-fg-onEmphasis select-none',
             config.class,
             config.fontSize,
             colorClass

@@ -4,7 +4,7 @@ export interface INotification extends Document {
   _id: mongoose.Types.ObjectId;
   recipient: mongoose.Types.ObjectId;
   sender?: mongoose.Types.ObjectId;
-  type: 'follow' | 'star' | 'fork' | 'issue' | 'issue_comment' | 'pull_request' | 'pr_comment' | 'pr_review' | 'mention' | 'repository' | 'release';
+  type: 'follow' | 'star' | 'fork' | 'issue' | 'issue_comment' | 'pull_request' | 'pr_comment' | 'pr_review' | 'mention' | 'repository' | 'release' | 'organization';
   title: string;
   message: string;
   link: string;
@@ -23,7 +23,7 @@ const notificationSchema = new Schema<INotification>(
     sender: { type: Schema.Types.ObjectId, ref: 'User' },
     type: {
       type: String,
-      enum: ['follow', 'star', 'fork', 'issue', 'issue_comment', 'pull_request', 'pr_comment', 'pr_review', 'mention', 'repository', 'release'],
+      enum: ['follow', 'star', 'fork', 'issue', 'issue_comment', 'pull_request', 'pr_comment', 'pr_review', 'mention', 'repository', 'release', 'organization'],
       required: true,
     },
     title: { type: String, required: true },

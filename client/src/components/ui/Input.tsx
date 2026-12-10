@@ -49,7 +49,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <label
             htmlFor={inputId}
             className={cn(
-              'text-sm font-medium text-fg-DEFAULT',
+              'text-sm font-medium text-fg',
               disabled && 'opacity-50',
               labelClassName
             )}
@@ -146,7 +146,7 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           <label
             htmlFor={textareaId}
             className={cn(
-              'text-sm font-medium text-fg-DEFAULT',
+              'text-sm font-medium text-fg',
               disabled && 'opacity-50',
               labelClassName
             )}

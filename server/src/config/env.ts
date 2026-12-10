@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import path from 'path';
 import { z } from 'zod';
@@ -12,9 +13,9 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 chars'),
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
-  JWT_EMAIL_SECRET: z.string().min(32).default('email-secret-key-at-least-32-chars-long'),
+  JWT_EMAIL_SECRET: z.string().min(32).optional(),
   JWT_EMAIL_EXPIRES_IN: z.string().default('24h'),
-  JWT_RESET_SECRET: z.string().min(32).default('reset-secret-key-at-least-32-chars-long'),
+  JWT_RESET_SECRET: z.string().min(32).optional(),
   JWT_RESET_EXPIRES_IN: z.string().default('1h'),
   SMTP_HOST: z.string().default('smtp.gmail.com'),
   SMTP_PORT: z.string().default('587'),
@@ -26,9 +27,11 @@ const envSchema = z.object({
   UPLOAD_DIR: z.string().default('uploads'),
   MAX_FILE_SIZE: z.string().default('10485760'),
   RATE_LIMIT_WINDOW_MS: z.string().default('900000'),
-  RATE_LIMIT_MAX: z.string().default('100'),
+  RATE_LIMIT_MAX: z.string().default('1000'),
   BCRYPT_SALT_ROUNDS: z.string().default('12'),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
+  /** Include stack traces in 5xx responses. Never enable in production. */
+  EXPOSE_STACK: z.enum(['true', 'false']).default('false'),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
@@ -38,5 +41,21 @@ if (!parsedEnv.success) {
   process.exit(1);
 }
 
-export const env = parsedEnv.data;
+// Email-verification and password-reset tokens must be signed with real secrets in
+// production. In development a random per-process secret is used instead of a
+// hard-coded one (links stop working after a restart, which is acceptable locally).
+const missingTokenSecrets = (['JWT_EMAIL_SECRET', 'JWT_RESET_SECRET'] as const).filter((k) => !parsedEnv.data[k]);
+if (missingTokenSecrets.length && parsedEnv.data.NODE_ENV === 'production') {
+  console.error(`❌ Missing required secrets: ${missingTokenSecrets.join(', ')}`);
+  process.exit(1);
+}
+if (missingTokenSecrets.length && parsedEnv.data.NODE_ENV !== 'test') {
+  console.warn(`⚠️  ${missingTokenSecrets.join(', ')} not set; using a random secret for this process.`);
+}
+
+export const env = {
+  ...parsedEnv.data,
+  JWT_EMAIL_SECRET: parsedEnv.data.JWT_EMAIL_SECRET ?? crypto.randomBytes(32).toString('hex'),
+  JWT_RESET_SECRET: parsedEnv.data.JWT_RESET_SECRET ?? crypto.randomBytes(32).toString('hex'),
+};
 export type Env = typeof env;

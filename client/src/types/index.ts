@@ -80,6 +80,8 @@ export interface Collaborator {
 export interface RepoTag {
   name: string;
   commitSha: string;
+  branch?: string;
+  message?: string;
   createdAt: string;
 }
 
@@ -141,6 +143,44 @@ export interface CommitFile {
   additions: number;
   deletions: number;
   oldPath?: string;
+  /** Line changes. Absent on commits made before per-commit diffs were recorded. */
+  hunks?: Hunk[];
+  omitted?: 'too_large' | 'binary';
+  /** Branch compare only: both branches changed this file. */
+  conflict?: boolean;
+}
+
+/** One line of a hunk: ' ' context, '+' added, '-' removed. */
+export type HunkLine = [' ' | '+' | '-', string];
+
+export interface Hunk {
+  oldStart: number;
+  oldLines: number;
+  newStart: number;
+  newLines: number;
+  lines: HunkLine[];
+}
+
+export type CommitSummary = Pick<Commit, '_id' | 'sha' | 'shortSha' | 'message' | 'author' | 'createdAt' | 'additions' | 'deletions' | 'filesChanged'>;
+
+export interface Comparison {
+  base: string;
+  head: string;
+  additions: number;
+  deletions: number;
+  changedFiles: number;
+  conflicts: string[];
+  hasMergeBase: boolean;
+  files: CommitFile[];
+  commits: CommitSummary[];
+}
+
+export interface PullFiles extends Partial<Comparison> {
+  source: 'branches' | 'merge_commit' | 'missing_branch';
+  recorded: boolean;
+  files: CommitFile[];
+  commits: CommitSummary[];
+  mergeCommit?: { sha: string; shortSha: string } | null;
 }
 
 // ─── Issue Types ──────────────────────────────────────────────────────────────
@@ -174,6 +214,64 @@ export interface Label {
   color: string;
   repository: string;
   isDefault: boolean;
+  /** Open issues carrying this label (from the label list). */
+  openIssues?: number;
+}
+
+export interface BranchInfo {
+  name: string;
+  isDefault: boolean;
+  commit: {
+    sha: string;
+    shortSha: string;
+    message: string;
+    date: string;
+    author: { name: string; user: Pick<User, '_id' | 'username' | 'displayName' | 'avatar'> | null };
+  } | null;
+  pullRequest: { number: number; title: string; base: string } | null;
+}
+
+export type ActivityType =
+  | 'repo_created' | 'repo_forked' | 'push' | 'branch_created' | 'branch_deleted'
+  | 'issue_opened' | 'issue_closed' | 'issue_reopened'
+  | 'pr_opened' | 'pr_merged' | 'pr_closed' | 'pr_reopened' | 'starred' | 'release_published';
+
+/** A tag as listed by GET /tags. */
+export interface TagInfo {
+  name: string;
+  branch: string | null;
+  message: string;
+  createdAt: string;
+  commit: { sha: string; shortSha: string; message?: string; date?: string };
+  release: { name: string; isDraft: boolean } | null;
+}
+
+export interface ReleaseInfo {
+  _id: string;
+  tagName: string;
+  name: string;
+  body: string;
+  isDraft: boolean;
+  isPrerelease: boolean;
+  isLatest: boolean;
+  author: Pick<User, '_id' | 'username' | 'displayName' | 'avatar'>;
+  publishedAt?: string;
+  createdAt: string;
+  tag: { name: string; branch: string | null; commitSha: string; shortSha: string; commitMessage: string | null } | null;
+}
+
+export interface ActivityEvent {
+  _id: string;
+  type: ActivityType;
+  actor: Pick<User, '_id' | 'username' | 'displayName' | 'avatar'>;
+  repository: { _id: string; name: string; fullName: string; isPrivate: boolean };
+  payload: { number?: number; title?: string; branch?: string; sha?: string; message?: string; from?: string };
+  createdAt: string;
+}
+
+export interface ActivityPage {
+  events: ActivityEvent[];
+  hasMore: boolean;
 }
 
 export interface Milestone {
@@ -185,6 +283,7 @@ export interface Milestone {
   repository: string;
   creator: User;
   dueDate?: string;
+  closedAt?: string;
   openIssues: number;
   closedIssues: number;
   createdAt: string;
@@ -260,7 +359,7 @@ export interface Notification {
   _id: string;
   recipient: string;
   sender?: User;
-  type: 'follow' | 'star' | 'fork' | 'issue' | 'issue_comment' | 'pull_request' | 'pr_comment' | 'pr_review' | 'mention' | 'repository' | 'release';
+  type: 'follow' | 'star' | 'fork' | 'issue' | 'issue_comment' | 'pull_request' | 'pr_comment' | 'pr_review' | 'mention' | 'repository' | 'release' | 'organization';
   title: string;
   message: string;
   link: string;
@@ -356,4 +455,53 @@ export interface TabItem {
 export interface BreadcrumbItem {
   label: string;
   href?: string;
+}
+
+// ─── Permissions (returned by GET /repositories/:owner/:repo) ─────────────────
+
+export interface RepoPermissions {
+  role: 'none' | 'read' | 'triage' | 'write' | 'admin' | 'owner';
+  canWrite: boolean;
+  canTriage: boolean;
+  canAdmin: boolean;
+  isOwner: boolean;
+}
+
+export type OrgRole = 'owner' | 'member';
+export type OrgRepoPermission = 'none' | 'read' | 'triage' | 'write' | 'admin';
+
+export interface Organization {
+  _id: string;
+  name: string;
+  username: string;
+  displayName: string;
+  description: string;
+  avatar: string;
+  website: string;
+  location: string;
+  email: string;
+  membersCount: number;
+  repositoriesCount: number;
+  createdAt: string;
+  /** Only returned to owners. */
+  defaultRepoPermission?: OrgRepoPermission;
+  membersCanCreateRepos?: boolean;
+  viewerRole: OrgRole | null;
+}
+
+export interface OrgMembership {
+  _id: string;
+  name: string;
+  username: string;
+  displayName: string;
+  avatar: string;
+  description: string;
+  role: OrgRole;
+  canCreateRepos?: boolean;
+}
+
+export interface OrgMember {
+  user: Pick<User, '_id' | 'username' | 'displayName' | 'avatar'>;
+  role: OrgRole;
+  joinedAt: string;
 }

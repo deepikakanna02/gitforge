@@ -129,7 +129,7 @@ const Modal: React.FC<ModalProps> = ({
           <motion.div
             ref={panelRef}
             className={cn(
-              'relative z-10 w-full bg-canvas-subtle border border-border-DEFAULT rounded-lg shadow-overlay',
+              'relative z-10 w-full bg-canvas-subtle border border-border rounded-lg shadow-overlay',
               'flex flex-col',
               size === 'full' ? 'overflow-hidden' : 'max-h-[90vh] overflow-y-auto',
               sizeClasses[size],
@@ -142,11 +142,11 @@ const Modal: React.FC<ModalProps> = ({
           >
             {/* Header */}
             {(title || !hideCloseButton) && (
-              <div className="flex items-center justify-between px-5 py-4 border-b border-border-DEFAULT shrink-0">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
                 {title && (
                   <h2
                     id="modal-title"
-                    className="text-base font-semibold text-fg-DEFAULT"
+                    className="text-base font-semibold text-fg"
                   >
                     {title}
                   </h2>

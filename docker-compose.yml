@@ -1,4 +1,4 @@
-version: '3.9'
+
 
 services:
   # ── MongoDB ──────────────────────────────────────────────────────────────────
@@ -62,7 +62,7 @@ services:
     networks:
       - gitforge-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/api/health"]
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:5000/api/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
       interval: 30s
       timeout: 10s
       retries: 3

@@ -1,237 +1,272 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  GitMerge, GitPullRequest, XCircle, Check, X,
-  AlertCircle, MessageSquare, Loader2, ChevronDown
-} from 'lucide-react';
+import { GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, Check, X, MessageSquare, FileDiff, ArrowLeft, AlertTriangle, GitCommitHorizontal } from 'lucide-react';
 import { pullsApi, getApiError } from '@services/api';
 import { useAuthStore } from '@store/authStore';
 import { PullRequest, Comment } from '@/types';
-import { cn, timeAgo, formatDate, getAvatarUrl } from '@utils/index';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { cn, timeAgo, getAvatarUrl } from '@utils/index';
 import { useToast } from '@components/ui/Toast';
-import { Tabs, Tab, TabList, TabPanels, TabPanel } from '@components/ui/Tabs';
+import { LabelChip } from '@components/repository/Items';
+import { Timeline, TimelineComment, TimelineEvent, CommentComposer, SideSection } from '@components/repository/Timeline';
+import { StatePill } from './IssuePage';
+import { PullFilesTab, PullCommitsTab } from '@components/repository/PullFiles';
+import { groupThreads, LineCommentsApi, LineCommentsProvider, ConversationThread } from '@components/repository/LineComments';
 
-const StateBadge: React.FC<{ state: string }> = ({ state }) => {
-  const configs = {
-    open: { icon: <GitPullRequest className="w-3.5 h-3.5" />, label: 'Open', cls: 'badge-success' },
-    merged: { icon: <GitMerge className="w-3.5 h-3.5" />, label: 'Merged', cls: 'badge-done' },
-    closed: { icon: <XCircle className="w-3.5 h-3.5" />, label: 'Closed', cls: 'badge-danger' },
-  };
-  const c = configs[state as keyof typeof configs] || configs.open;
-  return <span className={cn('badge px-3 py-1', c.cls)}>{c.icon} {c.label}</span>;
-};
+interface PullPermissions { canMerge: boolean; canClose: boolean; canReview: boolean; canComment: boolean }
+
+const MERGE_METHODS = [
+  { value: 'merge', label: 'Create a merge commit' },
+  { value: 'squash', label: 'Squash and merge' },
+  { value: 'rebase', label: 'Rebase and merge' },
+];
+
+type ConversationItem = { kind: 'comment'; comment: Comment; at: string } | { kind: 'thread'; thread: ReturnType<typeof groupThreads>[number]; at: string };
+
+/** Plain comments and line threads in time order; replies live inside their thread. */
+function conversationItems(comments: Comment[], threads: ReturnType<typeof groupThreads>): ConversationItem[] {
+  const inThreads = new Set(threads.flatMap((t) => [t.root._id, ...t.replies.map((r) => r._id)]));
+  const items: ConversationItem[] = [
+    ...comments.filter((c) => !inThreads.has(c._id)).map((c) => ({ kind: 'comment' as const, comment: c, at: c.createdAt })),
+    ...threads.map((t) => ({ kind: 'thread' as const, thread: t, at: t.root.createdAt })),
+  ];
+  return items.sort((a, b) => a.at.localeCompare(b.at));
+}
 
 const PullRequestPage: React.FC = () => {
   const { owner, repo, number } = useParams<{ owner: string; repo: string; number: string }>();
+  const num = Number(number);
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
-  const { success, error } = useToast();
+  const toast = useToast();
   const [comment, setComment] = useState('');
   const [mergeMethod, setMergeMethod] = useState('merge');
+  const [tab, setTab] = useState<'conversation' | 'commits' | 'files'>('conversation');
+  const [mergeError, setMergeError] = useState('');
+  const key = ['pr', owner, repo, number];
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['pr', owner, repo, number],
-    queryFn: () => pullsApi.get(owner!, repo!, parseInt(number!)).then((r) => r.data.data),
+  const { data, isLoading, isError } = useQuery({
+    queryKey: key,
+    queryFn: () => pullsApi.get(owner!, repo!, num).then((r) => r.data.data),
     enabled: !!owner && !!repo && !!number,
+    retry: false,
   });
+  const pr: PullRequest | undefined = data?.pullRequest;
+  const comments: Comment[] = useMemo(() => data?.comments || [], [data?.comments]);
+  const perms: PullPermissions | undefined = data?.permissions;
+  const threads = useMemo(() => groupThreads(comments), [comments]);
 
-  const pr: PullRequest | null = data?.pullRequest || null;
-  const comments: Comment[] = data?.comments || [];
-
-  const commentMutation = useMutation({
-    mutationFn: () => pullsApi.addComment(owner!, repo!, parseInt(number!), { body: comment }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['pr', owner, repo, number] });
-      setComment('');
-      success('Comment added!');
-    },
-    onError: (err) => error(getApiError(err)),
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: key });
+    queryClient.invalidateQueries({ queryKey: ['pulls', owner, repo] });
+    queryClient.invalidateQueries({ queryKey: ['pr-count', owner, repo] });
+  };
+  const addComment = useMutation({
+    mutationFn: () => pullsApi.addComment(owner!, repo!, num, { body: comment }),
+    onSuccess: () => { setComment(''); refresh(); },
+    onError: (err) => toast.error(getApiError(err)),
   });
+  const postLineComment = (payload: Record<string, unknown>) =>
+    pullsApi.addComment(owner!, repo!, num, payload)
+      .then(() => queryClient.invalidateQueries({ queryKey: key }))
+      .catch((err) => { toast.error(getApiError(err)); throw err; });
+  const lineComments: LineCommentsApi = {
+    threads,
+    user,
+    canComment: !!user && !!perms?.canComment,
+    add: (v) => postLineComment(v),
+    reply: (rootId, body) => postLineComment({ body, replyTo: rootId }),
+  };
 
-  const mergeMutation = useMutation({
-    mutationFn: () => pullsApi.merge(owner!, repo!, parseInt(number!), mergeMethod),
+  const merge = useMutation({
+    mutationFn: () => pullsApi.merge(owner!, repo!, num, mergeMethod),
+    onMutate: () => setMergeError(''),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['pr', owner, repo, number] });
-      success('Pull request merged!');
+      refresh();
+      queryClient.invalidateQueries({ queryKey: ['repo-files', owner, repo] });
+      queryClient.invalidateQueries({ queryKey: ['commits', owner, repo] });
+      toast.success('Pull request merged');
     },
-    onError: (err) => error(getApiError(err)),
+    onError: (err) => setMergeError(getApiError(err)),
   });
-
-  const reviewMutation = useMutation({
-    mutationFn: (reviewState: string) =>
-      pullsApi.review(owner!, repo!, parseInt(number!), { state: reviewState }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['pr', owner, repo, number] });
-      success('Review submitted!');
-    },
+  const review = useMutation({
+    mutationFn: (state: 'approved' | 'changes_requested') => pullsApi.review(owner!, repo!, num, { state, body: comment.trim() || undefined }),
+    onSuccess: (_r, state) => { setComment(''); refresh(); toast.success(state === 'approved' ? 'Approved' : 'Changes requested'); },
+    onError: (err) => toast.error(getApiError(err)),
+  });
+  const setState = useMutation({
+    mutationFn: (state: 'open' | 'closed') => pullsApi.setState(owner!, repo!, num, state),
+    onSuccess: refresh,
+    onError: (err) => toast.error(getApiError(err)),
   });
 
   if (isLoading) {
-    return <div className="page-container py-6"><div className="skeleton h-10 w-3/4 mb-4" /><div className="skeleton h-40 w-full" /></div>;
+    return <div className="page-container py-6" aria-busy="true"><div className="skeleton h-8 w-2/3 mb-3" /><div className="skeleton h-5 w-80 mb-8" /><div className="skeleton h-40 w-full max-w-3xl" /></div>;
   }
-
-  if (!pr) {
+  if (isError || !pr) {
     return (
-      <div className="page-container py-16 text-center">
-        <h1 className="text-xl font-bold text-fg-DEFAULT mb-2">Pull request not found</h1>
-        <Link to={`/${owner}/${repo}/pull`} className="btn-primary btn">Back to pull requests</Link>
+      <div className="page-container py-20 text-center">
+        <h1 className="display-title text-2xl mb-3">Pull request #{number} doesn't exist</h1>
+        <p className="text-fg-muted mb-6">It may have been deleted, or the number is wrong.</p>
+        <Link to={`/${owner}/${repo}/pull`} className="btn-secondary">All pull requests</Link>
       </div>
     );
   }
 
-  const isOwner = user?.username === owner;
-  const isAuthor = user?.username === pr.author.username;
-  const canMerge = isOwner && pr.state === 'open';
-  const canReview = !isAuthor && user && pr.state === 'open';
+  const open = pr.state === 'open';
+  const approvals = pr.reviewers.filter((r) => r.state === 'approved').length;
+  const changesRequested = pr.reviewers.some((r) => r.state === 'changes_requested');
 
   return (
     <div className="page-container py-6">
-      {/* Title */}
-      <div className="mb-5">
-        <h1 className="text-2xl font-bold text-fg-DEFAULT mb-2">{pr.title}</h1>
-        <div className="flex items-center gap-3 flex-wrap">
-          <StateBadge state={pr.state} />
-          <span className="text-sm text-fg-muted">
-            <Link to={`/${pr.author.username}`} className="font-medium text-fg-DEFAULT hover:text-accent-fg">
-              {pr.author.username}
-            </Link>{' '}
-            wants to merge into{' '}
-            <code className="badge-default badge font-mono">{pr.base.branch}</code>
-            {' '}from{' '}
-            <code className="badge-accent badge font-mono">{pr.head.branch}</code>
-            {' '}· {timeAgo(pr.createdAt)}
-          </span>
+      <header className="mb-4">
+        <h1 className="content-title text-[1.75rem] mb-3 break-words">{pr.title} <span className="text-fg-muted font-normal">#{pr.number}</span></h1>
+        <div className="flex flex-wrap items-center gap-3">
+          {pr.state === 'merged' ? <StatePill tone="done" icon={<GitMerge className="w-4 h-4" />}>Merged</StatePill>
+            : pr.state === 'closed' ? <StatePill tone="closed" icon={<GitPullRequestClosed className="w-4 h-4" />}>Closed</StatePill>
+            : pr.isDraft ? <StatePill tone="muted" icon={<GitPullRequestDraft className="w-4 h-4" />}>Draft</StatePill>
+            : <StatePill tone="open" icon={<GitPullRequest className="w-4 h-4" />}>Open</StatePill>}
+          <p className="text-sm text-fg-muted flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <Link to={`/${pr.author.username}`} className="font-semibold text-fg">{pr.author.username}</Link>
+            {pr.state === 'merged' ? 'merged' : 'wants to merge'} {pr.commits > 0 && <>{pr.commits} {pr.commits === 1 ? 'commit' : 'commits'}</>} into
+            <code className="badge-accent">{pr.base.branch}</code> from <code className="badge-accent">{pr.head.branch}</code>
+          </p>
         </div>
+      </header>
+
+      <div role="tablist" aria-label="Pull request" className="tab-rail mb-6">
+        <button role="tab" aria-selected={tab === 'conversation'} className={cn('tab-item', tab === 'conversation' && 'active')} onClick={() => setTab('conversation')}>
+          <MessageSquare className="w-4 h-4" /> Conversation <span className="tab-counter">{comments.length}</span>
+        </button>
+        <button role="tab" aria-selected={tab === 'commits'} className={cn('tab-item', tab === 'commits' && 'active')} onClick={() => setTab('commits')}>
+          <GitCommitHorizontal className="w-4 h-4" /> Commits
+        </button>
+        <button role="tab" aria-selected={tab === 'files'} className={cn('tab-item', tab === 'files' && 'active')} onClick={() => setTab('files')}>
+          <FileDiff className="w-4 h-4" /> Files changed <span className="tab-counter">{pr.changedFiles}</span>
+        </button>
+        <span className="ml-auto self-center text-xs tabular hidden sm:flex gap-2 pb-2">
+          <span className="text-success-fg">+{pr.additions}</span><span className="text-danger-fg">−{pr.deletions}</span>
+        </span>
       </div>
 
-      <Tabs defaultTab="conversation">
-        <TabList className="mb-6">
-          <Tab id="conversation" icon={<MessageSquare className="w-4 h-4" />} count={comments.length}>Conversation</Tab>
-          <Tab id="files">Files changed</Tab>
-        </TabList>
+      {tab === 'files' ? (
+        <PullFilesTab owner={owner!} repo={repo!} pr={pr} lineComments={lineComments} />
+      ) : tab === 'commits' ? (
+        <PullCommitsTab owner={owner!} repo={repo!} pr={pr} />
+      ) : (
+        <div className="grid lg:grid-cols-[minmax(0,1fr)_16rem] gap-8">
+          <Timeline>
+            <TimelineComment author={pr.author} createdAt={pr.createdAt} verb="opened this" body={pr.body} badge={<span className="badge-default">Author</span>} />
+            <LineCommentsProvider value={lineComments}>
+              {conversationItems(comments, threads).map((item) => item.kind === 'thread' ? (
+                <ConversationThread key={item.thread.root._id} thread={item.thread} onShowFiles={() => setTab('files')} />
+              ) : (
+                <TimelineComment key={item.comment._id} author={item.comment.author} createdAt={item.comment.createdAt} body={item.comment.body} edited={item.comment.isEdited} />
+              ))}
+            </LineCommentsProvider>
+            {pr.reviewers.filter((r) => r.state === 'approved' || r.state === 'changes_requested').map((r) => (
+              <TimelineEvent key={r.user._id} icon={r.state === 'approved' ? <Check className="w-3.5 h-3.5 text-success-fg" /> : <X className="w-3.5 h-3.5 text-danger-fg" />}>
+                <Link to={`/${r.user.username}`} className="font-semibold text-fg">{r.user.username}</Link> {r.state === 'approved' ? 'approved these changes' : 'requested changes'}
+              </TimelineEvent>
+            ))}
+            {pr.state === 'merged' && (
+              <TimelineEvent icon={<GitMerge className="w-3.5 h-3.5 text-done-fg" />}>
+                {pr.mergedBy && <Link to={`/${pr.mergedBy.username}`} className="font-semibold text-fg">{pr.mergedBy.username}</Link>} merged <code>{pr.head.branch}</code> into <code>{pr.base.branch}</code> {pr.mergedAt && timeAgo(pr.mergedAt)}
+              </TimelineEvent>
+            )}
+            {pr.state === 'closed' && (
+              <TimelineEvent icon={<GitPullRequestClosed className="w-3.5 h-3.5 text-danger-fg" />}>Closed without merging {pr.closedAt && timeAgo(pr.closedAt)}</TimelineEvent>
+            )}
 
-        <TabPanels>
-          {/* Conversation */}
-          <TabPanel id="conversation">
-            <div className="flex gap-8">
-              <div className="flex-1 min-w-0 space-y-5">
-                {/* Body */}
-                <div className="flex gap-3">
-                  <img src={getAvatarUrl(pr.author.avatar, pr.author.username)} alt="" className="w-10 h-10 rounded-full avatar shrink-0" />
-                  <div className="flex-1 card overflow-hidden">
-                    <div className="flex items-center justify-between px-4 py-2 bg-canvas-subtle border-b border-border-DEFAULT">
-                      <span className="text-sm font-semibold text-fg-DEFAULT">{pr.author.username}</span>
-                      <span className="badge-default badge text-xs">Author</span>
-                    </div>
-                    <div className="p-5 prose-gitforge">
-                      {pr.body ? <ReactMarkdown remarkPlugins={[remarkGfm]}>{pr.body}</ReactMarkdown>
-                        : <p className="text-fg-subtle italic">No description provided.</p>}
-                    </div>
+            {/* Merge box: the head branch joins the base rail. */}
+            {open && (
+              <li className="relative flex gap-3">
+                <span className={cn('relative z-[1] w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-fg-onEmphasis', changesRequested ? 'bg-warning-emphasis' : 'bg-success-emphasis')} aria-hidden>
+                  <GitMerge className="w-5 h-5" />
+                </span>
+                <section aria-label="Merge" className="flex-1 min-w-0 card">
+                  <div className="px-4 py-3 border-b border-border-muted">
+                    <p className="font-semibold">{changesRequested ? 'Changes were requested' : approvals ? `Approved by ${approvals} ${approvals === 1 ? 'reviewer' : 'reviewers'}` : 'No reviews yet'}</p>
+                    <p className="text-sm text-fg-muted">
+                      {pr.isMergeable === false ? 'Both branches changed the same lines; the merge will be refused until the conflict is resolved.' : 'GitForge checks for conflicting edits when you merge.'}
+                    </p>
                   </div>
-                </div>
-
-                {/* Comments */}
-                {comments.map((c) => (
-                  <div key={c._id} className="flex gap-3">
-                    <img src={getAvatarUrl(c.author.avatar, c.author.username)} alt="" className="w-10 h-10 rounded-full avatar shrink-0" />
-                    <div className="flex-1 card overflow-hidden">
-                      <div className="px-4 py-2 bg-canvas-subtle border-b border-border-DEFAULT text-sm">
-                        <span className="font-semibold text-fg-DEFAULT">{c.author.username}</span>
-                        <span className="text-fg-subtle ml-2">{timeAgo(c.createdAt)}</span>
-                      </div>
-                      <div className="p-4 prose-gitforge">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{c.body}</ReactMarkdown>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-
-                {/* Merge area */}
-                {canMerge && (
-                  <div className="card p-4 border-success-emphasis">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-8 h-8 rounded-full bg-success-emphasis flex items-center justify-center">
-                        <Check className="w-4 h-4 text-white" />
-                      </div>
-                      <span className="font-medium text-fg-DEFAULT">This branch has no conflicts</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <select value={mergeMethod} onChange={(e) => setMergeMethod(e.target.value)} className="input max-w-xs text-sm">
-                        <option value="merge">Merge commit</option>
-                        <option value="squash">Squash and merge</option>
-                        <option value="rebase">Rebase and merge</option>
-                      </select>
-                      <button onClick={() => mergeMutation.mutate()} disabled={mergeMutation.isPending} className="btn-primary btn">
-                        {mergeMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><GitMerge className="w-4 h-4" /> Merge pull request</>}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Add comment */}
-                {user && (
-                  <div className="flex gap-3">
-                    <img src={getAvatarUrl(user.avatar, user.username)} alt="" className="w-10 h-10 rounded-full avatar shrink-0" />
-                    <div className="flex-1 card overflow-hidden">
-                      <textarea
-                        value={comment}
-                        onChange={(e) => setComment(e.target.value)}
-                        rows={5}
-                        className="w-full p-4 bg-transparent text-fg-DEFAULT text-sm resize-none outline-none placeholder:text-fg-subtle border-b border-border-DEFAULT"
-                        placeholder="Leave a comment..."
-                      />
-                      <div className="flex items-center justify-end gap-2 px-4 py-3 bg-canvas-subtle">
-                        {canReview && (
-                          <>
-                            <button onClick={() => reviewMutation.mutate('changes_requested')} className="btn-secondary btn-sm">Request changes</button>
-                            <button onClick={() => reviewMutation.mutate('approved')} className="btn-secondary btn-sm text-success-fg">Approve</button>
-                          </>
-                        )}
-                        <button onClick={() => commentMutation.mutate()} disabled={!comment.trim() || commentMutation.isPending} className="btn-primary btn-sm">
-                          {commentMutation.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Comment'}
+                  <div className="px-4 py-3">
+                    {perms?.canMerge ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label htmlFor="merge-method" className="sr-only">Merge method</label>
+                        <select id="merge-method" value={mergeMethod} onChange={(e) => setMergeMethod(e.target.value)} className="input w-auto">
+                          {MERGE_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+                        </select>
+                        <button onClick={() => merge.mutate()} disabled={merge.isPending || pr.isDraft} className="btn-primary">
+                          <GitMerge className="w-4 h-4" /> {merge.isPending ? 'Merging' : 'Merge pull request'}
                         </button>
+                        {pr.isDraft && <span className="text-xs text-fg-muted">Drafts can't be merged.</span>}
                       </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Sidebar */}
-              <aside className="hidden lg:block w-64 shrink-0">
-                <div className="space-y-4">
-                  <div>
-                    <h3 className="text-xs font-semibold text-fg-subtle uppercase tracking-wider mb-3">Reviewers</h3>
-                    {pr.reviewers.length > 0 ? (
-                      pr.reviewers.map((r) => (
-                        <div key={r.user._id} className="flex items-center gap-2 mb-2">
-                          <img src={getAvatarUrl(r.user.avatar, r.user.username)} alt="" className="w-5 h-5 rounded-full avatar" />
-                          <span className="text-sm text-fg-DEFAULT flex-1">{r.user.username}</span>
-                          {r.state === 'approved' && <Check className="w-3.5 h-3.5 text-success-fg" />}
-                          {r.state === 'changes_requested' && <X className="w-3.5 h-3.5 text-danger-fg" />}
-                        </div>
-                      ))
                     ) : (
-                      <p className="text-sm text-fg-subtle">No reviewers</p>
+                      <p className="text-sm text-fg-muted">Only people with write access can merge.</p>
+                    )}
+                    {mergeError && (
+                      <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-danger-fg"><AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" /> {mergeError}</p>
                     )}
                   </div>
-                </div>
-              </aside>
-            </div>
-          </TabPanel>
+                </section>
+              </li>
+            )}
 
-          {/* Files Changed (simplified) */}
-          <TabPanel id="files">
-            <div className="card p-6 text-center text-fg-muted">
-              <GitMerge className="w-10 h-10 mx-auto mb-3 opacity-40" />
-              <p>Diff view shows changes between <code className="font-mono text-accent-fg">{pr.head.branch}</code> and <code className="font-mono text-accent-fg">{pr.base.branch}</code></p>
-              <p className="text-sm mt-2">{pr.additions} additions, {pr.deletions} deletions across {pr.changedFiles} files</p>
-            </div>
-          </TabPanel>
-        </TabPanels>
-      </Tabs>
+            {user && perms?.canComment ? (
+              <CommentComposer
+                user={user}
+                value={comment}
+                onChange={setComment}
+                onSubmit={() => addComment.mutate()}
+                pending={addComment.isPending}
+                placeholder={perms.canReview && open ? 'Leave a comment, or add a note to your review' : 'Leave a comment'}
+                actions={<>
+                  {perms.canClose && pr.state !== 'merged' && (
+                    <button type="button" className="btn-secondary btn-sm" disabled={setState.isPending} onClick={() => setState.mutate(open ? 'closed' : 'open')}>
+                      {open ? 'Close pull request' : 'Reopen'}
+                    </button>
+                  )}
+                  {perms.canReview && open && (
+                    <>
+                      <button type="button" className="btn-secondary btn-sm" disabled={review.isPending} onClick={() => review.mutate('changes_requested')}>
+                        <X className="w-3.5 h-3.5 text-danger-fg" /> Request changes
+                      </button>
+                      <button type="button" className="btn-secondary btn-sm" disabled={review.isPending} onClick={() => review.mutate('approved')}>
+                        <Check className="w-3.5 h-3.5 text-success-fg" /> Approve
+                      </button>
+                    </>
+                  )}
+                </>}
+              />
+            ) : (
+              <li className="pl-[3.25rem] text-sm text-fg-muted">
+                {user ? 'This repository is archived; comments are closed.' : <><Link to={`/login?next=${encodeURIComponent(location.pathname)}`}>Sign in</Link> to join the conversation.</>}
+              </li>
+            )}
+          </Timeline>
+
+          <aside aria-label="Pull request details" className="text-sm">
+            <SideSection title="Reviewers">
+              {pr.reviewers.length ? pr.reviewers.map((r) => (
+                <div key={r.user._id} className="flex items-center gap-2 mb-1.5">
+                  <img src={getAvatarUrl(r.user.avatar, r.user.username)} alt="" className="w-5 h-5 avatar" />
+                  <Link to={`/${r.user.username}`} className="text-fg flex-1 truncate">{r.user.username}</Link>
+                  {r.state === 'approved' && <Check className="w-4 h-4 text-success-fg" aria-label="Approved" />}
+                  {r.state === 'changes_requested' && <X className="w-4 h-4 text-danger-fg" aria-label="Changes requested" />}
+                </div>
+              )) : <p className="text-fg-muted">No reviews yet</p>}
+            </SideSection>
+            <SideSection title="Labels">
+              {pr.labels?.length ? <div className="flex flex-wrap gap-1.5">{pr.labels.map((l) => <LabelChip key={l._id} label={l} />)}</div> : <p className="text-fg-muted">None yet</p>}
+            </SideSection>
+            <SideSection title="Branches">
+              <p className="flex items-center gap-1.5 font-mono text-xs">{pr.base.branch} <ArrowLeft className="w-3 h-3 text-fg-muted" aria-label="from" /> {pr.head.branch}</p>
+            </SideSection>
+          </aside>
+        </div>
+      )}
     </div>
   );
 };

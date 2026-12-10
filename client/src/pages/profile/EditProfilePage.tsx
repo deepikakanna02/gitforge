@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
+import { useQueryClient } from '@tanstack/react-query';
 import { Save, Upload, Loader2 } from 'lucide-react';
-import { usersApi, authApi, getApiError } from '@services/api';
+import { usersApi, getApiError } from '@services/api';
 import { useAuthStore } from '@store/authStore';
 import { useToast } from '@components/ui/Toast';
 import { useForm } from 'react-hook-form';
@@ -62,7 +61,7 @@ const EditProfilePage: React.FC = () => {
 
   const onSubmit = async (data: ProfileFormData) => {
     try {
-      const res = await usersApi.updateProfile(data);
+      const res = await usersApi.updateProfile(data as unknown as Record<string, unknown>);
       updateUser(res.data.data.user);
       queryClient.invalidateQueries({ queryKey: ['profile', user?.username] });
       success('Profile updated!');
@@ -73,38 +72,38 @@ const EditProfilePage: React.FC = () => {
 
   return (
     <div className="page-container py-10 max-w-3xl">
-      <h1 className="text-2xl font-bold text-fg-DEFAULT mb-8">Public profile</h1>
+      <h1 className="page-title mb-8">Public profile</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
         <form onSubmit={handleSubmit(onSubmit)} className="md:col-span-2 space-y-5">
           <div>
-            <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">Name</label>
+            <label className="block text-sm font-medium text-fg mb-1.5">Name</label>
             <input {...register('displayName')} type="text" className="input" placeholder="Your full name" />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">Bio</label>
+            <label className="block text-sm font-medium text-fg mb-1.5">Bio</label>
             <textarea {...register('bio')} rows={3} className="input resize-none" placeholder="Tell us a little about yourself" />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">Website</label>
+            <label className="block text-sm font-medium text-fg mb-1.5">Website</label>
             <input {...register('website')} type="url" className="input" placeholder="https://example.com" />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">Company</label>
+              <label className="block text-sm font-medium text-fg mb-1.5">Company</label>
               <input {...register('company')} type="text" className="input" placeholder="@company" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">Location</label>
+              <label className="block text-sm font-medium text-fg mb-1.5">Location</label>
               <input {...register('location')} type="text" className="input" placeholder="City, Country" />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">Twitter username</label>
+            <label className="block text-sm font-medium text-fg mb-1.5">Twitter username</label>
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle text-sm">@</span>
               <input {...register('twitterUsername')} type="text" className="input pl-7" placeholder="username" />
@@ -112,7 +111,7 @@ const EditProfilePage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-fg-DEFAULT mb-1.5">Email visibility</label>
+            <label className="block text-sm font-medium text-fg mb-1.5">Email visibility</label>
             <select {...register('emailVisibility')} className="input">
               <option value="private">Private</option>
               <option value="public">Public</option>

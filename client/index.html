@@ -1,31 +1,29 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <!-- SEO -->
-    <title>GitForge — Code together, build the future</title>
-    <meta name="description" content="GitForge is a collaborative platform for developers to host and review code, manage projects, and build software together." />
-    <meta name="keywords" content="git, code hosting, repositories, open source, collaboration" />
-    <meta name="author" content="GitForge" />
-
-    <!-- Open Graph -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>GitForge</title>
+    <meta name="description" content="GitForge is a browser-based home for code, issues and reviews: share projects, propose changes on branches, and review them together." />
     <meta property="og:title" content="GitForge" />
-    <meta property="og:description" content="Code together, build the future." />
+    <meta property="og:description" content="A browser-based home for code, issues and reviews." />
     <meta property="og:type" content="website" />
-
-    <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231f6feb'/><text x='50%25' y='50%25' dominant-baseline='central' text-anchor='middle' font-size='20' fill='white'>⬡</text></svg>" />
-
-    <!-- Preconnect to Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-
-    <!-- Theme color -->
-    <meta name="theme-color" content="#0d1117" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#060b09" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#060b09" />
+    <script>
+      // Apply the saved or system theme before first paint (no flash). Mirrors store/themeStore.ts.
+      (function () {
+        try {
+          var pref = localStorage.getItem('gitforge-theme') || 'dark';
+          var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn-primary">Skip to content</a>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

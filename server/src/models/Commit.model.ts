@@ -1,4 +1,5 @@
 import mongoose, { Document, Schema, Model } from 'mongoose';
+import type { Hunk } from '@utils/diff';
 
 export interface ICommit extends Document {
   _id: mongoose.Types.ObjectId;
@@ -27,6 +28,9 @@ export interface ICommit extends Document {
     additions: number;
     deletions: number;
     oldPath?: string;
+    /** Line changes, recorded on commits made since per-commit diffs were added. */
+    hunks?: Hunk[];
+    omitted?: 'too_large' | 'binary';
   }[];
   additions: number;
   deletions: number;
@@ -64,6 +68,8 @@ const commitSchema = new Schema<ICommit>(
         additions: { type: Number, default: 0 },
         deletions: { type: Number, default: 0 },
         oldPath: String,
+        hunks: { type: Schema.Types.Mixed, default: undefined },
+        omitted: { type: String, enum: ['too_large', 'binary'] },
       },
     ],
     additions: { type: Number, default: 0 },

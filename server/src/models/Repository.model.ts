@@ -27,9 +27,11 @@ export interface IRepository extends Document {
   openIssuesCount: number;
   size: number; // KB
   visibility: 'public' | 'private' | 'internal';
-  collaborators: { user: mongoose.Types.ObjectId; permission: 'read' | 'write' | 'admin' }[];
+  collaborators: { user: mongoose.Types.ObjectId; permission: 'read' | 'triage' | 'write' | 'admin' }[];
   branches: string[];
-  tags: { name: string; commitSha: string; createdAt: Date }[];
+  /** Tags: a name, the commit it points at, and the branch it was cut from. Its files are a frozen copy
+   * stored under the internal branch key `tag:<name>` (":" can't appear in a branch name). */
+  tags: { name: string; commitSha: string; branch?: string; message?: string; tagger?: mongoose.Types.ObjectId; createdAt: Date }[];
   totalCommits: number;
   totalContributors: number;
   viewsCount: number;
@@ -75,7 +77,7 @@ const repositorySchema = new Schema<IRepository>(
     collaborators: [
       {
         user: { type: Schema.Types.ObjectId, ref: 'User' },
-        permission: { type: String, enum: ['read', 'write', 'admin'], default: 'read' },
+        permission: { type: String, enum: ['read', 'triage', 'write', 'admin'], default: 'read' },
       },
     ],
     branches: { type: [String], default: ['main'] },
@@ -83,6 +85,9 @@ const repositorySchema = new Schema<IRepository>(
       {
         name: String,
         commitSha: String,
+        branch: String,
+        message: { type: String, default: '' },
+        tagger: { type: Schema.Types.ObjectId, ref: 'User' },
         createdAt: { type: Date, default: Date.now },
       },
     ],
@@ -95,11 +100,16 @@ const repositorySchema = new Schema<IRepository>(
   { timestamps: true }
 );
 
-repositorySchema.index({ fullName: 1 });
 repositorySchema.index({ owner: 1 });
 repositorySchema.index({ isPrivate: 1 });
 repositorySchema.index({ starsCount: -1 });
-repositorySchema.index({ name: 'text', description: 'text', topics: 'text' });
+repositorySchema.index(
+  { name: 'text', description: 'text', topics: 'text' },
+  {
+    default_language: 'none',
+    language_override: 'textLanguage',
+  }
+);
 repositorySchema.index({ topics: 1 });
 repositorySchema.index({ language: 1 });
 repositorySchema.index({ createdAt: -1 });
