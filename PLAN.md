@@ -194,6 +194,11 @@ Review screenshots live in `.impeccable/review/` (not committed). DESIGN.md and 
 - The hero's rounded corners square off as you scroll.
 - There is a Render-style "how it works" with a pinned window that changes per step (code, branch, PR, review, merge), and Supabase-style feature cards with six small 3D models.
 
+**3D and app pages (your request: "more real, more professional").**
+- All 3D models now use studio reflections, chrome, lacquer, glass and gold materials, lit cores with halos, and contact shadows.
+- The dark theme uses the home page's black-green and is the default for new visitors.
+- The dashboard and repository pages use the Archivo display headings.
+
 **Still open from the redesign:** the PR "Files changed" tab shows counts only, with honest copy; the line-by-line diff is Phase 3 work (branch compare). The file view's syntax highlighter is a 230 kB gzipped chunk, loaded only on file pages.
 
 ## Phase 3 scope (what I will and won't build)

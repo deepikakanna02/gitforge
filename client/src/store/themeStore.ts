@@ -7,9 +7,9 @@ const media = () => window.matchMedia('(prefers-color-scheme: dark)');
 const read = (): ThemePreference => {
   try {
     const v = localStorage.getItem(KEY);
-    return v === 'light' || v === 'dark' ? v : 'system';
+    return v === 'light' || v === 'dark' || v === 'system' ? v : 'dark';
   } catch {
-    return 'system';
+    return 'dark';
   }
 };
 
@@ -27,8 +27,7 @@ export const useThemeStore = create<ThemeState>((set) => ({
   preference: read(),
   setPreference: (preference) => {
     try {
-      if (preference === 'system') localStorage.removeItem(KEY);
-      else localStorage.setItem(KEY, preference);
+      localStorage.setItem(KEY, preference);
     } catch {
       /* storage unavailable: still apply for this page */
     }

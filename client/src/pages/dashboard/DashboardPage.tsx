@@ -36,12 +36,23 @@ const DashboardPage: React.FC = () => {
 
   return (
     <div className="page-container py-8">
-      <h1 className="sr-only">Dashboard</h1>
+      <header className="mb-10 pb-8 border-b border-border-muted flex flex-wrap items-end justify-between gap-6">
+        <div className="min-w-0">
+          <p className="section-title mb-3">Dashboard</p>
+          <h1 className="display-title text-[clamp(2rem,4.6vw,3.5rem)] break-words">
+            Welcome back, <span className="italic text-accent-fg">{user.username}.</span>
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/new" className="btn-primary btn-lg"><Plus className="w-4 h-4" /> New repository</Link>
+          <Link to="/explore" className="btn-secondary btn-lg">Explore projects</Link>
+        </div>
+      </header>
       <div className="grid lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_17rem] gap-8">
         {/* Your repositories */}
         <aside aria-labelledby="your-repos">
           <div className="flex items-center justify-between mb-3">
-            <h2 id="your-repos" className="font-semibold">Your repositories</h2>
+            <h2 id="your-repos" className="section-title">Your repositories</h2>
             <Link to="/new" className="btn-primary btn-sm"><Plus className="w-3.5 h-3.5" /> New</Link>
           </div>
           {(data?.myRepositories.length ?? 0) > 5 && (
@@ -79,7 +90,7 @@ const DashboardPage: React.FC = () => {
           </section>
 
           <section aria-labelledby="following-title" className="order-1 lg:order-2">
-            <h2 id="following-title" className="font-semibold mb-1">From people you follow</h2>
+            <h2 id="following-title" className="section-title mb-1.5">From people you follow</h2>
             <p className="text-sm text-fg-muted mb-3">Public repositories they've updated most recently.</p>
             {isLoading ? (
               <div className="card p-4"><ListSkeleton rows={5} /></div>
@@ -103,7 +114,7 @@ const DashboardPage: React.FC = () => {
 
         {/* Most starred */}
         <aside aria-labelledby="starred-title" className="hidden xl:block">
-          <h2 id="starred-title" className="font-semibold mb-3">Most starred</h2>
+          <h2 id="starred-title" className="section-title mb-3">Most starred</h2>
           {isLoading ? <ListSkeleton rows={5} /> : (
             <ul className="space-y-1">
               {(data?.trending || []).map((repo) => <li key={repo._id}><RepoCard repo={repo} variant="compact" showOwner /></li>)}

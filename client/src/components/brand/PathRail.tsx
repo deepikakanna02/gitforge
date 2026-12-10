@@ -28,7 +28,7 @@ const PathRail: React.FC<{ items: PathRailItem[]; className?: string; size?: 'md
               )}
             />
             {last || !item.to ? (
-              <span aria-current={last ? 'page' : undefined} className={cn('truncate', last ? 'font-semibold text-fg' : 'text-fg-muted', size === 'lg' && 'text-lg')}>
+              <span aria-current={last ? 'page' : undefined} className={cn('truncate', last ? 'font-semibold text-fg' : 'text-fg-muted', size === 'lg' && 'text-lg', last && size === 'lg' && 'font-display uppercase font-extrabold text-xl tracking-[-0.005em]')}>
                 {item.label}
               </span>
             ) : (

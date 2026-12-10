@@ -230,7 +230,7 @@ const RepoPage: React.FC = () => {
         {/* About */}
         <aside className="space-y-6 text-sm" aria-label="About this repository">
           <section>
-            <h2 className="font-semibold mb-2">About</h2>
+            <h2 className="section-title mb-2.5">About</h2>
             {repository.description ? <p className="text-fg mb-3">{repository.description}</p> : <p className="text-fg-muted italic mb-3">No description.</p>}
             {repository.homepage && (
               <a href={repository.homepage} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 mb-3 break-all">
@@ -252,7 +252,7 @@ const RepoPage: React.FC = () => {
           </section>
           {repository.languages && Object.keys(repository.languages).length > 0 && (
             <section className="pt-6 border-t border-border-muted">
-              <h2 className="font-semibold mb-3">Languages</h2>
+              <h2 className="section-title mb-3">Languages</h2>
               <LanguageBar languages={repository.languages} />
             </section>
           )}

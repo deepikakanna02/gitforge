@@ -63,17 +63,17 @@
 .dark {
   color-scheme: dark;
 
-  --canvas: 17% 0.014 210;
-  --canvas-subtle: 20.5% 0.015 210;
-  --canvas-inset: 15% 0.013 210;
-  --canvas-overlay: 23.5% 0.016 210;
-  --border: 33% 0.016 210;
-  --border-muted: 26% 0.015 210;
+  --canvas: 11% 0.008 170;
+  --canvas-subtle: 14.5% 0.01 168;
+  --canvas-inset: 9% 0.006 170;
+  --canvas-overlay: 16.5% 0.012 168;
+  --border: 28% 0.014 168;
+  --border-muted: 19.5% 0.012 168;
 
   --fg: 93% 0.01 200;
   --fg-muted: 73% 0.015 205;
   --fg-subtle: 64% 0.015 205;
-  --fg-on-emphasis: 17% 0.014 210;
+  --fg-on-emphasis: 12% 0.02 168;
 
   --accent-fg: 78% 0.13 162;
   --accent-emphasis: 74% 0.14 160;

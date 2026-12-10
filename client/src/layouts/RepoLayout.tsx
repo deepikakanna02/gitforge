@@ -145,8 +145,8 @@ const RepoLayout: React.FC = () => {
 
   return (
     <div>
-      <div className="border-b border-border bg-canvas-subtle/60">
-        <div className="page-container pt-5">
+      <div className="border-b border-border-muted">
+        <div className="page-container pt-7">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
             <div className="flex items-center gap-2 min-w-0">
               <PathRail size="lg" label="Repository" items={[{ label: owner, to: `/${owner}` }, { label: repo }]} />

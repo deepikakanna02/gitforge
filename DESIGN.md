@@ -440,4 +440,30 @@ The signed-out home page is the one Persuade surface. It is a **stage**: near-bl
 - **Feature cards:** six cards in a 3-column grid with mixed spans. Each card has its own small three.js model (`FeatureScenes.tsx`): stacked files, a branching tree, a branch merging with a travelling commit, reviewers orbiting a change, the open-issue ring and dot, and a star. Hovering or focusing a card opens or speeds up its model. A canvas renders only while on screen; under reduced motion every model rests.
 - **Projects and closing:** tilt cards as before, then a closing line with a pill CTA, both on the stage.
 
+### 3D material language (2026-12-10)
+
+Every model is lit and shaded like a product render, from one kit (`client/src/components/brand/three-kit.tsx`):
+- **Environment:** a studio environment (three's RoomEnvironment, prefiltered once per canvas), so metal and glass have something to reflect.
+- **Lighting:** a key and fill light, plus a jade rim light from behind, so green shows on edges rather than as a spot on the front. ACES tone mapping.
+- **Materials:**
+  - chrome for main lines and bezels
+  - green lacquer (clearcoat) for branches
+  - graphite for slabs and cards
+  - clear glass shells around commits
+  - polished gold for the star
+- **Light sources:** each commit is a lit core inside glass, with a soft additive halo. Travelling commits leave a glowing trail.
+- **Grounding:** a blurred contact shadow sits under each model so it doesn't float in a void.
+- **Motion:**
+  - Models that only read from the front (branches, pull request) rock gently rather than spin.
+  - Hovering a card opens a model up or speeds it.
+  - Under reduced motion everything rests.
+
+### App pages share the stage (2026-12-10)
+
+- **Dark theme:** it now uses the stage's near-black green tokens, and it is the default for new visitors. An explicit light or system choice is kept.
+- **Navbar search:** it blends into the bar on every dark page.
+- **Dashboard:** it opens with an Archivo uppercase "Welcome back, *name*." header and New repository / Explore pills.
+- **Repository header:** it sits on the canvas, and the repo name is set in Archivo uppercase.
+- **Section labels:** "Your repositories", "About", "Languages" and the like use a small uppercase Archivo label style (`.section-title`). `.display-title` is the large version.
+
 App-wide (unchanged from the previous pass): pill buttons, an accent hover shadow on primary buttons, 12px cards that lift on hover, and 36px inputs.

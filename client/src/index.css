@@ -226,10 +226,15 @@
   .tilt-card.tilt-live:hover::after { opacity: 1; }
   .tilt-lift { transform: translateZ(28px); }
 
+  /* ─── Display headings on app pages: the home page's Archivo, at working size ─── */
+  .display-title { @apply font-display uppercase font-black tracking-[-0.01em] leading-[0.95]; }
+  .section-title { @apply font-display uppercase font-extrabold text-[13px] tracking-[0.06em] text-fg-muted; }
+
   /* ─── Home stage: navbar and search sit in the black instead of on a strip ─── */
+  .dark header[class*='sticky'] { background: oklch(var(--canvas) / 0.72); border-color: oklch(var(--border-muted) / 0.8); }
   .stage > header { background: oklch(var(--canvas) / 0.72); border-color: oklch(var(--border-muted) / 0.6); }
-  .stage #global-search { background: oklch(1 0 0 / 0.035); border-color: oklch(1 0 0 / 0.07); }
-  .stage #global-search:focus { border-color: oklch(var(--accent-fg) / 0.7); box-shadow: 0 0 0 3px oklch(var(--accent-fg) / 0.15); }
+  .dark #global-search { background: oklch(1 0 0 / 0.035); border-color: oklch(1 0 0 / 0.07); }
+  .dark #global-search:focus { border-color: oklch(var(--accent-fg) / 0.7); box-shadow: 0 0 0 3px oklch(var(--accent-fg) / 0.15); }
   .stage > footer { border-color: oklch(var(--border-muted)); }
 
   /* ─── Home page: hero panel (always dark, like a stage) ─── */

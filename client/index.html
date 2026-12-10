@@ -9,13 +9,13 @@
     <meta property="og:description" content="A browser-based home for code, issues and reviews." />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5fafa" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1a1c" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#060b09" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#060b09" />
     <script>
       // Apply the saved or system theme before first paint (no flash). Mirrors store/themeStore.ts.
       (function () {
         try {
-          var pref = localStorage.getItem('gitforge-theme') || 'system';
+          var pref = localStorage.getItem('gitforge-theme') || 'dark';
           var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           if (dark) document.documentElement.classList.add('dark');
         } catch (e) {}
