@@ -116,7 +116,7 @@ const IssuePage: React.FC = () => {
   if (isError || !issue) {
     return (
       <div className="page-container py-20 text-center">
-        <h1 className="text-xl font-semibold mb-2">Issue #{number} doesn't exist</h1>
+        <h1 className="display-title text-2xl mb-3">Issue #{number} doesn't exist</h1>
         <p className="text-fg-muted mb-6">It may have been deleted, or the number is wrong.</p>
         <Link to={`/${owner}/${repo}/issues`} className="btn-secondary">All issues</Link>
       </div>
@@ -138,7 +138,7 @@ const IssuePage: React.FC = () => {
           </form>
         ) : (
           <div className="flex items-start gap-3 mb-3">
-            <h1 className="text-2xl font-semibold flex-1 min-w-0 break-words">
+            <h1 className="content-title text-[1.75rem] flex-1 min-w-0 break-words">
               {issue.title} <span className="text-fg-muted font-normal">#{issue.number}</span>
             </h1>
             {perms?.canEdit && (

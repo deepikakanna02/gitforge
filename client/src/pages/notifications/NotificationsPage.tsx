@@ -62,7 +62,7 @@ const NotificationsPage: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold text-fg">Notifications</h1>
+          <h1 className="page-title">Notifications</h1>
           {unreadCount > 0 && (
             <span className="badge-danger badge">{unreadCount} unread</span>
           )}

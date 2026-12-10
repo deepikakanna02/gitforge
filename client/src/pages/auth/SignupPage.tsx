@@ -55,7 +55,7 @@ const SignupPage: React.FC = () => {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold mb-1">Create your account</h1>
+      <h1 className="page-title mb-2">Create your account</h1>
       <p className="text-sm text-fg-muted mb-6">
         Already have one? <Link to="/login">Sign in</Link>
       </p>

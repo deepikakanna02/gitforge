@@ -61,7 +61,7 @@ const FileViewPage: React.FC = () => {
     return (
       <div className="page-container py-16 text-center">
         <AlertCircle className="w-12 h-12 text-danger-fg mx-auto mb-3" aria-hidden />
-        <h1 className="text-2xl font-bold text-fg mb-2">File not found</h1>
+        <h1 className="display-title text-2xl mb-3">File not found</h1>
         <p className="text-fg-muted mb-4">
           {path} doesn't exist on {branch}, or you don't have access to this repository.
         </p>

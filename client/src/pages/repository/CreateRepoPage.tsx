@@ -73,7 +73,7 @@ const CreateRepoPage: React.FC = () => {
   return (
     <div className="page-container py-10 max-w-2xl">
       <div>
-        <h1 className="text-2xl font-bold text-fg mb-2">Create a new repository</h1>
+        <h1 className="page-title mb-3">Create a new repository</h1>
         <p className="text-sm text-fg-muted mb-8">A repository contains all project files, including revision history.</p>
 
         {serverError && (

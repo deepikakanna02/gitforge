@@ -48,11 +48,11 @@ const RepoSettingsPage: React.FC = () => {
 
   return (
     <div className="page-container py-8 max-w-2xl">
-      <h1 className="text-2xl font-bold text-fg mb-8">Repository Settings</h1>
+      <h1 className="page-title mb-8">Settings</h1>
 
       {/* General */}
       <section className="card p-6 mb-6">
-        <h2 className="text-lg font-semibold text-fg mb-5">General</h2>
+        <h2 className="section-title mb-5">General</h2>
         <form onSubmit={handleSubmit(onSave)} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-fg mb-1.5">Repository name</label>
@@ -87,7 +87,7 @@ const RepoSettingsPage: React.FC = () => {
 
       {/* Danger Zone */}
       <section className="card border-danger-emphasis p-6">
-        <h2 className="text-lg font-semibold text-danger-fg mb-5 flex items-center gap-2">
+        <h2 className="section-title text-danger-fg mb-5 flex items-center gap-2">
           <AlertTriangle className="w-5 h-5" /> Danger Zone
         </h2>
 

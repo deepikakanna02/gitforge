@@ -10,16 +10,12 @@ import { cn, formatCount, getLanguageColor, timeAgo } from '@utils/index';
 import { hasWebGL, useFinePointer, usePrefersReducedMotion } from '@/hooks/useMotionPrefs';
 import type { FeatureKind } from '@components/brand/FeatureScenes';
 
+import SceneBoundary from '@components/brand/SceneBoundary';
 const BranchScene = lazy(() => import('@components/brand/BranchScene'));
 const FeatureScene = lazy(() => import('@components/brand/FeatureScenes'));
 
 const ease = [0.23, 1, 0.32, 1] as const;
 
-class SceneBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? null : this.props.children; }
-}
 
 const HERO_STEPS = [
   { title: 'Share a project', body: 'Create a repository and add files from the browser.' },

@@ -13,7 +13,7 @@ const NotFoundPage: React.FC = () => {
         <circle cx="124" cy="14" r="6" strokeWidth="2" strokeDasharray="3 3" className="fill-none stroke-accent-fg" />
       </svg>
       <p className="font-mono text-sm text-fg-muted mb-2">404</p>
-      <h1 className="text-3xl font-semibold mb-3">This path doesn't lead anywhere</h1>
+      <h1 className="page-title mb-4 max-w-[18ch] mx-auto">This path doesn't lead anywhere</h1>
       <p className="text-fg-muted max-w-[44ch] mb-8">
         Nothing lives at <code className="break-all">{pathname}</code>. It may have been renamed or deleted, or it's private.
       </p>

@@ -466,4 +466,11 @@ Every model is lit and shaded like a product render, from one kit (`client/src/c
 - **Repository header:** it sits on the canvas, and the repo name is set in Archivo uppercase.
 - **Section labels:** "Your repositories", "About", "Languages" and the like use a small uppercase Archivo label style (`.section-title`). `.display-title` is the large version.
 
+### Headings on every page (2026-12-10)
+
+- `.page-title`: Archivo black, uppercase, `clamp(1.75rem, 3.6vw, 2.75rem)`. Used for static page names: Explore, Search, Notifications, Settings, Create a new repository, Sign in, and so on. A search query inside it stays in its own case, in jade italic.
+- `.content-title`: Archivo extrabold in sentence case, for user-written titles (issues, pull requests). These can be long, and uppercase would hurt reading.
+- `.section-title`: a small uppercase label for sub-sections and filter groups.
+- **Sign-in, sign-up and reset pages:** the side panel is a black stage with the hero's 3D commit tree, cycling through the four steps. Without WebGL it falls back to the history rail.
+
 App-wide (unchanged from the previous pass): pill buttons, an accent hover shadow on primary buttons, 12px cards that lift on hover, and 36px inputs.

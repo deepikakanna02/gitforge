@@ -53,7 +53,7 @@ const Overview: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card overflow-hidden">
           <div className="px-4 py-3 border-b border-border bg-canvas-subtle">
-            <h3 className="font-semibold text-fg text-sm">Recent Users</h3>
+            <h3 className="section-title">Recent users</h3>
           </div>
           <table className="w-full">
             <tbody className="divide-y divide-border-muted">
@@ -74,7 +74,7 @@ const Overview: React.FC = () => {
 
         <div className="card overflow-hidden">
           <div className="px-4 py-3 border-b border-border bg-canvas-subtle">
-            <h3 className="font-semibold text-fg text-sm">Recent Repositories</h3>
+            <h3 className="section-title">Recent repositories</h3>
           </div>
           <table className="w-full">
             <tbody className="divide-y divide-border-muted">
@@ -201,7 +201,7 @@ const AdminDashboard: React.FC = () => {
     <div className="page-container py-8">
       <div className="flex items-center gap-2 mb-6">
         <Shield className="w-6 h-6 text-accent-fg" />
-        <h1 className="text-xl font-bold text-fg">Admin Panel</h1>
+        <h1 className="page-title">Admin panel</h1>
       </div>
 
       <div className="flex gap-6">

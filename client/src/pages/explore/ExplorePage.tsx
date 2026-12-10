@@ -41,7 +41,7 @@ const ExplorePage: React.FC = () => {
   return (
     <div className="page-container py-10">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-fg mb-2">Explore</h1>
+        <h1 className="page-title mb-3">Explore</h1>
         <p className="text-fg-muted">Find your next project or discover developers you'd like to collaborate with.</p>
       </div>
 

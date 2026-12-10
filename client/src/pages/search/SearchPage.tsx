@@ -41,9 +41,9 @@ const SearchPage: React.FC = () => {
     <div className="page-container py-8">
       {/* Search header */}
       <div className="mb-6">
-        <h1 className="text-xl font-bold text-fg">
+        <h1 className="page-title break-words">
           {q ? (
-            <>{total.toLocaleString()} {total === 1 ? "result" : "results"} for “{q}”</>
+            <>{total.toLocaleString()} {total === 1 ? "result" : "results"} for <span className="normal-case italic text-accent-fg">“{q}”</span></>
           ) : (
             'Search'
           )}
@@ -61,7 +61,7 @@ const SearchPage: React.FC = () => {
           <aside className="hidden md:block w-56 shrink-0">
             {/* Type filter */}
             <div className="mb-6">
-              <h3 className="text-sm font-semibold text-fg mb-3">Type</h3>
+              <h3 className="section-title mb-3">Type</h3>
               {(['repositories', 'users', 'issues'] as SearchType[]).map((t) => (
                 <button
                   key={t}
@@ -80,7 +80,7 @@ const SearchPage: React.FC = () => {
             {/* Language filter (repos only) */}
             {type === 'repositories' && (
               <div>
-                <h3 className="text-sm font-semibold text-fg mb-3">Language</h3>
+                <h3 className="section-title mb-3">Language</h3>
                 <button
                   onClick={() => setParam('language', '')}
                   className={cn('w-full text-left px-3 py-1.5 text-sm rounded-md mb-1 transition-all', !language ? 'bg-accent-muted text-accent-fg font-medium' : 'text-fg-muted hover:bg-canvas-subtle')}

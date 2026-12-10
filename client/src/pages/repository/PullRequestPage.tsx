@@ -79,7 +79,7 @@ const PullRequestPage: React.FC = () => {
   if (isError || !pr) {
     return (
       <div className="page-container py-20 text-center">
-        <h1 className="text-xl font-semibold mb-2">Pull request #{number} doesn't exist</h1>
+        <h1 className="display-title text-2xl mb-3">Pull request #{number} doesn't exist</h1>
         <p className="text-fg-muted mb-6">It may have been deleted, or the number is wrong.</p>
         <Link to={`/${owner}/${repo}/pull`} className="btn-secondary">All pull requests</Link>
       </div>
@@ -93,7 +93,7 @@ const PullRequestPage: React.FC = () => {
   return (
     <div className="page-container py-6">
       <header className="mb-4">
-        <h1 className="text-2xl font-semibold mb-3 break-words">{pr.title} <span className="text-fg-muted font-normal">#{pr.number}</span></h1>
+        <h1 className="content-title text-[1.75rem] mb-3 break-words">{pr.title} <span className="text-fg-muted font-normal">#{pr.number}</span></h1>
         <div className="flex flex-wrap items-center gap-3">
           {pr.state === 'merged' ? <StatePill tone="done" icon={<GitMerge className="w-4 h-4" />}>Merged</StatePill>
             : pr.state === 'closed' ? <StatePill tone="closed" icon={<GitPullRequestClosed className="w-4 h-4" />}>Closed</StatePill>

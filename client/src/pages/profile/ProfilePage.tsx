@@ -104,7 +104,7 @@ const ProfilePage: React.FC = () => {
   if (isError || !profile) {
     return (
       <div className="page-container py-24 text-center">
-        <h1 className="text-2xl font-semibold mb-2">No one goes by “{username}”</h1>
+        <h1 className="display-title text-2xl mb-3">No one goes by “{username}”</h1>
         <p className="text-fg-muted mb-6">Check the spelling, or search for the person instead.</p>
         <Link to={`/search?q=${encodeURIComponent(username || '')}&type=users`} className="btn-secondary">Search people</Link>
       </div>
@@ -130,7 +130,7 @@ const ProfilePage: React.FC = () => {
           <div className="flex md:block items-center gap-4 mb-4">
             <img src={getAvatarUrl(profile.avatar, profile.username)} alt="" className="w-20 h-20 md:w-48 md:h-48 avatar border border-border md:mb-4" />
             <div className="min-w-0">
-              <h1 className="text-2xl font-semibold leading-tight break-words">{profile.displayName || profile.username}</h1>
+              <h1 className="display-title text-[1.75rem] break-words">{profile.displayName || profile.username}</h1>
               <p className="text-lg text-fg-muted">{profile.username}</p>
             </div>
           </div>
@@ -183,7 +183,7 @@ const ProfilePage: React.FC = () => {
               </section>
               <section aria-labelledby="recent-repos">
                 <div className="flex items-center justify-between mb-3">
-                  <h2 id="recent-repos" className="font-semibold">Recently updated</h2>
+                  <h2 id="recent-repos" className="section-title">Recently updated</h2>
                   {(stats?.repositories ?? 0) > 6 && <button className="text-sm text-accent-fg hover:underline" onClick={() => setTab('repositories')}>All repositories</button>}
                 </div>
                 {repos.isLoading ? <ListLoading /> : recent.length ? (

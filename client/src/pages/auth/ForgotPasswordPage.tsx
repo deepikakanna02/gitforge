@@ -30,7 +30,7 @@ const ForgotPasswordPage: React.FC = () => {
         <div className="w-16 h-16 rounded-full bg-success-emphasis flex items-center justify-center mx-auto mb-4">
           <CheckCircle2 className="w-8 h-8 text-fg-onEmphasis" />
         </div>
-        <h2 className="text-xl font-semibold text-fg mb-2">Email sent!</h2>
+        <h2 className="display-title text-2xl mb-3">Email sent!</h2>
         <p className="text-sm text-fg-muted mb-5">
           If an account exists for <strong className="text-fg">{email}</strong>, a password reset link has been sent.
         </p>
@@ -46,7 +46,7 @@ const ForgotPasswordPage: React.FC = () => {
       <Link to="/login" className="flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg mb-6 no-underline w-fit">
         <ArrowLeft className="w-4 h-4" /> Back to login
       </Link>
-      <h1 className="text-xl font-semibold text-fg mb-2">Reset your password</h1>
+      <h1 className="page-title mb-3">Reset your password</h1>
       <p className="text-sm text-fg-muted mb-6">Enter your email and we'll send you a reset link.</p>
 
       {error && <div className="p-3 mb-4 rounded-lg bg-danger-subtle border border-danger-emphasis text-danger-fg text-sm">{error}</div>}

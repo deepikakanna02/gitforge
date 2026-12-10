@@ -44,7 +44,7 @@ const LoginPage: React.FC = () => {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold mb-1">Sign in</h1>
+      <h1 className="page-title mb-2">Sign in</h1>
       <p className="text-sm text-fg-muted mb-6">
         New here? <Link to="/signup">Create an account</Link>
       </p>

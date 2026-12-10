@@ -41,7 +41,7 @@ const ResetPasswordPage: React.FC = () => {
     return (
       <div className="text-center py-4">
         <AlertCircle className="w-12 h-12 text-danger-fg mx-auto mb-3" />
-        <h2 className="text-lg font-semibold text-fg mb-2">Invalid reset link</h2>
+        <h2 className="display-title text-2xl mb-3">Invalid reset link</h2>
         <p className="text-sm text-fg-muted mb-4">This password reset link is invalid or has expired.</p>
         <Link to="/forgot-password" className="btn-primary btn">Request a new link</Link>
       </div>
@@ -54,7 +54,7 @@ const ResetPasswordPage: React.FC = () => {
         <div className="w-16 h-16 rounded-full bg-success-emphasis flex items-center justify-center mx-auto mb-4">
           <CheckCircle2 className="w-8 h-8 text-fg-onEmphasis" />
         </div>
-        <h2 className="text-xl font-semibold text-fg mb-2">Password reset!</h2>
+        <h2 className="display-title text-2xl mb-3">Password reset!</h2>
         <p className="text-sm text-fg-muted">Redirecting to login in 3 seconds...</p>
       </div>
     );
@@ -62,7 +62,7 @@ const ResetPasswordPage: React.FC = () => {
 
   return (
     <div>
-      <h1 className="text-xl font-semibold text-fg mb-2">Set a new password</h1>
+      <h1 className="page-title mb-3">Set a new password</h1>
       <p className="text-sm text-fg-muted mb-6">Choose a strong password for your account.</p>
 
       {serverError && (
