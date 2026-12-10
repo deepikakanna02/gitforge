@@ -365,6 +365,12 @@ Your brief has no Phase 4, so I took it to mean Phase 3's P2 list (organizations
 - Branch create now returns 409 when a tag has that name.
 - Activity feeds can include `release_published` events. Clients that switch on the type should handle unknown types; the bundled client does.
 
+## Follow-up: merge confirmation (2026-12-10)
+
+- **Merging now takes two steps.** "Merge pull request" opens a confirmation inside the merge box. It says what will happen: one merge commit on the base branch, bringing in N commits (+additions −deletions across F files) from the head branch, with no undo in GitForge. It repeats a "changes requested" warning, or notes that no one has approved yet. "Confirm merge" gets keyboard focus; Escape or Cancel closes it and puts focus back on "Merge pull request".
+- **The merge-method picker is gone.** "Squash and merge" and "Rebase and merge" did the same as "Create a merge commit": the server always makes one merge commit and only recorded the chosen name. Offering them implied behaviour that doesn't exist. The API still accepts `mergeMethod`, so callers don't break. Real squash or rebase would need new merge logic on the server.
+- **Checked in the browser** on an open PR: the confirmation text, focus, Escape, Cancel, and Enter on the merge button. No merge request was sent until confirming. The merge itself is unchanged and covered by the server tests.
+
 ## Phase 5 log: organizations (2026-12-10)
 
 You approved building organizations. Server suite: 171/171, including 16 new tests in `tests/orgs.test.ts`.

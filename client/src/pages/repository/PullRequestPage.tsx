@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { GitMerge, GitPullRequest, GitPullRequestClosed, GitPullRequestDraft, Check, X, MessageSquare, FileDiff, ArrowLeft, AlertTriangle, GitCommitHorizontal } from 'lucide-react';
@@ -15,11 +15,6 @@ import { groupThreads, LineCommentsApi, LineCommentsProvider, ConversationThread
 
 interface PullPermissions { canMerge: boolean; canClose: boolean; canReview: boolean; canComment: boolean }
 
-const MERGE_METHODS = [
-  { value: 'merge', label: 'Create a merge commit' },
-  { value: 'squash', label: 'Squash and merge' },
-  { value: 'rebase', label: 'Rebase and merge' },
-];
 
 type ConversationItem = { kind: 'comment'; comment: Comment; at: string } | { kind: 'thread'; thread: ReturnType<typeof groupThreads>[number]; at: string };
 
@@ -40,7 +35,9 @@ const PullRequestPage: React.FC = () => {
   const queryClient = useQueryClient();
   const toast = useToast();
   const [comment, setComment] = useState('');
-  const [mergeMethod, setMergeMethod] = useState('merge');
+  const [confirmingMerge, setConfirmingMerge] = useState(false);
+  const mergeButton = useRef<HTMLButtonElement>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState<'conversation' | 'commits' | 'files'>('conversation');
   const [mergeError, setMergeError] = useState('');
   const key = ['pr', owner, repo, number];
@@ -79,9 +76,10 @@ const PullRequestPage: React.FC = () => {
   };
 
   const merge = useMutation({
-    mutationFn: () => pullsApi.merge(owner!, repo!, num, mergeMethod),
+    mutationFn: () => pullsApi.merge(owner!, repo!, num),
     onMutate: () => setMergeError(''),
     onSuccess: () => {
+      setConfirmingMerge(false);
       refresh();
       queryClient.invalidateQueries({ queryKey: ['repo-files', owner, repo] });
       queryClient.invalidateQueries({ queryKey: ['commits', owner, repo] });
@@ -89,6 +87,15 @@ const PullRequestPage: React.FC = () => {
     },
     onError: (err) => setMergeError(getApiError(err)),
   });
+  useEffect(() => {
+    if (confirmingMerge) confirmButton.current?.focus();
+  }, [confirmingMerge]);
+  const cancelMerge = () => {
+    setConfirmingMerge(false);
+    setMergeError('');
+    requestAnimationFrame(() => mergeButton.current?.focus());
+  };
+
   const review = useMutation({
     mutationFn: (state: 'approved' | 'changes_requested') => pullsApi.review(owner!, repo!, num, { state, body: comment.trim() || undefined }),
     onSuccess: (_r, state) => { setComment(''); refresh(); toast.success(state === 'approved' ? 'Approved' : 'Changes requested'); },
@@ -192,14 +199,35 @@ const PullRequestPage: React.FC = () => {
                     </p>
                   </div>
                   <div className="px-4 py-3">
-                    {perms?.canMerge ? (
+                    {perms?.canMerge && confirmingMerge ? (
+                      // Second step: say exactly what will happen before anything changes.
+                      <div
+                        role="group"
+                        aria-labelledby="merge-confirm-title"
+                        onKeyDown={(e) => { if (e.key === 'Escape' && !merge.isPending) { e.stopPropagation(); cancelMerge(); } }}
+                      >
+                        <p id="merge-confirm-title" className="font-semibold text-fg">Merge into <code>{pr.base.branch}</code>?</p>
+                        <p className="text-sm text-fg-muted mt-1 max-w-prose">
+                          This adds one merge commit to <code>{pr.base.branch}</code> that brings in{' '}
+                          {pr.commits > 0 ? <>{pr.commits} {pr.commits === 1 ? 'commit' : 'commits'}</> : 'the changes'} from <code>{pr.head.branch}</code>
+                          {' '}(<span className="text-success-fg tabular">+{pr.additions}</span> <span className="text-danger-fg tabular">−{pr.deletions}</span> across {pr.changedFiles} {pr.changedFiles === 1 ? 'file' : 'files'}).
+                          {' '}GitForge can’t undo a merge.
+                        </p>
+                        {changesRequested && (
+                          <p className="mt-2 flex items-start gap-2 text-sm text-warning-fg"><AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" /> A reviewer asked for changes and hasn’t approved since.</p>
+                        )}
+                        {!changesRequested && !approvals && <p className="mt-2 text-sm text-fg-muted">No one has approved it yet.</p>}
+                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                          <button ref={confirmButton} onClick={() => merge.mutate()} disabled={merge.isPending} className="btn-primary">
+                            <GitMerge className="w-4 h-4" /> {merge.isPending ? 'Merging…' : 'Confirm merge'}
+                          </button>
+                          <button onClick={cancelMerge} disabled={merge.isPending} className="btn-secondary">Cancel</button>
+                        </div>
+                      </div>
+                    ) : perms?.canMerge ? (
                       <div className="flex flex-wrap items-center gap-2">
-                        <label htmlFor="merge-method" className="sr-only">Merge method</label>
-                        <select id="merge-method" value={mergeMethod} onChange={(e) => setMergeMethod(e.target.value)} className="input w-auto">
-                          {MERGE_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
-                        </select>
-                        <button onClick={() => merge.mutate()} disabled={merge.isPending || pr.isDraft} className="btn-primary">
-                          <GitMerge className="w-4 h-4" /> {merge.isPending ? 'Merging' : 'Merge pull request'}
+                        <button ref={mergeButton} onClick={() => setConfirmingMerge(true)} disabled={pr.isDraft} className="btn-primary">
+                          <GitMerge className="w-4 h-4" /> Merge pull request
                         </button>
                         {pr.isDraft && <span className="text-xs text-fg-muted">Drafts can't be merged.</span>}
                       </div>
