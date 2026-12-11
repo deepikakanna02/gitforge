@@ -107,10 +107,9 @@ export const getApiError = (error: unknown): string => {
 };
 
 /**
- * Resolve avatar/upload URLs.
- * Uploaded files are served by the Express backend at /uploads/...
- * Since nginx doesn't proxy /uploads to the backend in the current setup,
- * we construct the full backend URL for any path starting with /uploads/.
+ * Resolve avatar/upload URLs. Uploads are served by the API at /uploads/..., which the dev
+ * server, nginx (Docker) and Vercel all forward, so a relative path works everywhere.
+ * VITE_API_URL can point them at another origin if a deployment doesn't forward /uploads.
  */
 export const getUploadUrl = (path: string | null | undefined): string => {
   if (!path) return '';
@@ -118,7 +117,7 @@ export const getUploadUrl = (path: string | null | undefined): string => {
   if (path.startsWith('http://') || path.startsWith('https://')) return path;
   // Local upload path — prefix with backend origin
   if (path.startsWith('/uploads/')) {
-    const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+    const backendUrl = import.meta.env.VITE_API_URL || '';
     return `${backendUrl}${path}`;
   }
   return path;

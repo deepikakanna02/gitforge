@@ -37,6 +37,12 @@ const envSchema = z.object({
    * can create or change anything (reading stays open). Needs working SMTP settings.
    */
   REQUIRE_EMAIL_VERIFICATION: z.enum(['true', 'false']).default('false'),
+  /**
+   * How many proxies sit in front of the server, so req.ip (used by rate limits) is the
+   * visitor's address and not a proxy's. 1 for a single proxy (Render, nginx); 2 when
+   * Vercel forwards /api to Render. Too high lets visitors fake their address.
+   */
+  TRUST_PROXY: z.string().regex(/^\d+$/, 'TRUST_PROXY must be a whole number').default('1'),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

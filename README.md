@@ -36,7 +36,7 @@ Everything below is covered by automated tests (server: Jest + supertest against
 
 ## Run it locally
 
-You need Node 20+ (developed on Node 24) and MongoDB 7 running on `localhost:27017`.
+You need Node 22+ (developed on Node 24) and MongoDB 7 running on `localhost:27017`.
 
 ```bash
 cd server
@@ -45,7 +45,7 @@ cp .env.example .env     # then fill in the secrets; see below
 npm run dev              # API on http://localhost:5000
 
 cd ../client
-npm install --legacy-peer-deps
+npm ci
 npm run dev              # app on http://localhost:5173 (proxies /api and /socket.io to :5000)
 ```
 
@@ -62,6 +62,7 @@ There is also a `docker-compose.yml` (MongoDB, API, and the built app on port 30
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL` | for email | Without them, verification and reset emails can't be sent. With Gmail, `SMTP_PASS` must be an [app password](https://support.google.com/accounts/answer/185833), not your normal password. In development the verification link is also printed in the server log. |
 | `REQUIRE_EMAIL_VERIFICATION` | for a public site | `true`: accounts must confirm their email before they can create or change anything (reading stays open; admins are exempt). The server refuses to start in production with this on and SMTP missing. Default `false`. |
 | `WEBHOOK_ALLOW_PRIVATE` | no | `true` lets webhooks reach localhost and private networks. Leave it off in production. |
+| `TRUST_PROXY` | no | How many proxies are in front of the server, so rate limits see the visitor's address. Default `1`; `2` behind Vercel → Render. |
 | `EXPOSE_STACK` | no | `true` adds stack traces to 5xx error responses. Development only. |
 
 `server/.env.example` lists the rest (rate limits, upload size, bcrypt rounds).
@@ -74,6 +75,52 @@ cd client && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
 Server tests need the local MongoDB. They use the `gitforge_test` database and refuse to run against any database whose name doesn't end in `_test`.
+
+## Deploy (Vercel + Render + MongoDB Atlas)
+
+The site goes on Vercel and the API on Render, with the database on MongoDB Atlas. The API can't run on Vercel: it keeps live connections open (Socket.IO), saves avatars to disk, and sends webhooks after replying, and Vercel's short-lived functions do none of that reliably.
+
+How the pieces talk:
+- Vercel forwards `/api` and `/uploads` to Render (`client/vercel.json`), so the site and API share one address and the sign-in cookie stays first-party.
+- Live updates go straight to Render, because Vercel can't forward WebSockets. That address comes from `VITE_SOCKET_URL`.
+
+**1. Database (MongoDB Atlas)**
+1. Create a free cluster and a database user.
+2. Under Network Access, allow `0.0.0.0/0`. Render's free plan has no fixed outgoing address.
+3. Copy the connection string, ending it with `/gitforge`, for example `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/gitforge`.
+
+The server creates its indexes when it starts.
+
+**2. API (Render)**
+1. In Render, choose **New → Blueprint** and pick this repository. It reads `render.yaml`.
+2. When asked, fill in:
+   - `MONGODB_URI`: the Atlas string from step 1.
+   - `SMTP_USER`, `SMTP_PASS` and `FROM_EMAIL`: your email account. For Gmail, `SMTP_PASS` is an [app password](https://support.google.com/accounts/answer/185833).
+   - `CLIENT_URL` and `CORS_ORIGINS`: put a placeholder for now, such as `https://example.com`. You'll set both after step 3.
+
+   The signing keys are generated for you.
+3. Once it's live, open `https://<your-service>.onrender.com/api/health`. It should show `{"status":"ok", ...}`.
+
+`REQUIRE_EMAIL_VERIFICATION` is `true` in the blueprint, so the server won't start without the SMTP settings.
+
+**3. Site (Vercel)**
+1. In `client/vercel.json`, replace both `YOUR-RENDER-SERVICE.onrender.com` with your Render address. Commit and push.
+2. In Vercel, choose **Add New → Project**, import this repository, and set **Root Directory** to `client`. The build settings come from `vercel.json`.
+3. Add the environment variable `VITE_SOCKET_URL` = `https://<your-service>.onrender.com`, then deploy.
+
+**4. Connect them**
+1. In Render, set `CLIENT_URL` and `CORS_ORIGINS` to your Vercel address, for example `https://gitforge.vercel.app`, with no trailing slash.
+2. Save. Render redeploys.
+
+Email links use `CLIENT_URL`, and live updates are only accepted from `CORS_ORIGINS`.
+
+**5. Make yourself an admin.** Sign up on the site, then set `role: "admin"` on your user document in Atlas (Browse Collections → `users`). Admins are never blocked by email verification and can ban accounts.
+
+**What the free plans mean:**
+- Render's free service sleeps after 15 minutes without traffic, so the first visit after that takes about a minute.
+- Its disk is wiped on every deploy and restart, so uploaded avatars disappear. Keeping them needs a paid plan with a persistent disk, or moving avatars to object storage.
+- Webhook deliveries in flight during a restart are lost.
+- Rate limits count per visitor because `TRUST_PROXY=2`: Vercel and Render are two proxies. If you put another proxy in front, change it to match.
 
 ## API
 

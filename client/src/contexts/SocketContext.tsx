@@ -25,7 +25,9 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     if (status === 'restoring') return;
 
-    const socketInstance = io('/', {
+    // Same origin by default (the dev server and nginx forward /socket.io). On Vercel, which
+    // can't forward WebSockets, VITE_SOCKET_URL points straight at the API server.
+    const socketInstance = io(import.meta.env.VITE_SOCKET_URL || '/', {
       auth: accessToken ? { token: accessToken } : {},
       transports: ['websocket', 'polling'],
       reconnection: true,
