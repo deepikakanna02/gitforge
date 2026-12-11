@@ -32,6 +32,11 @@ const envSchema = z.object({
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   /** Include stack traces in 5xx responses. Never enable in production. */
   EXPOSE_STACK: z.enum(['true', 'false']).default('false'),
+  /**
+   * Turn on for a public deployment: accounts must confirm their email address before they
+   * can create or change anything (reading stays open). Needs working SMTP settings.
+   */
+  REQUIRE_EMAIL_VERIFICATION: z.enum(['true', 'false']).default('false'),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
@@ -53,9 +58,21 @@ if (missingTokenSecrets.length && parsedEnv.data.NODE_ENV !== 'test') {
   console.warn(`⚠️  ${missingTokenSecrets.join(', ')} not set; using a random secret for this process.`);
 }
 
+// Requiring verification without a way to send the email would lock every new account out.
+const smtpConfigured = !!(parsedEnv.data.SMTP_HOST && parsedEnv.data.SMTP_USER && parsedEnv.data.SMTP_PASS);
+if (parsedEnv.data.NODE_ENV === 'production' && parsedEnv.data.REQUIRE_EMAIL_VERIFICATION === 'true' && !smtpConfigured) {
+  console.error('❌ REQUIRE_EMAIL_VERIFICATION=true needs SMTP_HOST, SMTP_USER and SMTP_PASS, or nobody could verify.');
+  process.exit(1);
+}
+if (parsedEnv.data.NODE_ENV === 'production' && !smtpConfigured) {
+  console.warn('⚠️  SMTP is not configured: verification and password-reset emails will not be sent.');
+}
+
 export const env = {
   ...parsedEnv.data,
   JWT_EMAIL_SECRET: parsedEnv.data.JWT_EMAIL_SECRET ?? crypto.randomBytes(32).toString('hex'),
   JWT_RESET_SECRET: parsedEnv.data.JWT_RESET_SECRET ?? crypto.randomBytes(32).toString('hex'),
+  smtpConfigured,
+  requireEmailVerification: parsedEnv.data.REQUIRE_EMAIL_VERIFICATION === 'true',
 };
 export type Env = typeof env;

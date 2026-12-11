@@ -95,6 +95,11 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '1.0.0' });
 });
 
+/** Public settings the app needs before anyone signs in. Additive; nothing secret. */
+app.get('/api/config', (_req, res) => {
+  res.json({ success: true, data: { emailVerificationRequired: env.requireEmailVerification } });
+});
+
 // ─── API Routes ──────────────────────────────────────────────────────────────
 
 app.use('/api/auth', authRoutes);

@@ -40,11 +40,11 @@ const createTransporter = () => {
 
 const transporter = createTransporter();
 
-const sendMail = async (options: MailOptions): Promise<void> => {
-  // If SMTP is not configured, skip sending silently
-  if (!env.SMTP_USER || !env.SMTP_PASS || !env.SMTP_HOST) {
+/** Returns whether the email went out. Never throws: a mail problem mustn't break sign-up. */
+const sendMail = async (options: MailOptions): Promise<boolean> => {
+  if (env.NODE_ENV !== 'test' && !env.smtpConfigured) {
     logger.debug(`Email skipped (SMTP not configured): ${options.subject} to ${options.to}`);
-    return;
+    return false;
   }
 
   try {
@@ -56,9 +56,10 @@ const sendMail = async (options: MailOptions): Promise<void> => {
       text: options.text,
     });
     logger.info(`Email sent to ${options.to}: ${options.subject}`);
+    return true;
   } catch (error) {
     logger.error('Email sending failed:', error);
-    // Don't throw — email failures shouldn't break the request
+    return false;
   }
 };
 
@@ -98,10 +99,12 @@ const baseTemplate = (content: string): string => `
 </html>`;
 
 export const EmailService = {
-  async sendVerificationEmail(to: string, username: string, token: string): Promise<void> {
+  async sendVerificationEmail(to: string, username: string, token: string): Promise<boolean> {
     const verifyUrl = `${env.CLIENT_URL}/verify-email?token=${token}`;
+    // Local development: print the link so the flow can be finished without a working inbox.
+    if (env.NODE_ENV === 'development') logger.info(`Email verification link for ${username}: ${verifyUrl}`);
     const safeUsername = escapeHtml(username);
-    await sendMail({
+    return sendMail({
       to,
       subject: 'Verify your GitForge email address',
       html: baseTemplate(`

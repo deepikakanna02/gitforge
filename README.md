@@ -59,7 +59,8 @@ There is also a `docker-compose.yml` (MongoDB, API, and the built app on port 30
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | yes | Token signing keys, 32+ characters each |
 | `JWT_EMAIL_SECRET`, `JWT_RESET_SECRET` | in production | Email-verification and password-reset keys. In development a random value per process is used, with a warning. |
 | `CLIENT_URL`, `CORS_ORIGINS` | yes | The app's address, for CORS, email links and webhook payload links |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL` | for email | Without them, verification and reset emails can't be sent |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `FROM_EMAIL` | for email | Without them, verification and reset emails can't be sent. With Gmail, `SMTP_PASS` must be an [app password](https://support.google.com/accounts/answer/185833), not your normal password. In development the verification link is also printed in the server log. |
+| `REQUIRE_EMAIL_VERIFICATION` | for a public site | `true`: accounts must confirm their email before they can create or change anything (reading stays open; admins are exempt). The server refuses to start in production with this on and SMTP missing. Default `false`. |
 | `WEBHOOK_ALLOW_PRIVATE` | no | `true` lets webhooks reach localhost and private networks. Leave it off in production. |
 | `EXPOSE_STACK` | no | `true` adds stack traces to 5xx error responses. Development only. |
 

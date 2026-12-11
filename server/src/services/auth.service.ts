@@ -159,7 +159,9 @@ export const AuthService = {
       emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
 
-    await EmailService.sendVerificationEmail(user.email, user.username, emailToken);
+    const sent = await EmailService.sendVerificationEmail(user.email, user.username, emailToken);
+    // Say so when it didn't go out, instead of claiming it did.
+    if (!sent) throw new ApiError(502, "We couldn't send the email right now. Try again in a few minutes.");
   },
 
   async forgotPassword(email: string): Promise<void> {
