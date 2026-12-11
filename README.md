@@ -49,7 +49,7 @@ npm install --legacy-peer-deps
 npm run dev              # app on http://localhost:5173 (proxies /api and /socket.io to :5000)
 ```
 
-There is also a `docker-compose.yml` (MongoDB, API, and the built app on port 3000). It was not run as part of the latest round of changes, so check it before relying on it.
+There is also a `docker-compose.yml` (MongoDB, API, and the built app on port 3000). Its files were reviewed and fixed (`.dockerignore` files keep `node_modules` and `.env` out of the images; nginx accepts the API's 10 MB request size), but the images have not been built and run since, so check it before relying on it. It publishes ports 27017 and 5000, so stop a local MongoDB or dev server using those first.
 
 ### Environment (`server/.env`)
 
