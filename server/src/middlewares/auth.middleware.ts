@@ -15,6 +15,20 @@ export interface AuthRequest extends Request {
   repoRole?: RepoRole;
 }
 
+/**
+ * With REQUIRE_EMAIL_VERIFICATION on, an unverified account can read everything it could
+ * before but can't create or change anything, apart from what it needs to finish signing up:
+ * auth (logout, resend the link, change password) and marking notifications read. Admins are
+ * exempt so a deployment can't lock out the people who run it.
+ */
+const VERIFICATION_EXEMPT = ['/api/auth/', '/api/notifications'];
+function blockedUntilVerified(req: Request, user: { isEmailVerified: boolean; role: string }): boolean {
+  if (!env.requireEmailVerification || user.isEmailVerified || user.role === 'admin') return false;
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return false;
+  const url = req.originalUrl.split('?')[0];
+  return !VERIFICATION_EXEMPT.some((p) => url.startsWith(p));
+}
+
 export const authenticate = asyncHandler(async (req: AuthRequest, _res: Response, next: NextFunction) => {
   let token: string | undefined;
 
@@ -42,6 +56,10 @@ export const authenticate = asyncHandler(async (req: AuthRequest, _res: Response
 
     if (user.isBanned) {
       throw ApiError.forbidden('Account is banned');
+    }
+
+    if (blockedUntilVerified(req, user)) {
+      throw new ApiError(403, 'Confirm your email address first. Use the link we emailed you, or send a new one from the banner.', [{ code: 'EMAIL_NOT_VERIFIED' }]);
     }
 
     req.user = user;

@@ -2,12 +2,14 @@ import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { authApi, getApiError } from '@services/api';
+import { useAuthStore } from '@store/authStore';
 
 const VerifyEmailPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') || '';
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('');
+  const signedIn = !!useAuthStore((s) => s.user);
 
   useEffect(() => {
     if (!token) {
@@ -16,7 +18,13 @@ const VerifyEmailPage: React.FC = () => {
       return;
     }
     authApi.verifyEmail(token)
-      .then(() => setStatus('success'))
+      .then(() => {
+        setStatus('success');
+        // Signed in already (often the same browser): refresh the account so the banner goes.
+        // Read the store now rather than depending on it, so the one-time link is used once.
+        const { user, updateUser } = useAuthStore.getState();
+        if (user) authApi.getMe().then((r) => { if (r.data.data?.user?.isEmailVerified) updateUser({ isEmailVerified: true }); }).catch(() => undefined);
+      })
       .catch((err) => {
         setStatus('error');
         setMessage(getApiError(err));
@@ -42,7 +50,9 @@ const VerifyEmailPage: React.FC = () => {
           </div>
           <h2 className="display-title text-2xl mb-3">Email <span className="italic text-accent-fg">verified.</span></h2>
           <p className="text-sm text-fg-muted mb-6">Your account is now active. Welcome to GitForge!</p>
-          <Link to="/login" className="btn-primary btn px-6 py-2">Continue to Login</Link>
+          {signedIn
+            ? <Link to="/" className="btn-primary btn px-6 py-2">Continue</Link>
+            : <Link to="/login" className="btn-primary btn px-6 py-2">Continue to Login</Link>}
         </>
       )}
 

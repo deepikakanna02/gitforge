@@ -365,6 +365,22 @@ Your brief has no Phase 4, so I took it to mean Phase 3's P2 list (organizations
 - Branch create now returns 409 when a tag has that name.
 - Activity feeds can include `release_published` events. Clients that switch on the type should handle unknown types; the bundled client does.
 
+## Follow-up: ready for open sign-up (2026-12-11)
+
+The app is meant to be open to anyone, so new accounts can be required to confirm their email address first.
+
+- **`REQUIRE_EMAIL_VERIFICATION=true`** (default `false`, so nothing changes until it's set):
+  - An unconfirmed account can read everything, but every create or change request gets `403` with `errors: [{ code: 'EMAIL_NOT_VERIFIED' }]`.
+  - Exceptions: `/api/auth/*` (log out, resend the link, change password) and notifications.
+  - Admins are exempt, so the people running a deployment can't lock themselves out.
+  - The check lives in `authenticate`, so it covers every route that needs sign-in.
+- **The server won't start in production with the requirement on and SMTP missing,** because no account could ever confirm. Production without SMTP also logs a warning.
+- **`GET /api/config`** (new, public) returns `{ emailVerificationRequired }`.
+- **Banner:** when verification is required and the account isn't confirmed, a banner under the navbar explains why and offers "Resend email". It disappears after the link is used, including in a tab that was already open (it re-checks when you come back to the tab). The verify page offers "Continue" instead of "Continue to Login" when you're already signed in.
+- **Email failures are no longer hidden.** `sendMail` now reports whether the email went out, and resend returns `502` ("We couldn't send the email right now") instead of claiming success. Sign-up still succeeds when the email fails. In development the verification link is printed in the server log.
+- **Found while testing:** the SMTP settings in the local `server/.env` are rejected by Gmail ("Username and Password not accepted"), so no emails have been going out. Gmail needs an app password.
+- **Tests:** `server/tests/verification.test.ts` (7). Checked in the browser with the requirement on: the banner, a refused issue with the message shown in the form, resend reporting the Gmail failure, the link printed in the log, verifying, the banner going away, and writing working afterwards. The test account and settings were put back afterwards.
+
 ## Follow-up: smaller file page, lint warnings, Docker files (2026-12-11)
 
 - **Syntax highlighter:** the file page loaded react-syntax-highlighter's full Prism build (~300 languages). It now loads the light build with just the 21 grammars the language map can return. The file page's script went from 231.9 kB to 39.0 kB gzipped. Files in other languages still show as plain text, as before. Checked: a TypeScript file in the browser (tokens and line numbers), and that all 21 grammars load and highlight.
