@@ -6,6 +6,20 @@ import { hasRole } from '@services/permission.service';
 import { TagService, ReleaseService, archive } from '@services/release.service';
 import { recordEvent } from '@services/activity.service';
 import { emitRepoEvent, RepoEvents } from '@socket/events';
+import { WatchService } from '@services/watch.service';
+import { IRepository } from '@models/Repository.model';
+import { IRelease } from '@models/Release.model';
+
+/** Watchers hear about a release once, when it is published. */
+const notifyRelease = (req: AuthRequest, repo: IRepository, release: IRelease) =>
+  WatchService.notify(req, repo, req.user!._id, {
+    type: 'release',
+    title: `New release: ${release.name || release.tagName}`,
+    message: `${req.user!.username} published ${release.tagName} in ${repo.fullName}`,
+    link: `/${repo.fullName}/releases`,
+    resourceId: release._id,
+    resourceType: 'Release',
+  });
 
 const canWrite = (req: AuthRequest) => hasRole(req.repoRole!, 'write');
 
@@ -49,6 +63,7 @@ export const ReleaseController = {
     if (createdTag) emitRepoEvent(req, repo._id.toString(), RepoEvents.RepoPush, { tag: release.tagName });
     if (!release.isDraft) {
       await recordEvent(req.user!._id, 'release_published', repo._id, { title: release.name, branch: release.tagName });
+      await notifyRelease(req, repo, release);
     }
     res.status(201).json(ApiResponse.created('Release created', { release }).toJSON());
   }),
@@ -58,6 +73,7 @@ export const ReleaseController = {
     const { release, published } = await ReleaseService.update(repo, req.params.tag, req.body);
     if (published) {
       await recordEvent(req.user!._id, 'release_published', repo._id, { title: release.name, branch: release.tagName });
+      await notifyRelease(req, repo, release);
     }
     res.json(ApiResponse.ok('Release updated', { release }).toJSON());
   }),

@@ -14,6 +14,7 @@ import { hasRole } from '@services/permission.service';
 import { diffBranches } from '@services/merge.service';
 import { recordEvent, ActivityService } from '@services/activity.service';
 import { resolveRef } from '@services/release.service';
+import { WatchService } from '@services/watch.service';
 
 const author = (req: AuthRequest) => ({
   userId: req.user!._id.toString(),
@@ -57,11 +58,13 @@ export const RepositoryController = {
     const repository = req.repo!;
     await RepositoryService.incrementViews(repository._id.toString());
     const isStarred = req.user ? !!(await Star.exists({ user: req.user._id, repository: repository._id })) : false;
+    const isWatching = await WatchService.isWatching(repository._id, req.user?._id);
     const role = req.repoRole!;
     res.json(
       ApiResponse.ok('Repository retrieved', {
         repository,
         isStarred,
+        isWatching,
         // Additive: lets the client show only the controls the viewer can use.
         permissions: {
           role,
@@ -174,6 +177,12 @@ export const RepositoryController = {
       pushNotification(req, ownerId, notification);
     }
     res.json(ApiResponse.ok(result.starred ? 'Repository starred' : 'Repository unstarred', result).toJSON());
+  }),
+
+  /** Watch or stop watching. Watchers are notified about new issues, pull requests, merges and releases. */
+  watch: asyncHandler(async (req: AuthRequest, res: Response) => {
+    const result = await WatchService.toggle(req.repo!._id, req.user!._id);
+    res.json(ApiResponse.ok(result.watching ? 'Watching repository' : 'Stopped watching repository', result).toJSON());
   }),
 
   fork: asyncHandler(async (req: AuthRequest, res: Response) => {

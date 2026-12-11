@@ -8,6 +8,7 @@ import { Label } from '@models/Social.model';
 import { asyncHandler } from '@utils/asyncHandler';
 import { ApiResponse, buildPaginationMeta } from '@utils/ApiResponse';
 import { repoOwnerUserIds } from '@services/organization.service';
+import { WatchService } from '@services/watch.service';
 import { ApiError } from '@utils/ApiError';
 import { AuthRequest } from '@middlewares/auth.middleware';
 import { getNextPullRequestNumber } from '@models/RepositoryCounter.model';
@@ -155,7 +156,8 @@ export const PullRequestController = {
       isMergeable: cmp.conflicts.length === 0,
     });
 
-    for (const ownerId of await repoOwnerUserIds(repository)) {
+    const owners = await repoOwnerUserIds(repository);
+    for (const ownerId of owners) {
       if (ownerId === req.user!._id.toString()) continue;
       const notification = await Notification.create({
         recipient: ownerId,
@@ -170,6 +172,14 @@ export const PullRequestController = {
       });
       pushNotification(req, ownerId, notification);
     }
+    await WatchService.notify(req, repository, req.user!._id, {
+      type: 'pull_request',
+      title: `New PR: ${pr.title}`,
+      message: `${req.user!.username} opened PR #${number} in ${repository.fullName}`,
+      link: `/${repository.fullName}/pull/${number}`,
+      resourceId: pr._id,
+      resourceType: 'PullRequest',
+    }, owners);
 
     await recordEvent(req.user!._id, 'pr_opened', repository._id, { number, title: pr.title });
     const populated = await pr.populate(POPULATE);
@@ -292,6 +302,15 @@ export const PullRequestController = {
       });
       pushNotification(req, pr.author.toString(), notification);
     }
+
+    await WatchService.notify(req, repository, req.user!._id, {
+      type: 'pull_request',
+      title: `PR merged: ${pr.title}`,
+      message: `${req.user!.username} merged PR #${pr.number} into ${pr.base.branch} in ${repository.fullName}`,
+      link: `/${repository.fullName}/pull/${pr.number}`,
+      resourceId: pr._id,
+      resourceType: 'PullRequest',
+    }, [pr.author]);
 
     await recordEvent(req.user!._id, 'pr_merged', repository._id, { number: pr.number, title: pr.title, branch: pr.base.branch });
     emitRepoEvent(req, repository._id.toString(), RepoEvents.PullMerged, { number: pr.number, pullRequest: updated });

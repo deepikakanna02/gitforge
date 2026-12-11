@@ -9,7 +9,7 @@ A self-hosted place to keep code and work on it together: repositories, branches
 Everything below is covered by automated tests (server: Jest + supertest against a real MongoDB) and was checked by hand in a browser at desktop and phone widths.
 
 - **Accounts:** sign up, email verification, password reset, profiles with avatars, follow, contribution graph. Sessions use a short-lived access token kept in memory, plus a rotating refresh token in an httpOnly cookie.
-- **Repositories:** public and private, browse files and folders, README rendering, add, edit and delete files in the browser, star, fork. (There's a watcher count, but no way to watch a repository yet.)
+- **Repositories:** public and private, browse files and folders, README rendering, add, edit and delete files in the browser, star, fork, watch. Watchers get a notification for new issues, new pull requests, merges and published releases (not for comments, pushes or reviews).
 - **Branches:** create (from the branch menu or the Branches page), switch, compare, delete. A branch that an open pull request uses can't be deleted.
 - **History and diffs:** commit history per branch, line-by-line diffs for commits made since per-commit diffs were added, and branch comparison.
 - **Pull requests:** open, review (approve or request changes), comment on individual diff lines in threads, merge or close. Threads whose line has changed since are kept and shown as outdated.
@@ -83,7 +83,7 @@ Everything is under `/api`. Responses look like `{ success, message, data, meta?
 | Auth | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`, email verification and password reset |
 | Users | `/users/:username`, `/users/:username/activity`, `/users/:username/organizations`, `/users/me/feed`, follow, profile and avatar |
 | Organizations | `/orgs` (yours; create), `/orgs/:org` (view, update, delete), `/orgs/:org/members[/:username]` (add, change role, remove, leave), `/orgs/:org/repositories` |
-| Repositories | `/repositories`, `/repositories/:owner/:repo` and below: `files`, `file`, `commits`, `compare`, `branches`, `tags`, `releases`, `archive`, `activity`, `collaborators`, `settings`, `hooks`, `star`, `fork`, `transfer`. `POST /repositories` takes an optional `owner` (an organization name). |
+| Repositories | `/repositories`, `/repositories/:owner/:repo` and below: `files`, `file`, `commits`, `compare`, `branches`, `tags`, `releases`, `archive`, `activity`, `collaborators`, `settings`, `hooks`, `star`, `watch`, `fork`, `transfer`. `POST /repositories` takes an optional `owner` (an organization name). |
 | Issues | `/repositories/:owner/:repo/issues`, plus `labels` and `milestones` |
 | Pull requests | `/repositories/:owner/:repo/pulls`, reviews, comments (with `path`, `line` and `side` for line comments), merge |
 | Other | `/notifications`, `/search`, `/admin` |

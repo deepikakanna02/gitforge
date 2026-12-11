@@ -204,6 +204,7 @@ export const reposApi = {
   compare: (owner: string, repo: string, base: string, head: string) =>
     api.get(`/repositories/${owner}/${repo}/compare`, { params: { base, head } }),
   star: (owner: string, repo: string) => api.post(`/repositories/${owner}/${repo}/star`),
+  watch: (owner: string, repo: string) => api.post(`/repositories/${owner}/${repo}/watch`),
   fork: (owner: string, repo: string) => api.post(`/repositories/${owner}/${repo}/fork`),
   getUserRepos: (username: string, page = 1) =>
     api.get(`/repositories/user/${username}?page=${page}`),
