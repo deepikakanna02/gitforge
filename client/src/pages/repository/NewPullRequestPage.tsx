@@ -27,11 +27,14 @@ const NewPullRequestPage: React.FC = () => {
   });
 
   const repository = repoData?.repository;
-  const branches: string[] = repository?.branches || ['main'];
+  const branches: string[] = React.useMemo(() => repository?.branches || ['main'], [repository?.branches]);
 
-  // Set defaults when repo loads
+  // Pick the branches once per repository, when it loads. A later refetch (a push, a new
+  // branch) must not overwrite what the person has already chosen.
+  const pickedFor = React.useRef<string | null>(null);
   React.useEffect(() => {
-    if (repository) {
+    if (repository && pickedFor.current !== repository._id) {
+      pickedFor.current = repository._id;
       const wantBase = params.get('base');
       const wantHead = params.get('head');
       setBase(wantBase && branches.includes(wantBase) ? wantBase : repository.defaultBranch || 'main');
@@ -40,7 +43,7 @@ const NewPullRequestPage: React.FC = () => {
       const pick = wantHead && branches.includes(wantHead) ? wantHead : nonDefault;
       if (pick) setHead(pick);
     }
-  }, [repository]);
+  }, [repository, branches, params]);
 
   const ready = !!head && head !== base;
   const { data: cmp, isFetching: comparing, isError: compareFailed } = useQuery({

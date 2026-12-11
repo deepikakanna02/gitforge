@@ -6,10 +6,10 @@ import { AuthRequest } from '@middlewares/auth.middleware';
 
 export const NotificationController = {
   list: asyncHandler(async (req: AuthRequest, res: Response) => {
-    const { page = '1', limit = '20', unread } = req.query as any;
+    const { page = '1', limit = '20', unread } = req.query as { page?: string; limit?: string; unread?: string };
     const skip = (parseInt(page) - 1) * parseInt(limit);
 
-    const filter: any = { recipient: req.user!._id };
+    const filter: { recipient: unknown; isRead?: boolean } = { recipient: req.user!._id };
     if (unread === 'true') filter.isRead = false;
 
     const [notifications, total, unreadCount] = await Promise.all([

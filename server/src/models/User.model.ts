@@ -92,7 +92,7 @@ const userSchema = new Schema<IUser>(
   {
     timestamps: true,
     toJSON: {
-      transform: (_doc: any, ret: any) => {
+      transform: (_doc: unknown, ret: Record<string, unknown>) => {
         delete ret.password;
         delete ret.refreshTokens;
         delete ret.recentlyRotated;

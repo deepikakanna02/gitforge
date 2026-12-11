@@ -10,6 +10,8 @@ import { useForm } from 'react-hook-form';
 import CollaboratorsSection from '@components/repository/CollaboratorsSection';
 import WebhooksSection from '@components/repository/WebhooksSection';
 
+type SettingsForm = { description: string; homepage: string; hasIssues: boolean };
+
 const RepoSettingsPage: React.FC = () => {
   const { owner, repo } = useParams<{ owner: string; repo: string }>();
   const { user } = useAuthStore();
@@ -25,7 +27,7 @@ const RepoSettingsPage: React.FC = () => {
 
   const repository = data?.repository;
 
-  const { register, handleSubmit, formState: { isSubmitting, isDirty } } = useForm({
+  const { register, handleSubmit, formState: { isSubmitting, isDirty } } = useForm<SettingsForm>({
     defaultValues: {
       description: repository?.description || '',
       homepage: repository?.homepage || '',
@@ -34,7 +36,7 @@ const RepoSettingsPage: React.FC = () => {
   });
 
   const updateMutation = useMutation({
-    mutationFn: (data: any) => reposApi.updateSettings(owner!, repo!, data),
+    mutationFn: (data: SettingsForm) => reposApi.updateSettings(owner!, repo!, data),
     onSuccess: () => success('Settings saved!'),
     onError: (err) => error(getApiError(err)),
   });
@@ -90,7 +92,7 @@ const RepoSettingsPage: React.FC = () => {
     onError: (err) => error(getApiError(err)),
   });
 
-  const onSave = (data: any) => updateMutation.mutate(data);
+  const onSave = (data: SettingsForm) => updateMutation.mutate(data);
 
   return (
     <div className="page-container py-8 max-w-2xl">
@@ -115,11 +117,11 @@ const RepoSettingsPage: React.FC = () => {
 
           <div className="space-y-2">
             <h3 className="text-sm font-medium text-fg">Features</h3>
-            {[
+            {([
               { key: 'hasIssues', label: 'Issues' },
-            ].map(({ key, label }) => (
+            ] as const).map(({ key, label }) => (
               <label key={key} className="flex items-center gap-3 cursor-pointer">
-                <input {...register(key as any)} type="checkbox" className="w-4 h-4 rounded accent-accent-emphasis" />
+                <input {...register(key)} type="checkbox" className="w-4 h-4 rounded accent-accent-emphasis" />
                 <span className="text-sm text-fg">{label}</span>
               </label>
             ))}

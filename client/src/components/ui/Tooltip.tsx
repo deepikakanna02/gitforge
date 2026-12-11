@@ -6,9 +6,18 @@ import { cn } from '@utils/index';
 
 export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right';
 
+/** The handlers and ARIA prop the tooltip adds to its trigger, keeping any the trigger already has. */
+type TriggerProps = {
+  'aria-describedby'?: string;
+  onMouseEnter?: (e: React.MouseEvent<Element>) => void;
+  onMouseLeave?: (e: React.MouseEvent<Element>) => void;
+  onFocus?: (e: React.FocusEvent<Element>) => void;
+  onBlur?: (e: React.FocusEvent<Element>) => void;
+};
+
 export interface TooltipProps {
   content: React.ReactNode;
-  children: React.ReactElement<any>;
+  children: React.ReactElement<TriggerProps>;
   placement?: TooltipPlacement;
   delayMs?: number;
   className?: string;
@@ -89,7 +98,7 @@ const Tooltip: React.FC<TooltipProps> = ({
       children.props.onBlur?.(e);
       hide();
     },
-  } as any);
+  });
 
   return (
     <div className="relative inline-flex">
