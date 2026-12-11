@@ -20,26 +20,26 @@ export interface AuthResult {
 export const AuthService = {
   generateAccessToken(userId: string, role: string): string {
     return jwt.sign({ userId, role }, env.JWT_ACCESS_SECRET, {
-      expiresIn: env.JWT_ACCESS_EXPIRES_IN as any,
+      expiresIn: env.JWT_ACCESS_EXPIRES_IN as jwt.SignOptions['expiresIn'],
     });
   },
 
   generateRefreshToken(userId: string): string {
     // jti makes every token unique, even two issued in the same second.
     return jwt.sign({ userId, jti: crypto.randomUUID() }, env.JWT_REFRESH_SECRET, {
-      expiresIn: env.JWT_REFRESH_EXPIRES_IN as any,
+      expiresIn: env.JWT_REFRESH_EXPIRES_IN as jwt.SignOptions['expiresIn'],
     });
   },
 
   generateEmailToken(userId: string): string {
     return jwt.sign({ userId }, env.JWT_EMAIL_SECRET, {
-      expiresIn: env.JWT_EMAIL_EXPIRES_IN as any,
+      expiresIn: env.JWT_EMAIL_EXPIRES_IN as jwt.SignOptions['expiresIn'],
     });
   },
 
   generateResetToken(userId: string): string {
     return jwt.sign({ userId }, env.JWT_RESET_SECRET, {
-      expiresIn: env.JWT_RESET_EXPIRES_IN as any,
+      expiresIn: env.JWT_RESET_EXPIRES_IN as jwt.SignOptions['expiresIn'],
     });
   },
 
@@ -74,7 +74,7 @@ export const AuthService = {
     await UserRepository.updateById(user._id, {
       emailVerificationToken: emailToken,
       emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
-    } as any);
+    });
 
     await EmailService.sendVerificationEmail(user.email, user.username, emailToken);
 
@@ -140,7 +140,7 @@ export const AuthService = {
       isEmailVerified: true,
       emailVerificationToken: undefined,
       emailVerificationExpires: undefined,
-    } as any);
+    });
 
     if (!updated) throw ApiError.notFound('User not found');
 
@@ -157,7 +157,7 @@ export const AuthService = {
     await UserRepository.updateById(user._id, {
       emailVerificationToken: emailToken,
       emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
-    } as any);
+    });
 
     await EmailService.sendVerificationEmail(user.email, user.username, emailToken);
   },
@@ -171,7 +171,7 @@ export const AuthService = {
     await UserRepository.updateById(user._id, {
       passwordResetToken: resetToken,
       passwordResetExpires: new Date(Date.now() + 60 * 60 * 1000),
-    } as any);
+    });
 
     await EmailService.sendPasswordResetEmail(user.email, user.username, resetToken);
   },
@@ -191,7 +191,7 @@ export const AuthService = {
     user.passwordResetToken = undefined;
     user.passwordResetExpires = undefined;
     // Invalidate all refresh tokens for security
-    (user as any).refreshTokens = [];
+    user.refreshTokens = [];
     await user.save();
   },
 
@@ -205,7 +205,7 @@ export const AuthService = {
     if (!isMatch) throw ApiError.badRequest('Current password is incorrect');
 
     user.password = newPassword;
-    (user as any).refreshTokens = []; // Invalidate all sessions
+    user.refreshTokens = []; // Invalidate all sessions
     await user.save();
   },
 };

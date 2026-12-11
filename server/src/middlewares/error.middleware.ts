@@ -41,8 +41,9 @@ export const errorHandler = (
   }
 
   // Handle Mongoose duplicate key errors
-  if ((err as NodeJS.ErrnoException).name === 'MongoServerError' && (err as any).code === 11000) {
-    const field = Object.keys((err as any).keyValue || {})[0];
+  const mongoErr = err as Error & { code?: number; keyValue?: Record<string, unknown> };
+  if (mongoErr.name === 'MongoServerError' && mongoErr.code === 11000) {
+    const field = Object.keys(mongoErr.keyValue || {})[0];
     error = new ApiError(409, `${field} already exists`);
   }
 

@@ -365,6 +365,22 @@ Your brief has no Phase 4, so I took it to mean Phase 3's P2 list (organizations
 - Branch create now returns 409 when a tag has that name.
 - Activity feeds can include `release_published` events. Clients that switch on the type should handle unknown types; the bundled client does.
 
+## Follow-up: smaller file page, lint warnings, Docker files (2026-12-11)
+
+- **Syntax highlighter:** the file page loaded react-syntax-highlighter's full Prism build (~300 languages). It now loads the light build with just the 21 grammars the language map can return. The file page's script went from 231.9 kB to 39.0 kB gzipped. Files in other languages still show as plain text, as before. Checked: a TypeScript file in the browser (tokens and line numbers), and that all 21 grammars load and highlight.
+- **Lint:** client 9 → 0 warnings, server 16 → 0, all by giving real types to things typed as `any`, with no change in behaviour. One fix is behavioural: the new pull request page picked its branches again on every refetch of the repository (after a push, for example), overwriting what you'd chosen. It now picks them once per repository.
+- **Docker:**
+  - Added `.dockerignore` files. Without them, `COPY . .` put host `node_modules` (native binaries for the wrong OS) and `server/.env` (secrets) into the images.
+  - nginx now accepts 10 MB request bodies, matching the API. Its 1 MB default would have refused larger file edits and avatar uploads.
+  - The images were **not** built or run: Docker Desktop wasn't running. Compose also publishes ports 27017 and 5000, which clash with a local MongoDB and dev server.
+  - `scripts/mongo-init.js` is empty and harmless.
+
+## Follow-up: removed the Monaco editor package (2026-12-11)
+
+- `@monaco-editor/react` was installed but never imported: file editing uses a plain textarea. Removed it from `client/package.json` and the lockfile; that also removed the packages only it brought in: `@monaco-editor/loader`, `monaco-editor`, `state-local`, and `dompurify`, `marked` and `@types/trusted-types` (dependencies of `monaco-editor`; the app renders Markdown with a different library).
+- `vite.config.ts` no longer reserves an `editor` chunk for it. That chunk held none of Monaco's code (only a re-import of the query chunk), so the app downloads the same amount as before. The gain is a smaller install and one less unused dependency to keep updated.
+- Checked: type-check and build, lint (same warnings, no errors), and the client unit tests.
+
 ## Follow-up: watching repositories (2026-12-10)
 
 - **Watch works.** The repository header has a Watch button next to Star. It shows "Watching" when on, and updates the count right away (rolled back if the request fails). Starting to watch shows one message saying what you'll be notified about.

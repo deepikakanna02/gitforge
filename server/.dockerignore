@@ -1,0 +1,12 @@
+# Keep the build context to source files. Host node_modules hold native binaries for the
+# wrong OS, and .env files hold secrets that must not end up in an image layer.
+node_modules
+dist
+coverage
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+logs
+uploads
+npm-debug.log*

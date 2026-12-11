@@ -12,6 +12,9 @@ import { cn } from '@utils/index';
 
 type SearchType = 'repositories' | 'users' | 'issues';
 
+/** Search results populate the issue's repository; fall back to nothing if they ever don't. */
+const repoName = (repo: Issue['repository']) => (typeof repo === 'object' ? repo?.fullName : '');
+
 const LANGUAGES = ['JavaScript', 'TypeScript', 'Python', 'Go', 'Rust', 'Java', 'C++'];
 
 const SearchPage: React.FC = () => {
@@ -135,11 +138,11 @@ const SearchPage: React.FC = () => {
                     <div className="p-4 flex items-start gap-3">
                       <AlertCircle className="w-4 h-4 text-success-fg shrink-0 mt-0.5" />
                       <div>
-                        <Link to={`/${(issue.repository as any)?.fullName}/issues/${issue.number}`} className="font-medium text-fg hover:text-accent-fg">
+                        <Link to={`/${repoName(issue.repository)}/issues/${issue.number}`} className="font-medium text-fg hover:text-accent-fg">
                           {issue.title}
                         </Link>
                         <p className="text-xs text-fg-muted mt-0.5">
-                          {(issue.repository as any)?.fullName} #{issue.number}
+                          {repoName(issue.repository)} #{issue.number}
                         </p>
                       </div>
                     </div>

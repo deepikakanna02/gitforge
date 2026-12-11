@@ -4,7 +4,30 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, Copy, Check, Pencil, Trash2, File as FileIcon } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
+// The light build plus only the grammars prismLanguage() can return: the full build bundles
+// every Prism language (~300) and made this page's script about 230 kB gzipped.
+import SyntaxHighlighter from 'react-syntax-highlighter/dist/esm/prism-light';
+import typescript from 'react-syntax-highlighter/dist/esm/languages/prism/typescript';
+import javascript from 'react-syntax-highlighter/dist/esm/languages/prism/javascript';
+import python from 'react-syntax-highlighter/dist/esm/languages/prism/python';
+import java from 'react-syntax-highlighter/dist/esm/languages/prism/java';
+import go from 'react-syntax-highlighter/dist/esm/languages/prism/go';
+import rust from 'react-syntax-highlighter/dist/esm/languages/prism/rust';
+import ruby from 'react-syntax-highlighter/dist/esm/languages/prism/ruby';
+import php from 'react-syntax-highlighter/dist/esm/languages/prism/php';
+import csharp from 'react-syntax-highlighter/dist/esm/languages/prism/csharp';
+import cpp from 'react-syntax-highlighter/dist/esm/languages/prism/cpp';
+import c from 'react-syntax-highlighter/dist/esm/languages/prism/c';
+import css from 'react-syntax-highlighter/dist/esm/languages/prism/css';
+import scss from 'react-syntax-highlighter/dist/esm/languages/prism/scss';
+import markup from 'react-syntax-highlighter/dist/esm/languages/prism/markup';
+import json from 'react-syntax-highlighter/dist/esm/languages/prism/json';
+import yaml from 'react-syntax-highlighter/dist/esm/languages/prism/yaml';
+import markdown from 'react-syntax-highlighter/dist/esm/languages/prism/markdown';
+import bash from 'react-syntax-highlighter/dist/esm/languages/prism/bash';
+import sql from 'react-syntax-highlighter/dist/esm/languages/prism/sql';
+import kotlin from 'react-syntax-highlighter/dist/esm/languages/prism/kotlin';
+import swift from 'react-syntax-highlighter/dist/esm/languages/prism/swift';
 import { reposApi, getApiError } from '@services/api';
 import { RepoPermissions } from '@/types';
 import { splitRef, refUrl, refNames, isTagRef } from '@utils/ref';
@@ -18,6 +41,8 @@ const prismLanguage = (language?: string) =>
     Ruby: 'ruby', PHP: 'php', 'C#': 'csharp', 'C++': 'cpp', C: 'c', CSS: 'css', SCSS: 'scss', HTML: 'markup',
     JSON: 'json', YAML: 'yaml', Markdown: 'markdown', Shell: 'bash', SQL: 'sql', Kotlin: 'kotlin', Swift: 'swift',
   } as Record<string, string>)[language ?? ''] ?? 'text';
+
+for (const [name, grammar] of Object.entries({ typescript, javascript, python, java, go, rust, ruby, php, csharp, cpp, c, css, scss, markup, json, yaml, markdown, bash, sql, kotlin, swift })) SyntaxHighlighter.registerLanguage(name, grammar);
 
 const FileViewPage: React.FC = () => {
   const params = useParams<{ owner: string; repo: string; '*': string }>();
