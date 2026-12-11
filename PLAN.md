@@ -365,6 +365,12 @@ Your brief has no Phase 4, so I took it to mean Phase 3's P2 list (organizations
 - Branch create now returns 409 when a tag has that name.
 - Activity feeds can include `release_published` events. Clients that switch on the type should handle unknown types; the bundled client does.
 
+## Follow-up: removed the Monaco editor package (2026-12-11)
+
+- `@monaco-editor/react` was installed but never imported: file editing uses a plain textarea. Removed it from `client/package.json` and the lockfile; that also removed the packages only it brought in: `@monaco-editor/loader`, `monaco-editor`, `state-local`, and `dompurify`, `marked` and `@types/trusted-types` (dependencies of `monaco-editor`; the app renders Markdown with a different library).
+- `vite.config.ts` no longer reserves an `editor` chunk for it. That chunk held none of Monaco's code (only a re-import of the query chunk), so the app downloads the same amount as before. The gain is a smaller install and one less unused dependency to keep updated.
+- Checked: type-check and build, lint (same warnings, no errors), and the client unit tests.
+
 ## Follow-up: watching repositories (2026-12-10)
 
 - **Watch works.** The repository header has a Watch button next to Star. It shows "Watching" when on, and updates the count right away (rolled back if the request fails). Starting to watch shows one message saying what you'll be notified about.
