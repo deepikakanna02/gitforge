@@ -26,7 +26,7 @@ const app = express();
 
 // ─── Security Middlewares ────────────────────────────────────────────────────
 
-app.set('trust proxy', 1);
+app.set('trust proxy', parseInt(env.TRUST_PROXY));
 
 app.use(
   helmet({

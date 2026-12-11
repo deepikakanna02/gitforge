@@ -1,0 +1,52 @@
+# Render Blueprint for the GitForge API. In Render: New → Blueprint → pick this repository.
+# Values marked "sync: false" are asked for when the Blueprint is created; see README → Deploy.
+services:
+  - type: web
+    name: gitforge-api
+    runtime: node
+    rootDir: server
+    plan: free
+    # Dev dependencies (TypeScript) are needed to build, even though NODE_ENV is production.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      # MongoDB Atlas connection string, e.g. mongodb+srv://USER:PASS@CLUSTER/gitforge
+      - key: MONGODB_URI
+        sync: false
+      # Signing keys: Render generates long random values.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: JWT_EMAIL_SECRET
+        generateValue: true
+      - key: JWT_RESET_SECRET
+        generateValue: true
+      # The Vercel address of the site, e.g. https://gitforge.vercel.app (both the same).
+      - key: CLIENT_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      # Email. With Gmail, SMTP_PASS is an app password, not the account password.
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: FROM_EMAIL
+        sync: false
+      # Anyone can sign up, so new accounts confirm their email before they can post.
+      - key: REQUIRE_EMAIL_VERIFICATION
+        value: "true"
+      # Vercel forwards /api to Render: two proxies in front of the server.
+      - key: TRUST_PROXY
+        value: "2"
