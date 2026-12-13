@@ -23,6 +23,7 @@ Everything below is covered by automated tests (server: Jest + supertest against
 - **Collaborators:** Read, Triage, Write and Admin roles, checked on every API route.
 - **Organizations:** create one, add people as owners or members, and create repositories in it or transfer them in and out. Owners control every repository the organization owns. Members get a base permission the owners choose (none, read, triage, write or admin), and a repository's collaborator list can give someone more. People and organizations share one set of names. There are no teams, no invitations to accept (people are added directly and notified), and no redirects from a transferred repository's old address.
 - **Admin:** a dashboard for site admins (user list, ban).
+- **Demo:** "Try the demo" on the home and sign-in pages signs visitors in to a shared account with sample projects, no sign-up needed. See [Demo account](#demo-account).
 
 ## Not built
 
@@ -116,6 +117,12 @@ Email links use `CLIENT_URL`, and live updates are only accepted from `CORS_ORIG
 
 **5. Make yourself an admin.** Sign up on the site, then set `role: "admin"` on your user document in Atlas (Browse Collections → `users`). Admins are never blocked by email verification and can ban accounts.
 
+**6. Add the demo account (optional).** From `server/`, run the seed script against your Atlas database. The connection string goes in for this one command only:
+```bash
+MONGODB_URI="mongodb+srv://..." npm run seed:demo
+```
+The "Try the demo" buttons appear once it exists. See [Demo account](#demo-account).
+
 **Email on Render's free plan:** Render's free plan blocks outgoing mail on ports 25, 465 and 587, so Gmail SMTP can't connect from there. Either use an email service that accepts port 2525 (for example Brevo, SendGrid, Mailgun or Postmark) and set `SMTP_HOST`, `SMTP_PORT=2525`, `SMTP_USER` and `SMTP_PASS` to its values, or move the service to a paid plan. Until email works, sign-up still succeeds, but nobody receives the verification link.
 
 **What the free plans mean:**
@@ -124,13 +131,27 @@ Email links use `CLIENT_URL`, and live updates are only accepted from `CORS_ORIG
 - Webhook deliveries in flight during a restart are lost.
 - Rate limits count per visitor because `TRUST_PROXY=2`: Vercel and Render are two proxies. If you put another proxy in front, change it to match.
 
+## Demo account
+
+`npm run seed:demo` (in `server/`) creates a shared `demo` login and two sample people, `lena-park` and `omar-haddad`, with:
+- a `trailworks` organization owning `trailmap`: issues with labels and comments, one reviewed and merged pull request, one open pull request with an inline comment and changes requested, and two releases;
+- two repositories of the demo's own, plus stars, watches and follows.
+
+Everything is created through the app's own API, so it's exactly what real use produces. The script writes to whatever database `MONGODB_URI` names, and it refuses to run if any of those names already exists.
+
+**Signing in:** `POST /api/auth/demo` needs no password. Its session cookie ends when the browser closes. The two sample people can't sign in: their passwords are random and never stored anywhere.
+
+**What visitors can't do as the demo:** change its password, profile or picture; change repository settings, transfer or delete repositories; add or remove collaborators; or create, change or delete organizations and their members. Those either break the demo for the next visitor or notify real people. Everything else is allowed: issues, comments, branches, file edits, pull requests, new repositories. Visitors see a banner saying the account is shared, with a button to create their own.
+
+**Resetting:** `npm run seed:demo -- --reset` deletes the three demo accounts, everything they own and the `trailworks` organization, then recreates them. It only deletes accounts marked as demo accounts, and it stops if `trailworks` has an owner outside the demo. Run it whenever visitors have made a mess.
+
 ## API
 
 Everything is under `/api`. Responses look like `{ success, message, data, meta? }`, and validation errors return 422.
 
 | Area | Paths |
 |---|---|
-| Auth | `/auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/me`, email verification and password reset |
+| Auth | `/auth/register`, `/auth/login`, `/auth/demo`, `/auth/refresh`, `/auth/logout`, `/auth/me`, email verification and password reset |
 | Users | `/users/:username`, `/users/:username/activity`, `/users/:username/organizations`, `/users/me/feed`, follow, profile and avatar |
 | Organizations | `/orgs` (yours; create), `/orgs/:org` (view, update, delete), `/orgs/:org/members[/:username]` (add, change role, remove, leave), `/orgs/:org/repositories` |
 | Repositories | `/repositories`, `/repositories/:owner/:repo` and below: `files`, `file`, `commits`, `compare`, `branches`, `tags`, `releases`, `archive`, `activity`, `collaborators`, `settings`, `hooks`, `star`, `watch`, `fork`, `transfer`. `POST /repositories` takes an optional `owner` (an organization name). |

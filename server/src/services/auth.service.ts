@@ -5,7 +5,10 @@ import { env } from '@config/env';
 import { UserRepository } from '@repositories/user.repository';
 import { EmailService } from './email.service';
 import { ApiError } from '@utils/ApiError';
-import { IUser } from '@models/User.model';
+import { IUser, User } from '@models/User.model';
+
+/** The demo login's username; scripts/seed-demo.ts creates it. */
+export const DEMO_USERNAME = 'demo';
 
 export interface TokenPair {
   accessToken: string;
@@ -80,6 +83,15 @@ export const AuthService = {
 
     void EmailService.sendVerificationEmail(user.email, user.username, emailToken);
 
+    const tokens = await this.generateTokenPair(user);
+    return { user, tokens };
+  },
+
+  /** Sign in as the shared demo account, if this deployment has one (scripts/seed-demo.ts). */
+  async demoLogin(): Promise<AuthResult> {
+    const user = await User.findOne({ username: DEMO_USERNAME, isDemo: true });
+    if (!user) throw ApiError.notFound('This site has no demo account');
+    if (user.isBanned || !user.isActive) throw ApiError.forbidden('The demo account is unavailable');
     const tokens = await this.generateTokenPair(user);
     return { user, tokens };
   },

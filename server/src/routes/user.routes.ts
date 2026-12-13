@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { UserController } from '@controllers/user.controller';
 import { OrganizationController } from '@controllers/organization.controller';
-import { authenticate, optionalAuth } from '@middlewares/auth.middleware';
+import { authenticate, optionalAuth, blockDemo } from '@middlewares/auth.middleware';
 import { validate } from '@middlewares/validate.middleware';
 import { avatarUpload } from '@services/upload.service';
 import { pinSchema } from '@validators/repository.validator';
@@ -37,8 +37,8 @@ router.get('/:username/organizations', OrganizationController.forUser);
 
 // Protected
 router.use(authenticate);
-router.put('/me/profile', validate(updateProfileSchema), UserController.updateProfile);
-router.post('/me/avatar', avatarUpload, UserController.uploadAvatar);
+router.put('/me/profile', blockDemo('edit its profile'), validate(updateProfileSchema), UserController.updateProfile);
+router.post('/me/avatar', blockDemo('change its picture'), avatarUpload, UserController.uploadAvatar);
 router.post('/me/pin', validate(pinSchema), UserController.pinRepository);
 router.delete('/me/pin/:repoId', UserController.unpinRepository);
 router.get('/me/dashboard', UserController.getDashboardActivity);

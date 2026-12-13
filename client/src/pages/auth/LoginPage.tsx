@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -7,6 +7,7 @@ import { authApi, getApiError } from '@services/api';
 import { useAuthStore } from '@store/authStore';
 import { TextField, FormError } from '@components/ui/Field';
 import { Spinner } from '@components/ui/LoadingSpinner';
+import { useAppConfig } from '@hooks/useAppConfig';
 
 const schema = z.object({
   identifier: z.string().min(1, 'Enter your username or email'),
@@ -25,6 +26,8 @@ const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { setAuth } = useAuthStore();
   const [serverError, setServerError] = useState('');
+  const [demoPending, setDemoPending] = useState(false);
+  const { data: config } = useAppConfig();
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(schema),
     defaultValues: { rememberMe: false },
@@ -41,6 +44,29 @@ const LoginPage: React.FC = () => {
       setServerError(getApiError(err));
     }
   };
+
+  const tryDemo = async () => {
+    setServerError('');
+    setDemoPending(true);
+    try {
+      const res = await authApi.demoLogin();
+      const { user, accessToken } = res.data.data;
+      setAuth(user, accessToken);
+      navigate(safeNext(), { replace: true });
+    } catch (err) {
+      setServerError(getApiError(err));
+      setDemoPending(false);
+    }
+  };
+
+  // The home page's "Try the demo" lands here with ?demo=1: go straight in.
+  const autoDemo = useRef(new URLSearchParams(window.location.search).get('demo') === '1');
+  useEffect(() => {
+    if (autoDemo.current && config?.demoAvailable) {
+      autoDemo.current = false;
+      void tryDemo();
+    }
+  });
 
   return (
     <div>
@@ -68,6 +94,15 @@ const LoginPage: React.FC = () => {
           {isSubmitting ? <><Spinner size="sm" className="text-fg-onEmphasis" /> Signing in</> : 'Sign in'}
         </button>
       </form>
+
+      {config?.demoAvailable && (
+        <div className="mt-6 pt-6 border-t border-border-muted">
+          <button type="button" onClick={tryDemo} disabled={demoPending || isSubmitting} className="btn-secondary btn-lg w-full">
+            {demoPending ? <><Spinner size="sm" /> Opening the demo</> : 'Try the demo'}
+          </button>
+          <p className="mt-2 text-xs text-fg-muted text-center">No sign-up needed. A shared account with sample projects.</p>
+        </div>
+      )}
     </div>
   );
 };

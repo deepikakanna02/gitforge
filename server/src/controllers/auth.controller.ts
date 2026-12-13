@@ -27,6 +27,13 @@ export const AuthController = {
     );
   }),
 
+  /** One-click sign-in as the demo account. A session cookie: it ends with the browser. */
+  demoLogin: asyncHandler(async (_req: Request, res: Response) => {
+    const { user, tokens } = await AuthService.demoLogin();
+    res.cookie('refreshToken', tokens.refreshToken, { ...REFRESH_COOKIE_OPTIONS, maxAge: undefined });
+    res.json(ApiResponse.ok('Signed in to the demo', { user, accessToken: tokens.accessToken }).toJSON());
+  }),
+
   login: asyncHandler(async (req: Request, res: Response) => {
     const { identifier, password, rememberMe } = req.body;
     const { user, tokens } = await AuthService.login(identifier, password);

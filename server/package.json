@@ -11,7 +11,8 @@
     "test:watch": "jest --watch",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
-    "db:sync-indexes": "ts-node -r tsconfig-paths/register scripts/sync-indexes.ts"
+    "db:sync-indexes": "ts-node -r tsconfig-paths/register scripts/sync-indexes.ts",
+    "seed:demo": "ts-node -r tsconfig-paths/register scripts/seed-demo.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

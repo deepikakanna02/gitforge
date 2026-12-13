@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import { Star, GitFork, GitBranch, GitPullRequest, GitMerge, Check, ChevronDown, FileText, Folder, CircleDot } from 'lucide-react';
 import { reposApi } from '@services/api';
+import { useAppConfig } from '@hooks/useAppConfig';
 import { Repository } from '@/types';
 import { TiltCard, PillLink } from '@components/ui/Interactive';
 import { cn, formatCount, getLanguageColor, timeAgo } from '@utils/index';
@@ -36,6 +37,8 @@ const Hero: React.FC = () => {
   const [webgl] = useState(() => hasWebGL());
 
   // As the page scrolls, the panel's soft frame gives way: corners square off and it meets the edges.
+  const { data: config } = useAppConfig();
+  const demoAvailable = !!config?.demoAvailable;
   const { scrollY } = useScroll();
   const radius = useTransform(scrollY, [0, 280], [28, 0]);
   const inset = useTransform(scrollY, [0, 280], [12, 0]);
@@ -85,7 +88,9 @@ const Hero: React.FC = () => {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <PillLink to="/signup" tone="solid">Create an account</PillLink>
-              <PillLink to="/explore" tone="ghost">Explore projects</PillLink>
+              {demoAvailable
+                ? <PillLink to="/login?demo=1" tone="ghost">Try the demo</PillLink>
+                : <PillLink to="/explore" tone="ghost">Explore projects</PillLink>}
             </div>
           </div>
         </div>

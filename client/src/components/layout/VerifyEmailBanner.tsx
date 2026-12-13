@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { MailWarning } from 'lucide-react';
-import { api, authApi, getApiError } from '@services/api';
+import { authApi, getApiError } from '@services/api';
+import { useAppConfig } from '@hooks/useAppConfig';
 import { useAuthStore } from '@store/authStore';
 import { useToast } from '@components/ui/Toast';
 
@@ -15,13 +16,8 @@ const VerifyEmailBanner: React.FC = () => {
   const toast = useToast();
   const [sentTo, setSentTo] = useState<string | null>(null);
 
-  const { data: required } = useQuery({
-    queryKey: ['app-config'],
-    queryFn: () => api.get('/config').then((r) => !!r.data.data?.emailVerificationRequired),
-    staleTime: Infinity,
-    enabled: !!user,
-  });
-  const show = !!user && !user.isEmailVerified && !!required;
+  const { data: config } = useAppConfig(!!user);
+  const show = !!user && !user.isEmailVerified && !!config?.emailVerificationRequired;
 
   // The link is usually opened in another tab: pick up the change when they come back.
   const { data: verifiedNow } = useQuery({

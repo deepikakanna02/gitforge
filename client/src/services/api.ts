@@ -131,6 +131,7 @@ export const authApi = {
   login: (data: { identifier: string; password: string; rememberMe?: boolean }) =>
     api.post('/auth/login', data),
   logout: () => api.post('/auth/logout'),
+  demoLogin: () => api.post('/auth/demo'),
   getMe: () => api.get('/auth/me'),
   refresh: () => api.post('/auth/refresh'),
   verifyEmail: (token: string) => api.get('/auth/verify-email', { params: { token } }),

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { OrganizationController } from '@controllers/organization.controller';
-import { authenticate, optionalAuth } from '@middlewares/auth.middleware';
+import { authenticate, optionalAuth, blockDemo } from '@middlewares/auth.middleware';
 import { validate } from '@middlewares/validate.middleware';
 
 /** Same rules as usernames: organizations and users share one namespace. */
@@ -50,13 +50,13 @@ const setMemberSchema = z.object({
 const router = Router();
 
 router.get('/', authenticate, OrganizationController.mine);
-router.post('/', authenticate, validate(createOrgSchema), OrganizationController.create);
+router.post('/', authenticate, blockDemo('create organizations'), validate(createOrgSchema), OrganizationController.create);
 router.get('/:org', optionalAuth, validate(z.object({ params: orgParam })), OrganizationController.get);
-router.patch('/:org', authenticate, validate(updateOrgSchema), OrganizationController.update);
-router.delete('/:org', authenticate, validate(z.object({ params: orgParam })), OrganizationController.remove);
+router.patch('/:org', authenticate, blockDemo('change organization settings'), validate(updateOrgSchema), OrganizationController.update);
+router.delete('/:org', authenticate, blockDemo('delete organizations'), validate(z.object({ params: orgParam })), OrganizationController.remove);
 router.get('/:org/members', optionalAuth, validate(z.object({ params: orgParam })), OrganizationController.members);
-router.put('/:org/members/:username', authenticate, validate(setMemberSchema), OrganizationController.setMember);
-router.delete('/:org/members/:username', authenticate, validate(z.object({ params: memberParam })), OrganizationController.removeMember);
+router.put('/:org/members/:username', authenticate, blockDemo('add organization members'), validate(setMemberSchema), OrganizationController.setMember);
+router.delete('/:org/members/:username', authenticate, blockDemo('remove organization members'), validate(z.object({ params: memberParam })), OrganizationController.removeMember);
 router.get('/:org/repositories', optionalAuth, validate(z.object({ params: orgParam })), OrganizationController.repositories);
 
 export default router;
