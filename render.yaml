@@ -33,7 +33,7 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      # Email. With Gmail, SMTP_PASS is an app password, not the account password.
+      # Email through Brevo on port 2525: Render's free plan blocks ports 25, 465 and 587. SMTP_USER and SMTP_PASS are Brevo's SMTP login and key.
       - key: SMTP_HOST
         value: smtp-relay.brevo.com
       - key: SMTP_PORT
