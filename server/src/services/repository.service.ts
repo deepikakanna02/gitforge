@@ -19,6 +19,7 @@ import { Event } from '@models/Event.model';
 import { Release } from '@models/Release.model';
 import { Webhook, WebhookDelivery } from '@models/Webhook.model';
 import { recordBranchBase } from '@services/merge.service';
+import { detectLanguage, refreshLanguages } from '@services/languages.service';
 import { Organization } from '@models/Organization.model';
 import { orgRoleOf } from '@services/organization.service';
 
@@ -141,6 +142,7 @@ export const RepositoryService = {
           size: Math.ceil(Buffer.byteLength(readme) / 1024),
           language: 'Markdown',
           languages: new Map([['Markdown', 100]]),
+          languagesComputedAt: new Date(),
         },
       });
     }
@@ -285,6 +287,7 @@ export const RepositoryService = {
       : await File.create({ ...fileData, createdBy: data.userId });
 
     await Repository.findByIdAndUpdate(repoId, { $inc: { totalCommits: 1 }, $set: { pushedAt: new Date() } });
+    await refreshLanguages(repoId, data.branch);
     return { file, commit };
   },
 
@@ -306,6 +309,7 @@ export const RepositoryService = {
 
     await File.findByIdAndUpdate(file._id, { isDeleted: true, lastCommit: commit._id });
     await Repository.findByIdAndUpdate(repoId, { $inc: { totalCommits: 1 }, $set: { pushedAt: new Date() } });
+    await refreshLanguages(repoId, data.branch);
     return commit;
   },
 
@@ -641,6 +645,10 @@ export const RepositoryService = {
     const updated = await Repository.findByIdAndUpdate(repo._id, update, { new: true, runValidators: true })
       .populate('owner', 'username displayName avatar');
     if (!updated) throw ApiError.notFound('Repository not found');
+    if (typeof data.defaultBranch === 'string' && data.defaultBranch !== repo.defaultBranch) {
+      await refreshLanguages(repo._id);
+      return (await Repository.findById(repo._id).populate('owner', 'username displayName avatar'))!;
+    }
     return updated;
   },
 
@@ -703,19 +711,7 @@ export const RepositoryService = {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-export function detectLanguage(filename: string): string {
-  const lower = filename.toLowerCase();
-  if (lower === 'dockerfile') return 'Dockerfile';
-  const ext = lower.includes('.') ? lower.split('.').pop() : '';
-  const map: Record<string, string> = {
-    ts: 'TypeScript', tsx: 'TypeScript', js: 'JavaScript', jsx: 'JavaScript', mjs: 'JavaScript', cjs: 'JavaScript',
-    py: 'Python', rb: 'Ruby', java: 'Java', go: 'Go', rs: 'Rust',
-    cpp: 'C++', cc: 'C++', h: 'C', c: 'C', cs: 'C#', php: 'PHP', swift: 'Swift', kt: 'Kotlin',
-    html: 'HTML', css: 'CSS', scss: 'SCSS', json: 'JSON', md: 'Markdown',
-    yml: 'YAML', yaml: 'YAML', sh: 'Shell', bash: 'Shell', sql: 'SQL', graphql: 'GraphQL',
-  };
-  return map[ext || ''] || 'Text';
-}
+export { detectLanguage };
 
 function getMimeType(filename: string): string {
   const ext = filename.split('.').pop()?.toLowerCase();

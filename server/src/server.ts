@@ -1,5 +1,6 @@
 import http from 'http';
 import { Server as SocketIOServer } from 'socket.io';
+import { backfillLanguages } from '@services/languages.service';
 import app from './app';
 import { connectDB } from '@config/database';
 import { env } from '@config/env';
@@ -41,6 +42,8 @@ const startServer = async (): Promise<void> => {
       logger.info(`📡 Socket.IO listening on port ${PORT}`);
       logger.info(`🌐 CORS origins: ${env.CORS_ORIGINS}`);
     });
+    // Older repositories only counted their starter README; fix them once, without delaying start-up.
+    backfillLanguages().catch((err) => logger.warn('Language backfill failed', err));
   } catch (error) {
     logger.error('Failed to start server:', error);
     process.exit(1);
