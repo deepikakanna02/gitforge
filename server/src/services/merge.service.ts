@@ -5,6 +5,7 @@ import { Commit } from '@models/Commit.model';
 import { Repository, IRepository } from '@models/Repository.model';
 import { BranchBase } from '@models/BranchBase.model';
 import { ApiError } from '@utils/ApiError';
+import { detectLanguage, refreshLanguages } from '@services/languages.service';
 import { filePatch, FilePatch } from '@utils/diff';
 
 type Snapshot = Map<string, { sha: string; content: string; binary: boolean }>;
@@ -176,6 +177,7 @@ export async function applyMerge(args: {
         $set: {
           name,
           type: 'file',
+          language: detectLanguage(name),
           content,
           sha: crypto.createHash('sha1').update(content).digest('hex'),
           size: Buffer.byteLength(content),
@@ -192,5 +194,6 @@ export async function applyMerge(args: {
   // After a merge, the head branch's merge base is its current content.
   await recordBranchBase(repoId, args.head, args.head);
   await Repository.updateOne({ _id: repoId }, { $inc: { totalCommits: 1 }, $set: { pushedAt: new Date() } });
+  await refreshLanguages(repoId, args.base);
   return { commit, changes: plan.changes.length };
 }

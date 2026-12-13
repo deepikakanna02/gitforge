@@ -14,6 +14,8 @@ export interface IRepository extends Document {
   defaultBranch: string;
   language: string;
   languages: Map<string, number>;
+  /** When `languages` was last worked out from the default branch's files. */
+  languagesComputedAt?: Date;
   topics: string[];
   license: string;
   homepage: string;
@@ -61,6 +63,7 @@ const repositorySchema = new Schema<IRepository>(
     defaultBranch: { type: String, default: 'main' },
     language: { type: String, default: '' },
     languages: { type: Map, of: Number, default: {} },
+    languagesComputedAt: { type: Date },
     topics: { type: [String], default: [] },
     license: { type: String, default: '' },
     homepage: { type: String, default: '' },
