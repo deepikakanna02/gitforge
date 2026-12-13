@@ -14,6 +14,8 @@ export interface User {
   twitterUsername: string;
   role: 'user' | 'admin' | 'moderator';
   isEmailVerified: boolean;
+  /** The shared demo account, or one of the sample people around it. */
+  isDemo?: boolean;
   isActive: boolean;
   isBanned: boolean;
   emailVisibility: 'public' | 'private';

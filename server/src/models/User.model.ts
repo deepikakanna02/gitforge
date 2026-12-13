@@ -19,6 +19,8 @@ export interface IUser extends Document {
   isEmailVerified: boolean;
   isActive: boolean;
   isBanned: boolean;
+  /** Made by scripts/seed-demo.ts: the shared demo login and the sample people around it. */
+  isDemo: boolean;
   banReason: string;
   emailVisibility: 'public' | 'private';
   followers: mongoose.Types.ObjectId[];
@@ -67,6 +69,7 @@ const userSchema = new Schema<IUser>(
     isEmailVerified: { type: Boolean, default: false },
     isActive: { type: Boolean, default: true },
     isBanned: { type: Boolean, default: false },
+    isDemo: { type: Boolean, default: false, index: true },
     banReason: { type: String, default: '' },
     emailVisibility: { type: String, enum: ['public', 'private'], default: 'private' },
     followers: [{ type: Schema.Types.ObjectId, ref: 'User' }],

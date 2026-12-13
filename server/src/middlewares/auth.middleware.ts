@@ -105,6 +105,17 @@ export const authorize = (...roles: string[]) =>
     next();
   };
 
+/**
+ * Everyone shares the demo account, so nobody may change its identity, delete what the next
+ * visitor expects to see, or pull real people in (collaborators, organization members), since
+ * that notifies them. Everything else (issues, branches, pull requests, new repositories) stays
+ * open so the demo shows the real app; scripts/seed-demo.ts --reset restores it.
+ */
+export const blockDemo = (what: string) => (req: AuthRequest, _res: Response, next: NextFunction): void => {
+  if (req.user?.isDemo) throw ApiError.forbidden(`The demo account can't ${what}. Sign up to try it with your own account.`);
+  next();
+};
+
 export const requireEmailVerified = (req: AuthRequest, _res: Response, next: NextFunction): void => {
   if (!req.user?.isEmailVerified) {
     throw ApiError.forbidden('Please verify your email address first');

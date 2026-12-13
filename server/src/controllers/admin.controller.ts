@@ -1,14 +1,12 @@
-import { OrganizationService } from '@services/organization.service';
 import { Response } from 'express';
 import { User } from '@models/User.model';
 import { Repository } from '@models/Repository.model';
 import { Issue } from '@models/Issue.model';
 import { PullRequest } from '@models/PullRequest.model';
-import { Star } from '@models/Social.model';
-import { Notification } from '@models/Notification.model';
 import { asyncHandler } from '@utils/asyncHandler';
 import { ApiResponse, buildPaginationMeta } from '@utils/ApiResponse';
 import { ApiError } from '@utils/ApiError';
+import { deleteAccount } from '@services/account.service';
 import { AuthRequest } from '@middlewares/auth.middleware';
 import { RepositoryService } from '@services/repository.service';
 import { searchTerm } from '@validators/common.validator';
@@ -80,22 +78,7 @@ export const AdminController = {
   /** Deletes the account and everything it owns (repositories with their issues, PRs, files). */
   deleteUser: asyncHandler(async (req: AuthRequest, res: Response) => {
     assertNotSelf(req);
-    const user = await User.findById(req.params.id);
-    if (!user) throw ApiError.notFound('User not found');
-
-    const repos = await Repository.find({ owner: user._id, ownerType: { $ne: 'Organization' } }).select('_id').lean();
-    for (const repo of repos) await RepositoryService.delete(repo._id.toString());
-
-    const starred = await Star.find({ user: user._id }).select('repository').lean();
-    for (const s of starred) await Repository.updateOne({ _id: s.repository }, { $inc: { starsCount: -1 } });
-    await Promise.all([
-      Star.deleteMany({ user: user._id }),
-      Notification.deleteMany({ $or: [{ recipient: user._id }, { sender: user._id }] }),
-      User.updateMany({}, { $pull: { followers: user._id, following: user._id } }),
-      Repository.updateMany({ 'collaborators.user': user._id }, { $pull: { collaborators: { user: user._id } } }),
-      OrganizationService.removeUserEverywhere(user._id),
-    ]);
-    await User.deleteOne({ _id: user._id });
+    if (!(await deleteAccount(req.params.id))) throw ApiError.notFound('User not found');
     res.json(ApiResponse.ok('User deleted', null).toJSON());
   }),
 

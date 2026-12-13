@@ -21,6 +21,8 @@ import notificationRoutes from '@routes/notification.routes';
 import searchRoutes from '@routes/search.routes';
 import adminRoutes from '@routes/admin.routes';
 import organizationRoutes from '@routes/organization.routes';
+import { User } from '@models/User.model';
+import { DEMO_USERNAME } from '@services/auth.service';
 
 const app = express();
 
@@ -96,8 +98,13 @@ app.get('/api/health', (_req, res) => {
 });
 
 /** Public settings the app needs before anyone signs in. Additive; nothing secret. */
-app.get('/api/config', (_req, res) => {
-  res.json({ success: true, data: { emailVerificationRequired: env.requireEmailVerification } });
+app.get('/api/config', async (_req, res, next) => {
+  try {
+    const demoAvailable = !!(await User.exists({ username: DEMO_USERNAME, isDemo: true }));
+    res.json({ success: true, data: { emailVerificationRequired: env.requireEmailVerification, demoAvailable } });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // ─── API Routes ──────────────────────────────────────────────────────────────

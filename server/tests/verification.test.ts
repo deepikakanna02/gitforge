@@ -41,7 +41,7 @@ describe('email never holds up a request', () => {
 
 describe('with REQUIRE_EMAIL_VERIFICATION off (the default)', () => {
   it('lets unverified accounts do everything, as before', async () => {
-    expect((await api().get('/api/config')).body.data).toEqual({ emailVerificationRequired: false });
+    expect((await api().get('/api/config')).body.data).toMatchObject({ emailVerificationRequired: false });
     expect((await api().post(`${repo.path}/issues`).set(newcomer.auth).send({ title: 'Hi' })).status).toBe(201);
   });
 });
@@ -50,7 +50,7 @@ describe('with REQUIRE_EMAIL_VERIFICATION on', () => {
   beforeEach(() => { env.requireEmailVerification = true; });
 
   it('tells the client', async () => {
-    expect((await api().get('/api/config')).body.data).toEqual({ emailVerificationRequired: true });
+    expect((await api().get('/api/config')).body.data).toMatchObject({ emailVerificationRequired: true });
   });
 
   it('blocks creating and changing things until the email is confirmed', async () => {

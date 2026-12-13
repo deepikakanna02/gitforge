@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { RepositoryController } from '@controllers/repository.controller';
-import { authenticate, optionalAuth } from '@middlewares/auth.middleware';
+import { authenticate, optionalAuth, blockDemo } from '@middlewares/auth.middleware';
 import { repoAccess } from '@middlewares/repoAccess.middleware';
 import { validate } from '@middlewares/validate.middleware';
 import {
@@ -85,9 +85,9 @@ router.patch('/:owner/:repo/releases/:tag', authenticate, repoAccess('write'), v
 router.delete('/:owner/:repo/releases/:tag', authenticate, repoAccess('write'), validate(tagParamSchema), ReleaseController.remove);
 
 // Admin access: settings and collaborators
-router.patch('/:owner/:repo/settings', authenticate, repoAccess('admin'), validate(updateSettingsSchema), RepositoryController.updateSettings);
-router.put('/:owner/:repo/collaborators', authenticate, repoAccess('admin'), validate(collaboratorSchema), RepositoryController.addCollaborator);
-router.delete('/:owner/:repo/collaborators/:username', authenticate, repoAccess('admin'), RepositoryController.removeCollaborator);
+router.patch('/:owner/:repo/settings', authenticate, blockDemo('change repository settings'), repoAccess('admin'), validate(updateSettingsSchema), RepositoryController.updateSettings);
+router.put('/:owner/:repo/collaborators', authenticate, blockDemo('add collaborators'), repoAccess('admin'), validate(collaboratorSchema), RepositoryController.addCollaborator);
+router.delete('/:owner/:repo/collaborators/:username', authenticate, blockDemo('remove collaborators'), repoAccess('admin'), RepositoryController.removeCollaborator);
 const admin = [authenticate, repoAccess('admin')];
 router.get('/:owner/:repo/hooks', ...admin, WebhookController.list);
 router.post('/:owner/:repo/hooks', ...admin, validate(createWebhookSchema), WebhookController.create);
@@ -98,7 +98,7 @@ router.post('/:owner/:repo/hooks/:hookId/pings', ...admin, validate(webhookParam
 router.post('/:owner/:repo/hooks/:hookId/deliveries/:deliveryId/attempts', ...admin, validate(redeliverSchema), WebhookController.redeliver);
 
 // Owner only
-router.post('/:owner/:repo/transfer', authenticate, repoAccess('owner'), validate(transferSchema), RepositoryController.transfer);
-router.delete('/:owner/:repo', authenticate, repoAccess('owner'), RepositoryController.delete);
+router.post('/:owner/:repo/transfer', authenticate, blockDemo('transfer repositories'), repoAccess('owner'), validate(transferSchema), RepositoryController.transfer);
+router.delete('/:owner/:repo', authenticate, blockDemo('delete repositories'), repoAccess('owner'), RepositoryController.delete);
 
 export default router;
