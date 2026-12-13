@@ -23,6 +23,7 @@ import adminRoutes from '@routes/admin.routes';
 import organizationRoutes from '@routes/organization.routes';
 import { User } from '@models/User.model';
 import { DEMO_USERNAME } from '@services/auth.service';
+import { findAvatar } from '@services/upload.service';
 
 const app = express();
 
@@ -80,16 +81,28 @@ app.use('/api', globalRateLimit);
 // ─── Static Files ────────────────────────────────────────────────────────────
 
 // Uploaded files are user content: never let the browser sniff them into HTML or script.
-app.use(
-  '/uploads',
-  (_req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
-    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-    next();
-  },
-  express.static(path.join(process.cwd(), env.UPLOAD_DIR), { dotfiles: 'deny', index: false })
-);
+app.use('/uploads', (_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  next();
+});
+// Avatars live in the database (a new upload gets a new URL, so they can be cached for good).
+app.get('/uploads/avatars/:file', async (req, res, next) => {
+  try {
+    const avatar = await findAvatar(req.params.file);
+    if (!avatar) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader('Content-Type', avatar.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(avatar.data);
+  } catch (err) {
+    next(err);
+  }
+});
+app.use('/uploads', express.static(path.join(process.cwd(), env.UPLOAD_DIR), { dotfiles: 'deny', index: false }));
 
 // ─── Health Check ────────────────────────────────────────────────────────────
 

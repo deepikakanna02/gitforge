@@ -2,6 +2,8 @@ import { api, connectTestDb, clearTestDb, disconnectTestDb, createUser, createRe
 import { User } from '../src/models/User.model';
 import { Repository } from '../src/models/Repository.model';
 import { Star } from '../src/models/Social.model';
+import { Avatar } from '../src/models/Avatar.model';
+import sharp from 'sharp';
 
 beforeAll(connectTestDb);
 afterAll(disconnectTestDb);
@@ -102,12 +104,16 @@ describe('deleting an account', () => {
     await createRepo(gone, { name: 'theirs' });
     const kept = await createRepo(other, { name: 'kept' });
     await api().post(`${kept.path}/star`).set(gone.auth);
+    const png = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#a53' } }).png().toBuffer();
+    await api().post('/api/users/me/avatar').set(gone.auth).attach('avatar', png, 'me.png');
+    expect(await Avatar.countDocuments()).toBe(1);
     expect((await Repository.findById(kept.id).lean())!.starsCount).toBe(1);
 
     expect((await api().delete(`/api/admin/users/${gone.id}`).set(admin.auth)).status).toBe(200);
     expect(await User.exists({ _id: gone.id })).toBeNull();
     expect(await Repository.countDocuments({ owner: gone.id })).toBe(0);
     expect(await Star.countDocuments({ user: gone.id })).toBe(0);
+    expect(await Avatar.countDocuments()).toBe(0);
     expect((await Repository.findById(kept.id).lean())!.starsCount).toBe(0);
     expect((await api().delete(`/api/admin/users/${gone.id}`).set(admin.auth)).status).toBe(404);
   });

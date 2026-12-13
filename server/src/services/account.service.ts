@@ -5,6 +5,7 @@ import { Notification } from '@models/Notification.model';
 import { Star } from '@models/Social.model';
 import { RepositoryService } from '@services/repository.service';
 import { OrganizationService } from '@services/organization.service';
+import { removeAvatar } from '@services/upload.service';
 
 /**
  * Delete an account and what hangs off it: its own repositories (with their issues, pull
@@ -28,6 +29,7 @@ export async function deleteAccount(userId: string | mongoose.Types.ObjectId): P
     Repository.updateMany({ 'collaborators.user': user._id }, { $pull: { collaborators: { user: user._id } } }),
     OrganizationService.removeUserEverywhere(user._id),
   ]);
+  await removeAvatar(user.avatar);
   await User.deleteOne({ _id: user._id });
   return true;
 }

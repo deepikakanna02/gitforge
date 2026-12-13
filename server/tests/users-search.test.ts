@@ -3,6 +3,7 @@ import path from 'path';
 import sharp from 'sharp';
 import { api, connectTestDb, clearTestDb, disconnectTestDb, createUser, createRepo, TestUser } from './helpers';
 import { User } from '../src/models/User.model';
+import { Avatar } from '../src/models/Avatar.model';
 
 beforeAll(connectTestDb);
 afterAll(async () => {
@@ -107,6 +108,32 @@ describe('avatar upload (was: trusted client filename and mimetype)', () => {
     expect(served.status).toBe(200);
     expect(served.headers['x-content-type-options']).toBe('nosniff');
     expect(served.headers['content-type']).toBe('image/webp');
+  });
+
+  it('keeps pictures in the database, so they survive a wiped disk', async () => {
+    const png = () => sharp({ create: { width: 300, height: 300, channels: 3, background: '#357' } }).png().toBuffer();
+    const first = (await api().post('/api/users/me/avatar').set(alice.auth).attach('avatar', await png(), 'a.png')).body.data.avatarUrl;
+    expect(await Avatar.countDocuments()).toBe(1);
+    expect(fs.existsSync(path.join(process.cwd(), process.env.UPLOAD_DIR!, 'avatars', path.basename(first)))).toBe(false);
+
+    const served = await api().get(first);
+    expect(served.status).toBe(200);
+    expect(served.headers['cache-control']).toContain('immutable');
+    expect((await sharp(served.body).metadata()).width).toBe(460);
+
+    // A new picture replaces the old one, which is deleted.
+    const second = (await api().post('/api/users/me/avatar').set(alice.auth).attach('avatar', await png(), 'b.png')).body.data.avatarUrl;
+    expect(second).not.toBe(first);
+    expect(await Avatar.countDocuments()).toBe(1);
+    expect((await api().get(first)).status).toBe(404);
+  });
+
+  it('forgets pictures that no longer exist, so the account shows its monogram', async () => {
+    const lost = '/uploads/avatars/0b9a3c1e-1111-4222-8333-444455556666.webp';
+    await User.updateOne({ _id: alice.id }, { $set: { avatar: lost } });
+    expect((await api().get(lost)).status).toBe(404);
+    expect((await User.findById(alice.id).lean())!.avatar).toBe('');
+    expect((await api().get('/uploads/avatars/..%2F..%2Fpackage.json')).status).toBe(404);
   });
 });
 

@@ -127,7 +127,7 @@ The "Try the demo" buttons appear once it exists. See [Demo account](#demo-accou
 
 **What the free plans mean:**
 - Render's free service sleeps after 15 minutes without traffic, so the first visit after that takes about a minute.
-- Its disk is wiped on every deploy and restart, so uploaded avatars disappear. Keeping them needs a paid plan with a persistent disk, or moving avatars to object storage.
+- Its disk is wiped on every deploy and restart. Nothing depends on it: profile pictures are stored in MongoDB.
 - Webhook deliveries in flight during a restart are lost.
 - Rate limits count per visitor because `TRUST_PROXY=2`: Vercel and Render are two proxies. If you put another proxy in front, change it to match.
 
