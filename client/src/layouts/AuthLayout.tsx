@@ -58,7 +58,7 @@ const StagePanel: React.FC = () => {
 };
 
 const AuthLayout: React.FC = () => (
-  <div className="min-h-dvh grid lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] bg-canvas">
+  <div className="min-h-dvh grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] bg-canvas">
     <div className="flex flex-col px-4 sm:px-8">
       <header className="flex items-center justify-between h-16">
         <Link to="/" className="no-underline hover:no-underline" aria-label="GitForge home"><Logo /></Link>

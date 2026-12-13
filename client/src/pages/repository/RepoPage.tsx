@@ -127,7 +127,7 @@ const RepoPage: React.FC = () => {
 
   return (
     <div className="page-container py-6">
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_18rem] gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_18rem] gap-8">
         <div className="min-w-0">
           {/* Toolbar */}
           <div className="flex flex-wrap items-center gap-3 mb-3">

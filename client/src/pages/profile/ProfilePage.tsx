@@ -138,7 +138,7 @@ const ProfilePage: React.FC = () => {
 
   return (
     <div className="page-container py-8">
-      <div className="grid md:grid-cols-[16rem_minmax(0,1fr)] gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-[16rem_minmax(0,1fr)] gap-8">
         <aside aria-label="Profile">
           <div className="flex md:block items-center gap-4 mb-4">
             <img src={getAvatarUrl(profile.avatar, profile.username)} alt="" className="w-20 h-20 md:w-48 md:h-48 avatar border border-border md:mb-4" />
@@ -215,7 +215,7 @@ const ProfilePage: React.FC = () => {
                   {(stats?.repositories ?? 0) > 6 && <button className="text-sm text-accent-fg hover:underline" onClick={() => setTab('repositories')}>All repositories</button>}
                 </div>
                 {repos.isLoading ? <ListLoading /> : recent.length ? (
-                  <ul className="grid lg:grid-cols-2 gap-3">
+                  <ul className="grid grid-cols-1 lg:grid-cols-2 gap-3">
                     {recent.map((r) => <li key={r._id} className="card card-hover px-4 flex"><RepoCard repo={r} className="flex-1" /></li>)}
                   </ul>
                 ) : (

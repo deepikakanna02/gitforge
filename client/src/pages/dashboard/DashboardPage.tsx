@@ -48,7 +48,7 @@ const DashboardPage: React.FC = () => {
           <Link to="/explore" className="btn-secondary btn-lg">Explore projects</Link>
         </div>
       </header>
-      <div className="grid lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_17rem] gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)_17rem] gap-8">
         {/* Your repositories */}
         <aside aria-labelledby="your-repos">
           <div className="flex items-center justify-between mb-3">

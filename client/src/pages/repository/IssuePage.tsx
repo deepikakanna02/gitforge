@@ -196,7 +196,7 @@ const IssuePage: React.FC = () => {
         </div>
       </header>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_16rem] gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_16rem] gap-8">
         <Timeline>
           <TimelineComment author={issue.author} createdAt={issue.createdAt} verb="opened this" body={issue.body} badge={<span className="badge-default">Author</span>} />
           {comments.map((c) => (

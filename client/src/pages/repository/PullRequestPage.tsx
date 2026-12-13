@@ -161,7 +161,7 @@ const PullRequestPage: React.FC = () => {
       ) : tab === 'commits' ? (
         <PullCommitsTab owner={owner!} repo={repo!} pr={pr} />
       ) : (
-        <div className="grid lg:grid-cols-[minmax(0,1fr)_16rem] gap-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_16rem] gap-8">
           <Timeline>
             <TimelineComment author={pr.author} createdAt={pr.createdAt} verb="opened this" body={pr.body} badge={<span className="badge-default">Author</span>} />
             <LineCommentsProvider value={lineComments}>
