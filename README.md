@@ -116,6 +116,8 @@ Email links use `CLIENT_URL`, and live updates are only accepted from `CORS_ORIG
 
 **5. Make yourself an admin.** Sign up on the site, then set `role: "admin"` on your user document in Atlas (Browse Collections → `users`). Admins are never blocked by email verification and can ban accounts.
 
+**Email on Render's free plan:** Render's free plan blocks outgoing mail on ports 25, 465 and 587, so Gmail SMTP can't connect from there. Either use an email service that accepts port 2525 (for example Brevo, SendGrid, Mailgun or Postmark) and set `SMTP_HOST`, `SMTP_PORT=2525`, `SMTP_USER` and `SMTP_PASS` to its values, or move the service to a paid plan. Until email works, sign-up still succeeds, but nobody receives the verification link.
+
 **What the free plans mean:**
 - Render's free service sleeps after 15 minutes without traffic, so the first visit after that takes about a minute.
 - Its disk is wiped on every deploy and restart, so uploaded avatars disappear. Keeping them needs a paid plan with a persistent disk, or moving avatars to object storage.

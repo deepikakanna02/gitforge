@@ -5,7 +5,7 @@
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://gitforge-api.onrender.com/api/:path*" },
-    { "source": "/uploads/:path*", "destination": "https://gitforge-api.onrender.com/api/:path*" },
+    { "source": "/uploads/:path*", "destination": "https://gitforge-api.onrender.com/uploads/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [
