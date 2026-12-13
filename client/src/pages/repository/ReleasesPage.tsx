@@ -483,7 +483,7 @@ const ReleaseForm: React.FC<{
     : branchNameProblem(trimmed)?.replace('branch', 'tag') ?? null;
 
   const save = useMutation({
-    mutationFn: (draft: boolean) => {
+    mutationFn: (draft: boolean): Promise<unknown> => {
       const data: ReleaseDraft = { name: name.trim(), body, prerelease, draft };
       return existing
         ? reposApi.updateRelease(owner, repo, existing.tagName, data)

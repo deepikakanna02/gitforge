@@ -1,3 +1,4 @@
+/// <reference types="vitest" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -7,6 +8,11 @@ const apiTarget = process.env.API_PROXY_TARGET || 'http://localhost:5000';
 
 export default defineConfig({
   plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    css: false,
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
