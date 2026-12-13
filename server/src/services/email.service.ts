@@ -35,6 +35,11 @@ const createTransporter = () => {
     port: parseInt(env.SMTP_PORT),
     secure: parseInt(env.SMTP_PORT) === 465,
     auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
+    // Give up quickly instead of hanging for minutes when the mail server can't be reached
+    // (some hosts, such as Render's free plan, block the usual SMTP ports).
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   });
 };
 

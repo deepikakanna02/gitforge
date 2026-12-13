@@ -69,14 +69,16 @@ export const AuthService = {
       displayName: data.displayName || data.username,
     });
 
-    // Send verification email
+    // Send the verification email without waiting for it: a slow or unreachable mail server
+    // must not hold up (or time out) sign-up. sendMail never throws; failures are logged, and
+    // the person can ask for a new link from the banner.
     const emailToken = this.generateEmailToken(user._id.toString());
     await UserRepository.updateById(user._id, {
       emailVerificationToken: emailToken,
       emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000),
     });
 
-    await EmailService.sendVerificationEmail(user.email, user.username, emailToken);
+    void EmailService.sendVerificationEmail(user.email, user.username, emailToken);
 
     const tokens = await this.generateTokenPair(user);
     return { user, tokens };
@@ -144,7 +146,7 @@ export const AuthService = {
 
     if (!updated) throw ApiError.notFound('User not found');
 
-    await EmailService.sendWelcomeEmail(updated.email, updated.username);
+    void EmailService.sendWelcomeEmail(updated.email, updated.username);
     return updated;
   },
 
@@ -175,7 +177,9 @@ export const AuthService = {
       passwordResetExpires: new Date(Date.now() + 60 * 60 * 1000),
     });
 
-    await EmailService.sendPasswordResetEmail(user.email, user.username, resetToken);
+    // In the background, like sign-up; it also keeps the reply time the same whether or not
+    // the address has an account.
+    void EmailService.sendPasswordResetEmail(user.email, user.username, resetToken);
   },
 
   async resetPassword(token: string, newPassword: string): Promise<void> {

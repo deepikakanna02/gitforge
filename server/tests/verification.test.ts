@@ -21,6 +21,24 @@ beforeEach(async () => {
 });
 afterAll(() => { env.requireEmailVerification = false; });
 
+describe('email never holds up a request', () => {
+  it('signs up even when the mail server never answers', async () => {
+    const spy = jest.spyOn(EmailService, 'sendVerificationEmail').mockReturnValue(new Promise(() => undefined));
+    const started = Date.now();
+    const res = await api().post('/api/auth/register').send({ username: 'slowmail', email: 'slowmail@example.test', password: 'Password123' });
+    spy.mockRestore();
+    expect(res.status).toBe(201);
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('answers forgot-password even when the mail server never answers', async () => {
+    const spy = jest.spyOn(EmailService, 'sendPasswordResetEmail').mockReturnValue(new Promise(() => undefined));
+    const res = await api().post('/api/auth/forgot-password').send({ email: `${owner.username}@example.test` });
+    spy.mockRestore();
+    expect(res.status).toBe(200);
+  });
+});
+
 describe('with REQUIRE_EMAIL_VERIFICATION off (the default)', () => {
   it('lets unverified accounts do everything, as before', async () => {
     expect((await api().get('/api/config')).body.data).toEqual({ emailVerificationRequired: false });
