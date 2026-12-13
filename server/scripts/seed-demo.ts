@@ -15,6 +15,7 @@
 import http from 'http';
 import { AddressInfo } from 'net';
 import crypto from 'crypto';
+import dns from 'dns';
 import mongoose from 'mongoose';
 import app from '../src/app';
 import { connectDB, disconnectDB } from '../src/config/database';
@@ -43,6 +44,7 @@ async function call(who: Person, method: string, path: string, body?: unknown) {
     headers: { 'content-type': 'application/json', authorization: `Bearer ${tokens[who]}` },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- API responses of many shapes
   const json = (await res.json().catch(() => ({}))) as { data?: Record<string, any>; message?: string };
   if (!res.ok) throw new Error(`${who} ${method} ${path} → ${res.status} ${json.message ?? ''}`);
   return json.data ?? {};
@@ -341,6 +343,22 @@ Behind a proxy, limit by the client address the proxy reports, not the proxy's o
   return full;
 }
 
+/**
+ * Atlas addresses (mongodb+srv://) need a DNS SRV lookup. On some machines Node's resolver
+ * points at a local DNS server that refuses these (querySrv ECONNREFUSED) even though the
+ * browser and Windows resolve them fine. Then fall back to public DNS for this run only.
+ */
+async function makeSrvLookupWork() {
+  const host = /^mongodb\+srv:\/\/(?:[^@/]*@)?([^/?]+)/.exec(process.env.MONGODB_URI ?? '')?.[1];
+  if (!host) return;
+  try {
+    await dns.promises.resolveSrv(`_mongodb._tcp.${host}`);
+  } catch {
+    dns.setServers(['1.1.1.1', '8.8.8.8']);
+    console.log("This computer's DNS server didn't answer the Atlas lookup, so this run uses public DNS (1.1.1.1, 8.8.8.8).");
+  }
+}
+
 // ─── Setup and teardown ─────────────────────────────────────────────────────
 
 async function reset() {
@@ -364,6 +382,7 @@ async function reset() {
 async function main() {
   logger.level = 'warn'; // skip the request log for the hundred-odd calls below
   const doReset = process.argv.includes('--reset');
+  await makeSrvLookupWork();
   await connectDB();
   const where = `${mongoose.connection.host}/${mongoose.connection.name}`;
   console.log(`Database: ${where}`);
