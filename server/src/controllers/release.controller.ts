@@ -7,11 +7,11 @@ import { TagService, ReleaseService, archive } from '@services/release.service';
 import { recordEvent } from '@services/activity.service';
 import { emitRepoEvent, RepoEvents } from '@socket/events';
 import { WatchService } from '@services/watch.service';
-import { IRepository } from '@models/Repository.model';
+import { RepositoryRecord } from '@models/Repository.model';
 import { IRelease } from '@models/Release.model';
 
 /** Watchers hear about a release once, when it is published. */
-const notifyRelease = (req: AuthRequest, repo: IRepository, release: IRelease) =>
+const notifyRelease = (req: AuthRequest, repo: RepositoryRecord, release: IRelease) =>
   WatchService.notify(req, repo, req.user!._id, {
     type: 'release',
     title: `New release: ${release.name || release.tagName}`,

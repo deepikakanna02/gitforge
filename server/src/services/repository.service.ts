@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import mongoose from 'mongoose';
-import { Repository, IRepository } from '@models/Repository.model';
+import { Repository, IRepository, RepositoryRecord } from '@models/Repository.model';
 import { File } from '@models/File.model';
 import { Commit } from '@models/Commit.model';
 import { Star, Watch, Fork, Label, Milestone } from '@models/Social.model';
@@ -154,7 +154,7 @@ export const RepositoryService = {
     await Repository.updateOne({ _id: repoId }, { $inc: { viewsCount: 1 } });
   },
 
-  async assertBranch(repo: IRepository, branch: string): Promise<void> {
+  async assertBranch(repo: RepositoryRecord, branch: string): Promise<void> {
     if (!repo.branches.includes(branch)) throw ApiError.notFound(`Branch "${branch}" not found`);
   },
 
@@ -224,7 +224,7 @@ export const RepositoryService = {
   },
 
   async createOrUpdateFile(data: Author & {
-    repo: IRepository;
+    repo: RepositoryRecord;
     branch: string;
     path: string;
     content: string;
@@ -291,7 +291,7 @@ export const RepositoryService = {
     return { file, commit };
   },
 
-  async deleteFile(data: Author & { repo: IRepository; branch: string; path: string; message: string }) {
+  async deleteFile(data: Author & { repo: RepositoryRecord; branch: string; path: string; message: string }) {
     const repoId = data.repo._id.toString();
     await this.assertBranch(data.repo, data.branch);
     const file = await File.findOne({ repository: repoId, branch: data.branch, path: data.path, isDeleted: false });
@@ -360,7 +360,7 @@ export const RepositoryService = {
     return { starred, starsCount: Math.max(0, repo?.starsCount ?? 0) };
   },
 
-  async fork(parent: IRepository, userId: string): Promise<IRepository> {
+  async fork(parent: RepositoryRecord, userId: string): Promise<IRepository> {
     const parentId = parent._id.toString();
     const ownerId = (parent.owner as unknown as { _id: mongoose.Types.ObjectId })._id?.toString() ?? parent.owner.toString();
     if (ownerId === userId) throw ApiError.badRequest('You cannot fork your own repository');
@@ -437,7 +437,7 @@ export const RepositoryService = {
    * Move a repository to another account: to the caller's own account, or to an organization
    * the caller may create repositories in. Old URLs do not redirect.
    */
-  async transfer(repo: IRepository, actorId: string, newOwner: string): Promise<IRepository> {
+  async transfer(repo: RepositoryRecord, actorId: string, newOwner: string): Promise<IRepository> {
     const target = newOwner.trim().toLowerCase();
     const actor = await User.findById(actorId).select('username');
     if (!actor) throw ApiError.notFound('User not found');
@@ -531,7 +531,7 @@ export const RepositoryService = {
     return { repositories: repos, meta: buildPaginationMeta(total, page, limit) };
   },
 
-  async createBranch(repo: IRepository, branchName: string, fromBranch: string): Promise<void> {
+  async createBranch(repo: RepositoryRecord, branchName: string, fromBranch: string): Promise<void> {
     const repoId = repo._id.toString();
     if (repo.branches.includes(branchName)) throw ApiError.conflict('Branch already exists');
     if (repo.tags?.some((t) => t.name === branchName)) throw ApiError.conflict(`A tag is already called "${branchName}". Pick another branch name.`);
@@ -553,7 +553,7 @@ export const RepositoryService = {
   },
 
   /** Every branch, newest activity first, with its latest commit and any open pull request from it. */
-  async listBranches(repo: IRepository) {
+  async listBranches(repo: RepositoryRecord) {
     const [latest, openPrs] = await Promise.all([
       Commit.aggregate([
         { $match: { repository: repo._id, branch: { $in: repo.branches } } },
@@ -605,7 +605,7 @@ export const RepositoryService = {
       });
   },
 
-  async deleteBranch(repo: IRepository, branchName: string): Promise<void> {
+  async deleteBranch(repo: RepositoryRecord, branchName: string): Promise<void> {
     if (branchName === repo.defaultBranch) throw ApiError.badRequest('You cannot delete the default branch');
     await this.assertBranch(repo, branchName);
     // An open pull request would lose its diff and could never merge. Ask for it to be closed first.
@@ -622,7 +622,7 @@ export const RepositoryService = {
     await Repository.updateOne({ _id: repo._id }, { $pull: { branches: branchName } });
   },
 
-  async updateSettings(repo: IRepository, data: Record<string, unknown>): Promise<IRepository> {
+  async updateSettings(repo: RepositoryRecord, data: Record<string, unknown>): Promise<IRepository> {
     const update: Record<string, unknown> = { ...data };
 
     if (typeof data.name === 'string' && data.name !== repo.name) {
@@ -652,7 +652,7 @@ export const RepositoryService = {
     return updated;
   },
 
-  async listCollaborators(repo: IRepository) {
+  async listCollaborators(repo: RepositoryRecord) {
     const ids = repo.collaborators.map((c) => c.user);
     const users = await User.find({ _id: { $in: ids } }).select('username displayName avatar').lean();
     const byId = new Map(users.map((u) => [u._id.toString(), u]));
@@ -661,7 +661,7 @@ export const RepositoryService = {
       .filter((c) => c.user);
   },
 
-  async setCollaborator(repo: IRepository, username: string, permission: 'read' | 'triage' | 'write' | 'admin') {
+  async setCollaborator(repo: RepositoryRecord, username: string, permission: 'read' | 'triage' | 'write' | 'admin') {
     const user = await User.findOne({ username: username.toLowerCase() }).select('_id username');
     if (!user) throw ApiError.notFound('User not found');
     const ownerId = (repo.owner as unknown as { _id?: mongoose.Types.ObjectId })._id ?? repo.owner;
@@ -677,7 +677,7 @@ export const RepositoryService = {
     return user;
   },
 
-  async removeCollaborator(repo: IRepository, username: string): Promise<void> {
+  async removeCollaborator(repo: RepositoryRecord, username: string): Promise<void> {
     const user = await User.findOne({ username: username.toLowerCase() }).select('_id');
     if (!user) throw ApiError.notFound('User not found');
     await Repository.updateOne({ _id: repo._id }, { $pull: { collaborators: { user: user._id } } });

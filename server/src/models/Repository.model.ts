@@ -43,6 +43,9 @@ export interface IRepository extends Document {
   pushedAt: Date;
 }
 
+/** A repository read with `.lean()`: its stored fields as plain data, without document methods such as save(). */
+export type RepositoryRecord = Omit<IRepository, keyof Document> & { _id: mongoose.Types.ObjectId };
+
 const repositorySchema = new Schema<IRepository>(
   {
     name: {
@@ -120,3 +123,27 @@ repositorySchema.index({ pushedAt: -1 });
 
 export const Repository: Model<IRepository> = mongoose.model<IRepository>('Repository', repositorySchema);
 
+/** Mongoose keeps a field's default on its schema type; its typings don't declare `defaultValue`. */
+type DefaultedType = { defaultValue?: unknown; instance: string };
+
+/** Top-level fields with a schema default, found once. */
+const DEFAULTED_PATHS: [string, DefaultedType][] = [];
+repositorySchema.eachPath((path, schemaType) => {
+  const type = schemaType as unknown as DefaultedType;
+  if (path !== '_id' && !path.includes('.') && type.defaultValue !== undefined) DEFAULTED_PATHS.push([path, type]);
+});
+
+/**
+ * Fill in schema defaults that a lean read leaves out, as a full document would. Repositories
+ * created before a field existed (say `tags` or `topics`) then still answer with that field.
+ */
+export function withRepositoryDefaults(repo: RepositoryRecord): RepositoryRecord {
+  const record = repo as unknown as Record<string, unknown>;
+  for (const [path, type] of DEFAULTED_PATHS) {
+    if (record[path] !== undefined) continue;
+    const raw = typeof type.defaultValue === 'function' ? (type.defaultValue as () => unknown).call(record) : type.defaultValue;
+    // A copy each time, so no request can change another's default; Date.now() becomes a Date.
+    record[path] = type.instance === 'Date' && raw != null && !(raw instanceof Date) ? new Date(raw as number) : structuredClone(raw);
+  }
+  return repo;
+}
