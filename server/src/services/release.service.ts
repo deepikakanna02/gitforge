@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import zlib from 'zlib';
-import { Repository, IRepository } from '@models/Repository.model';
+import { Repository, RepositoryRecord } from '@models/Repository.model';
 import { File } from '@models/File.model';
 import { Commit } from '@models/Commit.model';
 import { Release } from '@models/Release.model';
@@ -15,7 +15,7 @@ export type ResolvedRef =
   | { kind: 'tag'; name: string; storage: string; branch?: string; commitSha: string; createdAt: Date };
 
 /** Turn a branch or tag name into where its files live. A branch wins if both share a name. */
-export function resolveRef(repo: IRepository, ref: string): ResolvedRef {
+export function resolveRef(repo: RepositoryRecord, ref: string): ResolvedRef {
   if (repo.branches.includes(ref)) return { kind: 'branch', name: ref, storage: ref };
   const tag = repo.tags?.find((t) => t.name === ref);
   if (tag) return { kind: 'tag', name: tag.name, storage: tagKey(tag.name), branch: tag.branch, commitSha: tag.commitSha, createdAt: tag.createdAt };
@@ -32,7 +32,7 @@ async function commitsBySha(repoId: mongoose.Types.ObjectId, shas: string[]) {
 }
 
 export const TagService = {
-  async list(repo: IRepository) {
+  async list(repo: RepositoryRecord) {
     const tags = [...(repo.tags ?? [])].sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
     const [commits, releases] = await Promise.all([
       commitsBySha(repo._id, tags.map((t) => t.commitSha)),
@@ -54,7 +54,7 @@ export const TagService = {
   },
 
   /** Tag the latest commit of `branch`, freezing a copy of its files. */
-  async create(repo: IRepository, input: { name: string; branch: string; message?: string; userId: string }) {
+  async create(repo: RepositoryRecord, input: { name: string; branch: string; message?: string; userId: string }) {
     const { name, branch } = input;
     if (repo.branches.includes(name)) throw ApiError.conflict(`A branch is already called "${name}". Pick another tag name.`);
     if (repo.tags?.some((t) => t.name === name)) throw ApiError.conflict(`Tag "${name}" already exists`);
@@ -82,7 +82,7 @@ export const TagService = {
     return tag;
   },
 
-  async remove(repo: IRepository, name: string) {
+  async remove(repo: RepositoryRecord, name: string) {
     if (!repo.tags?.some((t) => t.name === name)) throw ApiError.notFound(`Tag "${name}" not found`);
     if (await Release.exists({ repository: repo._id, tagName: name })) {
       throw ApiError.conflict(`Tag "${name}" has a release. Delete the release first.`);
@@ -97,7 +97,7 @@ type ReleaseRow = { _id: unknown; tagName: string; [key: string]: unknown };
 
 type ReleaseInput = { name?: string; body?: string; draft?: boolean; prerelease?: boolean };
 
-async function decorate<T extends { tagName: string }>(repo: IRepository, releases: T[]) {
+async function decorate<T extends { tagName: string }>(repo: RepositoryRecord, releases: T[]) {
   const tags = new Map((repo.tags ?? []).map((t) => [t.name, t]));
   const commits = await commitsBySha(repo._id, releases.map((r) => tags.get(r.tagName)?.commitSha).filter(Boolean) as string[]);
   return releases.map((r) => {
@@ -112,7 +112,7 @@ async function decorate<T extends { tagName: string }>(repo: IRepository, releas
 
 export const ReleaseService = {
   /** Published releases newest first; drafts too for people who can write. The newest full release is marked latest. */
-  async list(repo: IRepository, includeDrafts: boolean, page = 1, limit = 10) {
+  async list(repo: RepositoryRecord, includeDrafts: boolean, page = 1, limit = 10) {
     const filter: Record<string, unknown> = { repository: repo._id };
     if (!includeDrafts) filter.isDraft = false;
     const [docs, total, latest] = await Promise.all([
@@ -129,7 +129,7 @@ export const ReleaseService = {
     return { releases, latestTag: latest ? (docs.find((d) => String(d._id) === String(latest._id))?.tagName ?? null) : null, meta: buildPaginationMeta(total, page, limit) };
   },
 
-  async get(repo: IRepository, tagName: string, includeDrafts: boolean) {
+  async get(repo: RepositoryRecord, tagName: string, includeDrafts: boolean) {
     const doc = (await Release.findOne({ repository: repo._id, tagName }).populate('author', USER_FIELDS).lean()) as ReleaseRow | null;
     if (!doc || (doc.isDraft && !includeDrafts)) throw ApiError.notFound('Release not found');
     const latest = await Release.findOne({ repository: repo._id, isDraft: false, isPrerelease: false }).sort({ publishedAt: -1 }).select('_id').lean();
@@ -138,7 +138,7 @@ export const ReleaseService = {
   },
 
   /** Publish (or draft) a release for a tag, creating the tag from `target` if it doesn't exist yet. */
-  async create(repo: IRepository, userId: string, input: ReleaseInput & { tagName: string; target?: string; tagMessage?: string }) {
+  async create(repo: RepositoryRecord, userId: string, input: ReleaseInput & { tagName: string; target?: string; tagMessage?: string }) {
     if (await Release.exists({ repository: repo._id, tagName: input.tagName })) {
       throw ApiError.conflict(`Tag "${input.tagName}" already has a release`);
     }
@@ -169,7 +169,7 @@ export const ReleaseService = {
   },
 
   /** Returns the release and whether this edit published a draft. */
-  async update(repo: IRepository, tagName: string, input: ReleaseInput) {
+  async update(repo: RepositoryRecord, tagName: string, input: ReleaseInput) {
     const doc = await Release.findOne({ repository: repo._id, tagName });
     if (!doc) throw ApiError.notFound('Release not found');
     const wasDraft = doc.isDraft;
@@ -183,7 +183,7 @@ export const ReleaseService = {
   },
 
   /** Deletes the release notes only; the tag and its files stay. */
-  async remove(repo: IRepository, tagName: string) {
+  async remove(repo: RepositoryRecord, tagName: string) {
     const res = await Release.deleteOne({ repository: repo._id, tagName });
     if (res.deletedCount === 0) throw ApiError.notFound('Release not found');
   },
@@ -271,7 +271,7 @@ export function buildZip(entries: { path: string; data: Buffer; date: Date }[]):
 const ARCHIVE_LIMIT = 50 * 1024 * 1024;
 
 /** Every file of a branch or tag as a zip, inside a top folder named `<repo>-<ref>`. */
-export async function archive(repo: IRepository, ref: string) {
+export async function archive(repo: RepositoryRecord, ref: string) {
   const resolved = resolveRef(repo, ref);
   const files = await File.find({ repository: repo._id, branch: resolved.storage, isDeleted: false, type: { $ne: 'directory' } })
     .select('path content encoding updatedAt size')

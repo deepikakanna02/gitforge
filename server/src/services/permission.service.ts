@@ -1,4 +1,5 @@
-import { Repository, IRepository } from '@models/Repository.model';
+import mongoose from 'mongoose';
+import { Repository, RepositoryRecord, withRepositoryDefaults } from '@models/Repository.model';
 import { IUser } from '@models/User.model';
 import { Organization, IOrganization } from '@models/Organization.model';
 import { ApiError } from '@utils/ApiError';
@@ -19,7 +20,7 @@ const RANK: Record<RepoRole, number> = { none: 0, read: 1, triage: 2, write: 3, 
 
 export const hasRole = (role: RepoRole, minimum: RepoRole): boolean => RANK[role] >= RANK[minimum];
 
-const ownerIdOf = (repo: IRepository): string => {
+const ownerIdOf = (repo: RepositoryRecord): string => {
   const owner = repo.owner as unknown as { _id?: { toString(): string } } | { toString(): string };
   return '_id' in owner && owner._id ? owner._id.toString() : owner.toString();
 };
@@ -34,7 +35,7 @@ export type OrgAccess = Pick<IOrganization, 'members' | 'defaultRepoPermission'>
  * its owners are owners of every repository, and members get the organization's default
  * permission, raised by any per-repository collaborator role.
  */
-export function getRepoRole(repo: IRepository, user?: Pick<IUser, '_id' | 'role'> | null, org?: OrgAccess | null): RepoRole {
+export function getRepoRole(repo: RepositoryRecord, user?: Pick<IUser, '_id' | 'role'> | null, org?: OrgAccess | null): RepoRole {
   const publicFloor: RepoRole = repo.isPrivate ? 'none' : 'read';
   if (!user) return publicFloor;
 
@@ -56,7 +57,7 @@ export function getRepoRole(repo: IRepository, user?: Pick<IUser, '_id' | 'role'
 }
 
 /** getRepoRole, loading the owning organization when there is one. */
-export async function resolveRepoRole(repo: IRepository, user?: Pick<IUser, '_id' | 'role'> | null): Promise<RepoRole> {
+export async function resolveRepoRole(repo: RepositoryRecord, user?: Pick<IUser, '_id' | 'role'> | null): Promise<RepoRole> {
   if (repo.ownerType !== 'Organization' || !user) return getRepoRole(repo, user);
   const org = await Organization.findById(ownerIdOf(repo)).select('members defaultRepoPermission').lean();
   return getRepoRole(repo, user, org);
@@ -70,11 +71,20 @@ export async function loadRepoWithRole(
   fullName: string,
   user: Pick<IUser, '_id' | 'role'> | null | undefined,
   minimum: RepoRole = 'read'
-): Promise<{ repo: IRepository; role: RepoRole }> {
+): Promise<{ repo: RepositoryRecord; role: RepoRole }> {
+  // Plain data (lean): building a full Mongoose document here took about a fifth of a
+  // request's CPU, and every repository route passes through this load.
   const repo = await Repository.findOne({ fullName: fullName.toLowerCase() })
     .populate('owner', 'username displayName avatar')
+    .lean<RepositoryRecord>()
     .exec();
   if (!repo) throw ApiError.notFound('Repository not found');
+  withRepositoryDefaults(repo);
+  // Repositories stored before organizations existed have no ownerType, so the populate above
+  // couldn't tell which collection the owner is in. Now that the default ('User') is filled in, retry.
+  if (repo.owner instanceof mongoose.Types.ObjectId) {
+    await Repository.populate(repo, { path: 'owner', select: 'username displayName avatar' });
+  }
 
   const role = await resolveRepoRole(repo, user);
   if (role === 'none') throw ApiError.notFound('Repository not found');
@@ -87,6 +97,6 @@ export async function loadRepoWithRole(
 }
 
 /** Archived repositories are read-only: only admins may change settings (to unarchive). */
-export function assertNotArchived(repo: IRepository): void {
+export function assertNotArchived(repo: RepositoryRecord): void {
   if (repo.isArchived) throw ApiError.forbidden('This repository is archived and read-only');
 }

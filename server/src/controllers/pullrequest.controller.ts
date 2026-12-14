@@ -17,7 +17,7 @@ import { compareBranches, applyMerge, diffBranches } from '@services/merge.servi
 import { emitRepoEvent, pushNotification, RepoEvents } from '@socket/events';
 import { recordEvent } from '@services/activity.service';
 import type { Hunk } from '@utils/diff';
-import type { IRepository } from '@models/Repository.model';
+import type { RepositoryRecord } from '@models/Repository.model';
 
 const POPULATE = [
   { path: 'author', select: 'username displayName avatar' },
@@ -73,7 +73,7 @@ async function refreshStats(req: AuthRequest, pr: IPullRequest) {
  * What the "Files changed" view shows. Open (or closed, unmerged) pull requests diff the two
  * branches live. Merged ones show the line changes recorded on their merge commit.
  */
-async function loadPullFiles(repo: IRepository, pr: IPullRequest) {
+async function loadPullFiles(repo: RepositoryRecord, pr: IPullRequest) {
   if (pr.state === 'merged') {
     const commit = pr.mergeCommitSha ? await Commit.findOne({ repository: repo._id, sha: pr.mergeCommitSha }).lean() : null;
     const files = (commit?.files ?? []).map((f) => ({ ...f, conflict: false }));

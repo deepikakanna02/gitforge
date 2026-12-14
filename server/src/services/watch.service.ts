@@ -1,7 +1,7 @@
 import { Request } from 'express';
 import mongoose from 'mongoose';
 import { Watch } from '@models/Social.model';
-import { Repository, IRepository } from '@models/Repository.model';
+import { Repository, RepositoryRecord } from '@models/Repository.model';
 import { User } from '@models/User.model';
 import { Notification, INotification } from '@models/Notification.model';
 import { resolveRepoRole } from '@services/permission.service';
@@ -47,7 +47,7 @@ export const WatchService = {
    * notified about the same thing (e.g. the owner), and watchers who can no longer see the
    * repository. Never throws: a notification problem must not fail the action that caused it.
    */
-  async notify(req: Request, repo: IRepository, actorId: Id, notice: WatchedNotice, alreadyNotified: Id[] = []): Promise<void> {
+  async notify(req: Request, repo: RepositoryRecord, actorId: Id, notice: WatchedNotice, alreadyNotified: Id[] = []): Promise<void> {
     try {
       const skip = new Set([actorId.toString(), ...alreadyNotified.map(String)]);
       const watcherIds = (await Watch.find({ repository: repo._id, subscription: 'watching' }).select('user').lean())

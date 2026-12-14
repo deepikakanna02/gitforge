@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { api, connectTestDb, clearTestDb, disconnectTestDb, createUser, createRepo, TestUser } from './helpers';
 import { Repository } from '../src/models/Repository.model';
 import { Issue } from '../src/models/Issue.model';
@@ -199,5 +200,33 @@ describe('repository creation', () => {
   it('rejects a duplicate name with 409', async () => {
     const res = await api().post('/api/repositories').set(owner.auth).send({ name: 'project' });
     expect(res.status).toBe(409);
+  });
+});
+
+describe('repositories stored before later fields existed', () => {
+  it('answers with schema defaults and a resolved owner', async () => {
+    // Written straight to the collection, as an early version of the app would have stored it.
+    await Repository.collection.insertOne({
+      name: 'legacy',
+      fullName: 'owner/legacy',
+      owner: new mongoose.Types.ObjectId(owner.id),
+      branches: ['main'],
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const res = await api().get('/api/repositories/owner/legacy');
+    expect(res.status).toBe(200);
+    const r = res.body.data.repository;
+    expect(r.owner.username).toBe('owner');
+    expect(r.ownerType).toBe('User');
+    expect(r.topics).toEqual([]);
+    expect(r.tags).toEqual([]);
+    expect(r.defaultBranch).toBe('main');
+    expect(r.isPrivate).toBe(false);
+    expect(res.body.data.permissions.role).toBe('read');
+
+    const mine = await api().get('/api/repositories/owner/legacy').set(owner.auth);
+    expect(mine.body.data.permissions.role).toBe('owner');
   });
 });

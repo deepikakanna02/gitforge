@@ -5,13 +5,13 @@ import { ApiError } from '@utils/ApiError';
 import { asyncHandler } from '@utils/asyncHandler';
 import { UserRepository } from '@repositories/user.repository';
 import { IUser } from '@models/User.model';
-import type { IRepository } from '@models/Repository.model';
+import type { RepositoryRecord } from '@models/Repository.model';
 import type { RepoRole } from '@services/permission.service';
 
 export interface AuthRequest extends Request {
   user?: IUser;
   /** Set by the repoAccess middleware. */
-  repo?: IRepository;
+  repo?: RepositoryRecord;
   repoRole?: RepoRole;
 }
 
