@@ -25,3 +25,6 @@ server/logs/
 *.sln
 *.sw?
 server/uploads-test/
+
+# Claude Code settings and skills (kept locally, not part of the app)
+.claude/
