@@ -65,6 +65,7 @@ There is also a `docker-compose.yml` (MongoDB, API, and the built app on port 30
 | `WEBHOOK_ALLOW_PRIVATE` | no | `true` lets webhooks reach localhost and private networks. Leave it off in production. |
 | `TRUST_PROXY` | no | How many proxies are in front of the server, so rate limits see the visitor's address. Default `1`; `2` behind Vercel → Render. |
 | `EXPOSE_STACK` | no | `true` adds stack traces to 5xx error responses. Development only. |
+| `LOG_LEVEL` | no | `error`, `warn`, `info`, `http` or `debug`. Default `info` in production (one line per request), `debug` elsewhere. |
 
 `server/.env.example` lists the rest (rate limits, upload size, bcrypt rounds).
 
@@ -76,6 +77,26 @@ cd client && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
 Server tests need the local MongoDB. They use the `gitforge_test` database and refuse to run against any database whose name doesn't end in `_test`.
+
+`npm run test:loadtest` (in `server/`) checks the load-test scripts' safety guards.
+
+**CI.** [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs all of the above on every pull request and every push to `main`, with a MongoDB service container for the server tests. Merge only when it is green.
+
+### Load tests
+
+The scripts in `server/scripts/loadtest/` start the compiled API against a throwaway database (`gitforge_loadtest`), seed it and measure it with autocannon. They refuse any host but localhost. How to run them, and every result so far, is in [PERFORMANCE.md](PERFORMANCE.md).
+
+```bash
+cd server && npm run build && npm run loadtest:api   # terminal 1
+npm run loadtest:seed && npm run loadtest            # terminal 2
+```
+
+### Logs, health and caching
+
+- **Health:** `GET /api/health` answers 200 `{"status":"ok", ...}` only when MongoDB answers a ping within 2 seconds, and 503 otherwise. Render's health check and the uptime monitor use it.
+- **Request logs:** in production each request writes one JSON line (request id, method, URL, status, duration, size, user). Query values named like tokens or passwords are replaced with `[redacted]`. Successful health checks are not logged.
+- **Request ids:** every response has an `X-Request-Id`. Search the logs for it to find what happened to a request. A valid incoming `X-Request-Id` is kept.
+- **Merge check cache:** the pull request page's branch comparison is cached in memory, keyed on both branches' latest commit and merge-base version, so it never goes stale. The `X-Merge-Cache` header says `hit`, `shared` or `miss`, and the hit rate is logged every 15 minutes. Each server process has its own cache.
 
 ## Deploy (Vercel + Render + MongoDB Atlas)
 
@@ -100,7 +121,7 @@ The server creates its indexes when it starts.
    - `CLIENT_URL` and `CORS_ORIGINS`: put a placeholder for now, such as `https://example.com`. You'll set both after step 3.
 
    The signing keys are generated for you.
-3. Once it's live, open `https://<your-service>.onrender.com/api/health`. It should show `{"status":"ok", ...}`.
+3. Once it's live, open `https://<your-service>.onrender.com/api/health`. It should show `{"status":"ok", ...}`. A 503 with `Database unavailable` means the server is up but can't reach MongoDB: check `MONGODB_URI` and Atlas network access.
 
 `REQUIRE_EMAIL_VERIFICATION` is `true` in the blueprint, so the server won't start without the SMTP settings.
 
@@ -188,7 +209,8 @@ const valid = received.length === expected.length && crypto.timingSafeEqual(rece
 ```
 client/   React 19 + Vite + Tailwind. Pages in src/pages, API client in src/services/api.ts.
 server/   Express + Mongoose. Routes, controllers, services, models, validators (Zod), tests/.
-docs/       This guide and the README screenshots
+docs/       This guide, PERFORMANCE.md (load tests and results), NOTES.md (recent backend changes) and the README screenshots
+.github/    CI workflow
 DESIGN.md   Design system and interface patterns
 PLAN.md     Work log, decisions and API changes, phase by phase
 FEATURES.md Feature inventory as found at the start, with file references
