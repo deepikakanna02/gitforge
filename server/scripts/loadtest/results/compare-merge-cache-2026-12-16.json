@@ -1,0 +1,119 @@
+{
+  "name": "compare-merge-cache",
+  "date": "2026-12-16T15:44:42.128Z",
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "threads": 16,
+    "memoryGb": 16,
+    "os": "Windows_NT 10.0.26300",
+    "node": "v24.14.1"
+  },
+  "settings": {
+    "before": "http://localhost:5056",
+    "after": "http://localhost:5055",
+    "rounds": 5,
+    "duration": 5
+  },
+  "results": [
+    {
+      "title": "Pull request list",
+      "path": "/api/repositories/trailworks/trailmap/pulls",
+      "connections": 50,
+      "beforeReqPerSec": 273.2,
+      "afterReqPerSec": 279.8,
+      "change": "2%",
+      "beforeP50": 178,
+      "afterP50": 173,
+      "errors": 0,
+      "beforeRuns": [
+        273,
+        251,
+        274,
+        252,
+        278
+      ],
+      "afterRuns": [
+        280,
+        293,
+        261,
+        284,
+        260
+      ]
+    },
+    {
+      "title": "Pull request page (small repo)",
+      "path": "/api/repositories/trailworks/trailmap/pulls/2",
+      "connections": 50,
+      "beforeReqPerSec": 140.8,
+      "afterReqPerSec": 190.2,
+      "change": "35%",
+      "beforeP50": 324,
+      "afterP50": 250,
+      "errors": 0,
+      "beforeRuns": [
+        155,
+        140,
+        141,
+        139,
+        149
+      ],
+      "afterRuns": [
+        198,
+        186,
+        176,
+        190,
+        200
+      ]
+    },
+    {
+      "title": "Pull request page, 2,000-file repository",
+      "path": "/api/repositories/demo/big-repo/pulls/1",
+      "connections": 10,
+      "beforeReqPerSec": 48.8,
+      "afterReqPerSec": 259.2,
+      "change": "431%",
+      "beforeP50": 197,
+      "afterP50": 37,
+      "errors": 0,
+      "beforeRuns": [
+        50,
+        47,
+        39,
+        49,
+        50
+      ],
+      "afterRuns": [
+        259,
+        259,
+        261,
+        259,
+        261
+      ]
+    },
+    {
+      "title": "Pull request files, 2,000-file repository",
+      "path": "/api/repositories/demo/big-repo/pulls/1/files",
+      "connections": 10,
+      "beforeReqPerSec": 22,
+      "afterReqPerSec": 16,
+      "change": "-27%",
+      "beforeP50": 390,
+      "afterP50": 552,
+      "errors": 0,
+      "beforeRuns": [
+        53,
+        42,
+        4,
+        18,
+        22
+      ],
+      "afterRuns": [
+        53,
+        48,
+        16,
+        16,
+        12
+      ]
+    }
+  ]
+}

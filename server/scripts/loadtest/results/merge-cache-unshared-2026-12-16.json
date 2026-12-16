@@ -1,0 +1,31 @@
+{
+  "name": "merge-cache-unshared",
+  "date": "2026-12-16T19:09:17.596Z",
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "threads": 16,
+    "memoryGb": 16,
+    "os": "Windows_NT 10.0.26300",
+    "node": "v24.14.1"
+  },
+  "settings": {
+    "base": "http://localhost:5055",
+    "views": 600,
+    "viewsPerPush": 20,
+    "viewers": 4
+  },
+  "results": [
+    {
+      "title": "Pull request page, 2,000-file repository, with pushes to the head branch",
+      "views": 600,
+      "pushes": 29,
+      "hits": 484,
+      "misses": 116,
+      "hitRate": 80.7,
+      "medianMsHit": 130.9,
+      "medianMsMiss": 660.9,
+      "uncached": 0
+    }
+  ],
+  "note": "First version of the cache, before concurrent misses shared one comparison."
+}

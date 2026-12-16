@@ -164,6 +164,62 @@ cost here**. Zero errors.
 
 Raw results: [`compare-logging-2026-12-16.json`](../server/scripts/loadtest/results/compare-logging-2026-12-16.json).
 
+## Before and after: caching the pull request merge check
+
+What changed: opening a pull request page compares the two branches file by file (a 3-way
+merge plan) to show the diff stats and whether it can merge. That result is now kept in an
+in-memory LRU cache (1,000 entries, 10-minute expiry) in
+[`mergeCheck.service.ts`](../server/src/services/mergeCheck.service.ts).
+
+**It never serves a stale answer.** The key holds both branches' latest commit SHA *and* the
+version of each branch's merge-base record. Any commit, merge or recreated branch therefore
+makes a new key. The SHAs alone are not enough: creating a branch copies files without a
+commit, and deleting one leaves its commits behind, so a branch deleted and recreated from
+elsewhere can keep its latest SHA while its files change (a test covers exactly this, and fails
+if the key drops the merge-base part). A result is only stored if neither branch moved while it
+was computed. Views that arrive together after a push share one comparison instead of each
+running their own. The merge itself never uses the cache; it always plans from scratch.
+
+The response carries `X-Merge-Cache: hit`, `shared` or `miss`, and the server logs the hit
+rate every 15 minutes when there was traffic.
+
+### Throughput (branches unchanged: the best case)
+
+`main` build and this build side by side, 5 alternating rounds of 5 s, medians:
+
+| Endpoint | Connections | Before | After | Change | p50 before → after |
+|---|---:|---:|---:|---:|---:|
+| Pull request page, 2,000-file repository | 10 | 48.8 req/s | 259.2 req/s | **+431%** | 197 → 37 ms |
+| Pull request page (small repository) | 50 | 140.8 req/s | 190.2 req/s | +35% | 324 → 250 ms |
+| Pull request list (control, unchanged) | 50 | 273.2 req/s | 279.8 req/s | +2% | 178 → 173 ms |
+
+Zero errors. The "pull request files" endpoint, which this change does not touch, swung
+between 4 and 53 req/s on *both* builds in that run as the CPU throttled; run again on its own
+it showed 0% change. The CPU ran at roughly 17–50% of its rated speed during these runs, so
+treat the ratios, not the absolute numbers, as the result.
+
+Raw results: [`compare-merge-cache-2026-12-16.json`](../server/scripts/loadtest/results/compare-merge-cache-2026-12-16.json),
+[`compare-merge-cache-files-2026-12-16.json`](../server/scripts/loadtest/results/compare-merge-cache-files-2026-12-16.json).
+
+### Hit rate with pushes (npm run loadtest:cache)
+
+4 viewers open the 2,000-file pull request 600 times; every 20 views a commit is pushed to the
+head branch, which must force a recomputation.
+
+| Version | Comparisons computed | Served without computing | Hit rate |
+|---|---:|---:|---:|
+| First version (no sharing) | 116 for 29 pushes (4 per push: every viewer missed at once) | 484 of 600 | 80.7% |
+| **Final version (concurrent misses share one comparison)** | **29 for 29 pushes (exactly 1 per push)** | **571 of 600** (484 hits + 87 shared) | **95.2%** |
+
+The hit rate here follows from the scenario (one push per 20 views); what the run proves is
+that every push caused exactly one recomputation and no view was served a result from before
+the push. The real hit rate depends on how often people view versus push; the server logs it.
+
+Median page time in the final run (CPU throttled): 72 ms from the cache, 144 ms when computed.
+
+Raw results: [`merge-cache-2026-12-16.json`](../server/scripts/loadtest/results/merge-cache-2026-12-16.json),
+first version: [`merge-cache-unshared-2026-12-16.json`](../server/scripts/loadtest/results/merge-cache-unshared-2026-12-16.json).
+
 ## What limits throughput
 
 A CPU profile under load showed the Node process at 100% of one core while MongoDB was mostly
@@ -193,6 +249,7 @@ npm run loadtest             # 50 connections, 10 s per endpoint
 npm run loadtest -- 200 10   # 200 connections
 npm run loadtest -- 50 10 pull   # only endpoints whose name contains "pull"
 npm run loadtest:explain -- after  # query plans for the list pages (needs big-repo and busy-repo)
+npm run loadtest:cache       # merge check cache hit rate with pushes (needs big-repo)
 ```
 
 The API runs in production mode with email off, random throwaway secrets, and the global rate
