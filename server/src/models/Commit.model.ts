@@ -81,6 +81,9 @@ const commitSchema = new Schema<ICommit>(
 );
 
 commitSchema.index({ repository: 1, branch: 1 });
+// Commit history: one branch, newest first. Serves the filter and the sort, so a page reads
+// only its own 30 entries instead of sorting the whole branch in memory.
+commitSchema.index({ repository: 1, branch: 1, createdAt: -1, _id: -1 });
 commitSchema.index({ repository: 1, sha: 1 });
 commitSchema.index({ 'author.user': 1 });
 commitSchema.index({ createdAt: -1 });
