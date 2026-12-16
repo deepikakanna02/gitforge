@@ -13,7 +13,7 @@ endpoint, after a 2 s warm-up:
 
 | Endpoint | 50 connections | 200 connections | p50 at 200 | Errors |
 |---|---:|---:|---:|---:|
-| Health check (no database work) | 11,885 req/s | 9,761 req/s | 20 ms | 0 |
+| Health check (no database work at the time; it now pings MongoDB, see below) | 11,885 req/s | 9,761 req/s | 20 ms | 0 |
 | Signed in: current user | 1,412 req/s | 1,610 req/s | 121 ms | 0 |
 | Repository overview | 997 req/s | 830 req/s | 235 ms | 0 |
 | Folder listing | 806 req/s | 780 req/s | 254 ms | 0 |
@@ -134,6 +134,35 @@ Deploying: Mongoose builds missing indexes when the API starts (`autoIndex` is o
 new indexes are created on the first start after deploy. Building an index does not change any
 document. The older two-field indexes are kept; `npm run db:sync-indexes` shows any difference
 between the schemas and the database without changing anything unless `--apply` is given.
+
+## Before and after: database health check and request logging
+
+What changed: `/api/health` now pings MongoDB (200 when it answers, 503 when it does not), and
+production logs one JSON line per request at info level, with a request id. Production used to
+log only warnings and errors.
+
+Method: the `main` build (port 5056) and this build (port 5055) side by side on one database,
+5 alternating rounds of 5 s, medians (`npm run loadtest:compare`).
+
+| Endpoint | Connections | Before | After | Change | p50 before → after |
+|---|---:|---:|---:|---:|---:|
+| Health check | 50 | 7,503 req/s | 3,131 req/s | **−58%** (now pings MongoDB) | 6 → 15 ms |
+| Repository overview | 50 | 655 req/s | 714 req/s | +9% | 76 → 68 ms |
+| File content | 50 | 429 req/s | 412 req/s | −4% | 114 → 118 ms |
+| Commit history | 50 | 308 req/s | 294 req/s | −5% | 159 → 166 ms |
+| Issue list | 50 | 281 req/s | 274 req/s | −3% | 174 → 176 ms |
+| Pull request list | 50 | 310 req/s | 309 req/s | 0% | 156 → 158 ms |
+| Pull request page (small repository) | 50 | 160 req/s | 160 req/s | 0% | 302 → 306 ms |
+| Pull request page, 2,000-file repository | 10 | 48 req/s | 51 req/s | +6% | 200 → 191 ms |
+| Pull request files, 2,000-file repository | 10 | 51 req/s | 53 req/s | +4% | 190 → 182 ms |
+
+The health check is slower because it now does real work: one round trip to MongoDB. At over
+3,000 requests per second it is still far beyond what an uptime monitor needs (one call every
+few minutes). For every other endpoint the difference is between −5% and +9% in both
+directions, which is within this laptop's noise: **logging every request has no measurable
+cost here**. Zero errors.
+
+Raw results: [`compare-logging-2026-12-16.json`](../server/scripts/loadtest/results/compare-logging-2026-12-16.json).
 
 ## What limits throughput
 

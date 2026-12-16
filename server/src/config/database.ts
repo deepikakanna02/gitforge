@@ -31,3 +31,24 @@ export const disconnectDB = async (): Promise<void> => {
   await mongoose.connection.close();
   logger.info('MongoDB disconnected.');
 };
+
+/**
+ * True when the connection is open and MongoDB answers a ping within `timeoutMs`.
+ * Used by the health check; never throws.
+ */
+export const checkDatabase = async (timeoutMs = 2000, connection: mongoose.Connection = mongoose.connection): Promise<boolean> => {
+  const db = connection.db;
+  if (connection.readyState !== mongoose.ConnectionStates.connected || !db) return false;
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('ping timed out')), timeoutMs);
+    });
+    await Promise.race([db.command({ ping: 1 }), timeout]);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+};

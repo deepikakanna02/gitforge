@@ -28,20 +28,26 @@ const transports: winston.transport[] = [
 
 if (env.NODE_ENV === 'production') {
   transports.push(
+    // Request logs are at info level, so cap the files: 5 files of 10 MB each, oldest dropped.
     new winston.transports.File({
       filename: path.join('logs', 'error.log'),
       level: 'error',
       format: prodFormat,
+      maxsize: 10 * 1024 * 1024,
+      maxFiles: 5,
     }),
     new winston.transports.File({
       filename: path.join('logs', 'combined.log'),
       format: prodFormat,
+      maxsize: 10 * 1024 * 1024,
+      maxFiles: 5,
     })
   );
 }
 
 export const logger = winston.createLogger({
-  level: env.NODE_ENV === 'production' ? 'warn' : 'debug',
+  // info in production, so each request is logged (see requestLog.middleware.ts); LOG_LEVEL overrides.
+  level: env.LOG_LEVEL ?? (env.NODE_ENV === 'production' ? 'info' : 'debug'),
   transports,
   exitOnError: false,
 });

@@ -18,6 +18,12 @@ const escapeHtml = (str: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#x27;');
 
+/** "deepika@example.com" -> "d***@example.com", for logs. */
+export const maskEmail = (address: string): string => {
+  const at = address.lastIndexOf('@');
+  return at > 0 ? `${address[0]}***${address.slice(at)}` : '***';
+};
+
 const createTransporter = () => {
   if (env.NODE_ENV === 'test') {
     return nodemailer.createTransport({ jsonTransport: true });
@@ -60,7 +66,8 @@ const sendMail = async (options: MailOptions): Promise<boolean> => {
       html: options.html,
       text: options.text,
     });
-    logger.info(`Email sent to ${options.to}: ${options.subject}`);
+    // The address is masked: production logs are kept at info level and should not hold personal data.
+    logger.info(`Email sent to ${maskEmail(options.to)}: ${options.subject}`);
     return true;
   } catch (error) {
     logger.error('Email sending failed:', error);
