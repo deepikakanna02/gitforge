@@ -72,6 +72,69 @@ noise; treat changes of that size as no change. Zero errors in both builds.
 
 Raw results: [`compare-pr16-2026-12-15.json`](../server/scripts/loadtest/results/compare-pr16-2026-12-15.json).
 
+## Before and after: compound indexes for the list pages
+
+What changed: three compound indexes that match both the filter and the sort of the list pages:
+
+| Collection | Index | Used by |
+|---|---|---|
+| `commits` | `{ repository: 1, branch: 1, createdAt: -1, _id: -1 }` | Commit history (one branch, newest first) |
+| `issues` | `{ repository: 1, state: 1, createdAt: -1 }` | Issue list (open or closed, newest first) |
+| `pullrequests` | `{ repository: 1, state: 1, createdAt: -1 }` | Pull request list (open, closed or merged, newest first) |
+
+### What MongoDB does for one page of 30 (explain)
+
+Measured with `npm run loadtest:explain` on the load-test database: `demo/big-repo` has a
+branch with 2,000 commits, and `demo/busy-repo` has 1,000 issues (700 closed) and 200 pull
+requests (150 closed). The document and key counts are exact and do not depend on the machine.
+
+| Query | Before: plan | Docs read | After: plan | Docs read | Median time |
+|---|---|---:|---|---:|---:|
+| Commit history, page 1 | `repository_1_branch_1` + **in-memory sort** | 2,000 | new index, no sort | **30** | 110 → 34 ms |
+| Commit history, page 10 | `repository_1_branch_1` + **in-memory sort** | 2,000 | new index, no sort | **30** | 116 → 34 ms |
+| Issue list, open | global `createdAt_-1`, filtered | 93 | new index | 30 | 12 → 11 ms |
+| Issue list, closed | global `createdAt_-1`, filtered | 45 | new index | 30 | 13 → 12 ms |
+| Pull request list, open | `repository_1_state_1` + **in-memory sort** | 50 | new index, no sort | 30 | 17 → 12 ms |
+| Pull request list, closed | global `createdAt_-1`, filtered | 39 | new index | 30 | 23 → 14 ms |
+
+After the change, **every one of these queries reads exactly the 30 documents it returns and
+none sorts in memory**. Before, a commit history page read and sorted the whole branch, so its
+cost grew with the branch's length; now it stays the same at any length.
+
+The issue and pull request lists were already fairly cheap here, but only by luck: the planner
+walked the global `createdAt` index, which works while the repository's items are the newest in
+the database (true in this test, where `busy-repo` was created last). For an older repository
+on a busy database, that walk would pass over everyone else's issues first. The new index makes
+the cost depend only on the page size.
+
+### Through the API (load test)
+
+`npm run loadtest:indexes` keeps one API running and alternates between dropping and
+recreating the three indexes, 5 rounds of 10 s each, 10 connections, medians:
+
+| Endpoint | Without | With | Change | p50 without → with |
+|---|---:|---:|---:|---:|
+| Commit history, 2,000-commit branch | 4.9 req/s | 8.8 req/s | **+80%** | 1,808 → 1,014 ms |
+| Issue list (closed), 1,000-issue repository | 11.0 req/s | 10.7 req/s | −3% (noise) | 857 → 885 ms |
+| Pull request list (closed), 200-pull-request repository | 8.1 req/s | 8.6 req/s | +6% (noise) | 1,195 → 1,115 ms |
+
+Zero errors. The absolute numbers are low because the laptop's CPU was throttled to about 17%
+of its rated speed during this session (Windows reported "% Processor Performance" at 16.7%
+while plugged in). Both sides of each comparison ran under the same conditions, alternating,
+so the ratios are fair, but do not compare these absolute numbers with the tables above.
+
+As the explain results predicted, the commit history page gains the most. The issue and pull
+request lists show no measurable change on this data set.
+
+Raw results: [`explain-before-2026-12-16.json`](../server/scripts/loadtest/results/explain-before-2026-12-16.json),
+[`explain-after-2026-12-16.json`](../server/scripts/loadtest/results/explain-after-2026-12-16.json),
+[`compare-indexes-2026-12-16.json`](../server/scripts/loadtest/results/compare-indexes-2026-12-16.json).
+
+Deploying: Mongoose builds missing indexes when the API starts (`autoIndex` is on), so the
+new indexes are created on the first start after deploy. Building an index does not change any
+document. The older two-field indexes are kept; `npm run db:sync-indexes` shows any difference
+between the schemas and the database without changing anything unless `--apply` is given.
+
 ## What limits throughput
 
 A CPU profile under load showed the Node process at 100% of one core while MongoDB was mostly
@@ -96,9 +159,11 @@ npm run loadtest:api         # terminal 1: starts the API on port 5055
 # terminal 2
 npm run loadtest:seed        # demo users, organization, repositories, issues, pull requests
 npm run loadtest:large       # optional: demo/big-repo with 2,000 files and a pull request (about 15 s)
+npm run loadtest:busy        # optional: demo/busy-repo with 1,000 issues and 200 pull requests (about 1 min)
 npm run loadtest             # 50 connections, 10 s per endpoint
 npm run loadtest -- 200 10   # 200 connections
 npm run loadtest -- 50 10 pull   # only endpoints whose name contains "pull"
+npm run loadtest:explain -- after  # query plans for the list pages (needs big-repo and busy-repo)
 ```
 
 The API runs in production mode with email off, random throwaway secrets, and the global rate

@@ -93,6 +93,8 @@ const pullRequestSchema = new Schema<IPullRequest>(
 
 pullRequestSchema.index({ repository: 1, number: 1 }, { unique: true });
 pullRequestSchema.index({ repository: 1, state: 1 });
+// Pull request list: open, closed or merged pull requests of one repository, newest first.
+pullRequestSchema.index({ repository: 1, state: 1, createdAt: -1 });
 pullRequestSchema.index({ author: 1 });
 pullRequestSchema.index({ createdAt: -1 });
 

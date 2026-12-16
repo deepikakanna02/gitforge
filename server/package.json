@@ -16,8 +16,11 @@
     "loadtest:api": "node scripts/loadtest/start-api.mjs",
     "loadtest:seed": "node scripts/loadtest/seed.mjs",
     "loadtest:large": "node scripts/loadtest/build-large.mjs",
+    "loadtest:busy": "node scripts/loadtest/build-busy.mjs",
     "loadtest": "node scripts/loadtest/run.mjs",
     "loadtest:compare": "node scripts/loadtest/compare.mjs",
+    "loadtest:explain": "node scripts/loadtest/explain.mjs",
+    "loadtest:indexes": "node scripts/loadtest/index-compare.mjs",
     "test:loadtest": "node --test scripts/loadtest/loadtest.test.mjs"
   },
   "dependencies": {

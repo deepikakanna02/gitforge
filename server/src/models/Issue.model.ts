@@ -53,6 +53,8 @@ const issueSchema = new Schema<IIssue>(
 
 issueSchema.index({ repository: 1, number: 1 }, { unique: true });
 issueSchema.index({ repository: 1, state: 1 });
+// Issue list: open or closed issues of one repository, newest first.
+issueSchema.index({ repository: 1, state: 1, createdAt: -1 });
 issueSchema.index({ author: 1 });
 issueSchema.index({ title: 'text', body: 'text' });
 issueSchema.index({ createdAt: -1 });

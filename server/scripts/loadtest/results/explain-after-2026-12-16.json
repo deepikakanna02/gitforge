@@ -1,0 +1,84 @@
+{
+  "name": "explain-after",
+  "date": "2026-12-16T14:51:23.173Z",
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "threads": 16,
+    "memoryGb": 16,
+    "os": "Windows_NT 10.0.26300",
+    "node": "v24.14.1"
+  },
+  "settings": {
+    "uri": "mongodb://127.0.0.1:27017/gitforge_loadtest",
+    "page": 30,
+    "timedRuns": 50
+  },
+  "results": [
+    {
+      "title": "Commit history, 2,000-commit branch, page 1",
+      "collection": "commits",
+      "plan": "LIMIT <- FETCH <- IXSCAN(repository_1_branch_1_createdAt_-1__id_-1)",
+      "index": "repository_1_branch_1_createdAt_-1__id_-1",
+      "sortsInMemory": false,
+      "returned": 30,
+      "keysExamined": 30,
+      "docsExamined": 30,
+      "medianMs": 33.85
+    },
+    {
+      "title": "Commit history, 2,000-commit branch, page 10",
+      "collection": "commits",
+      "plan": "LIMIT <- FETCH <- SKIP <- IXSCAN(repository_1_branch_1_createdAt_-1__id_-1)",
+      "index": "repository_1_branch_1_createdAt_-1__id_-1",
+      "sortsInMemory": false,
+      "returned": 30,
+      "keysExamined": 300,
+      "docsExamined": 30,
+      "medianMs": 34.14
+    },
+    {
+      "title": "Issue list, open",
+      "collection": "issues",
+      "plan": "LIMIT <- FETCH <- IXSCAN(repository_1_state_1_createdAt_-1)",
+      "index": "repository_1_state_1_createdAt_-1",
+      "sortsInMemory": false,
+      "returned": 30,
+      "keysExamined": 30,
+      "docsExamined": 30,
+      "medianMs": 10.53
+    },
+    {
+      "title": "Issue list, closed",
+      "collection": "issues",
+      "plan": "LIMIT <- FETCH <- IXSCAN(repository_1_state_1_createdAt_-1)",
+      "index": "repository_1_state_1_createdAt_-1",
+      "sortsInMemory": false,
+      "returned": 30,
+      "keysExamined": 30,
+      "docsExamined": 30,
+      "medianMs": 11.75
+    },
+    {
+      "title": "Pull request list, open",
+      "collection": "pullrequests",
+      "plan": "LIMIT <- FETCH <- IXSCAN(repository_1_state_1_createdAt_-1)",
+      "index": "repository_1_state_1_createdAt_-1",
+      "sortsInMemory": false,
+      "returned": 30,
+      "keysExamined": 30,
+      "docsExamined": 30,
+      "medianMs": 12.34
+    },
+    {
+      "title": "Pull request list, closed",
+      "collection": "pullrequests",
+      "plan": "LIMIT <- FETCH <- IXSCAN(repository_1_state_1_createdAt_-1)",
+      "index": "repository_1_state_1_createdAt_-1",
+      "sortsInMemory": false,
+      "returned": 30,
+      "keysExamined": 30,
+      "docsExamined": 30,
+      "medianMs": 14.06
+    }
+  ]
+}

@@ -46,6 +46,14 @@ test('seed refuses any database but gitforge_loadtest', () => {
   assert.match(r.stderr, /must be named gitforge_loadtest/);
 });
 
+test('explain and index-compare refuse any database but gitforge_loadtest', () => {
+  for (const script of ['explain.mjs', 'index-compare.mjs']) {
+    const r = runNode([path.join(HERE, script)], { LOADTEST_MONGODB_URI: 'mongodb://127.0.0.1:27017/gitforge' });
+    assert.equal(r.status, 1, `${script}: ${r.stderr}`);
+    assert.match(r.stderr, /must be named gitforge_loadtest/);
+  }
+});
+
 test('median and machine info', () => {
   assert.equal(median([5, 1, 3]), 3);
   assert.equal(median([4, 1, 3, 2]), 3);
