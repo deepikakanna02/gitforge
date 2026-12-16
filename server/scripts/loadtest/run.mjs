@@ -21,7 +21,7 @@ const B = '/api/repositories/demo/big-repo/pulls/1';
 const hasLarge = (await fetch(BASE + B)).ok;
 
 const tests = [
-  ['Health check (no database work)', '/api/health'],
+  ['Health check (database ping)', '/api/health'],
   ['Repository overview', R],
   ['Folder listing', `${R}/files?path=src`],
   ['File content', `${R}/file?path=src/elevation.ts`],

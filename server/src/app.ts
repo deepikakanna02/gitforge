@@ -3,7 +3,6 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import compression from 'compression';
-import morgan from 'morgan';
 import mongoSanitize from 'express-mongo-sanitize';
 import hpp from 'hpp';
 import path from 'path';
@@ -12,6 +11,8 @@ import { ApiError } from '@utils/ApiError';
 import { logger } from '@config/logger';
 import { globalRateLimit } from '@middlewares/rateLimit.middleware';
 import { errorHandler, notFoundHandler } from '@middlewares/error.middleware';
+import { requestId, requestLogger } from '@middlewares/requestLog.middleware';
+import { checkDatabase } from '@config/database';
 
 // Routes
 import authRoutes from '@routes/auth.routes';
@@ -30,6 +31,9 @@ const app = express();
 // ─── Security Middlewares ────────────────────────────────────────────────────
 
 app.set('trust proxy', parseInt(env.TRUST_PROXY));
+
+// Every request gets an id (X-Request-Id) first, so every log line about it can carry the id.
+app.use(requestId);
 
 app.use(
   helmet({
@@ -66,13 +70,8 @@ app.use(hpp());
 
 // ─── Logging ─────────────────────────────────────────────────────────────────
 
-if (env.NODE_ENV !== 'test') {
-  app.use(
-    morgan('combined', {
-      stream: { write: (msg) => logger.http(msg.trim()) },
-    })
-  );
-}
+// One structured line per request at info level, with its id, status and duration.
+if (env.NODE_ENV !== 'test') app.use(requestLogger);
 
 // ─── Rate Limiting ───────────────────────────────────────────────────────────
 
@@ -106,8 +105,16 @@ app.use('/uploads', express.static(path.join(process.cwd(), env.UPLOAD_DIR), { d
 
 // ─── Health Check ────────────────────────────────────────────────────────────
 
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString(), version: '1.0.0' });
+// Answers 200 only when MongoDB answers a ping, so uptime monitors and Render's health check
+// see a broken database as an outage. The 200 body is unchanged; a 503 says what is wrong.
+app.get('/api/health', async (req, res) => {
+  const timestamp = new Date().toISOString();
+  if (await checkDatabase()) {
+    res.json({ status: 'ok', timestamp, version: '1.0.0' });
+    return;
+  }
+  logger.warn('Health check failed: database unavailable', { requestId: req.id });
+  res.status(503).json({ status: 'error', timestamp, version: '1.0.0', message: 'Database unavailable' });
 });
 
 /** Public settings the app needs before anyone signs in. Additive; nothing secret. */

@@ -1,0 +1,244 @@
+{
+  "name": "compare-logging",
+  "date": "2026-12-16T15:33:28.365Z",
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "threads": 16,
+    "memoryGb": 16,
+    "os": "Windows_NT 10.0.26300",
+    "node": "v24.14.1"
+  },
+  "settings": {
+    "before": "http://localhost:5056",
+    "after": "http://localhost:5055",
+    "rounds": 5,
+    "duration": 5
+  },
+  "results": [
+    {
+      "title": "Health check (database ping)",
+      "path": "/api/health",
+      "connections": 50,
+      "beforeReqPerSec": 7503.2,
+      "afterReqPerSec": 3130.6,
+      "change": "-58%",
+      "beforeP50": 6,
+      "afterP50": 15,
+      "errors": 0,
+      "beforeRuns": [
+        8326,
+        7061,
+        7503,
+        7098,
+        7699
+      ],
+      "afterRuns": [
+        2938,
+        3131,
+        2863,
+        3131,
+        3277
+      ]
+    },
+    {
+      "title": "Repository overview",
+      "path": "/api/repositories/trailworks/trailmap",
+      "connections": 50,
+      "beforeReqPerSec": 655,
+      "afterReqPerSec": 713.8,
+      "change": "9%",
+      "beforeP50": 76,
+      "afterP50": 68,
+      "errors": 0,
+      "beforeRuns": [
+        655,
+        574,
+        695,
+        589,
+        678
+      ],
+      "afterRuns": [
+        670,
+        674,
+        717,
+        714,
+        738
+      ]
+    },
+    {
+      "title": "File content",
+      "path": "/api/repositories/trailworks/trailmap/file?path=src/elevation.ts",
+      "connections": 50,
+      "beforeReqPerSec": 429,
+      "afterReqPerSec": 412,
+      "change": "-4%",
+      "beforeP50": 114,
+      "afterP50": 118,
+      "errors": 0,
+      "beforeRuns": [
+        417,
+        429,
+        432,
+        429,
+        436
+      ],
+      "afterRuns": [
+        411,
+        412,
+        408,
+        418,
+        430
+      ]
+    },
+    {
+      "title": "Commit history",
+      "path": "/api/repositories/trailworks/trailmap/commits",
+      "connections": 50,
+      "beforeReqPerSec": 308.4,
+      "afterReqPerSec": 294.4,
+      "change": "-5%",
+      "beforeP50": 159,
+      "afterP50": 166,
+      "errors": 0,
+      "beforeRuns": [
+        297,
+        308,
+        309,
+        310,
+        303
+      ],
+      "afterRuns": [
+        288,
+        289,
+        295,
+        294,
+        302
+      ]
+    },
+    {
+      "title": "Issue list",
+      "path": "/api/repositories/trailworks/trailmap/issues",
+      "connections": 50,
+      "beforeReqPerSec": 281.4,
+      "afterReqPerSec": 274,
+      "change": "-3%",
+      "beforeP50": 174,
+      "afterP50": 176,
+      "errors": 0,
+      "beforeRuns": [
+        282,
+        281,
+        278,
+        285,
+        279
+      ],
+      "afterRuns": [
+        274,
+        263,
+        270,
+        277,
+        281
+      ]
+    },
+    {
+      "title": "Pull request list",
+      "path": "/api/repositories/trailworks/trailmap/pulls",
+      "connections": 50,
+      "beforeReqPerSec": 309.8,
+      "afterReqPerSec": 309.2,
+      "change": "0%",
+      "beforeP50": 156,
+      "afterP50": 158,
+      "errors": 0,
+      "beforeRuns": [
+        280,
+        316,
+        310,
+        318,
+        310
+      ],
+      "afterRuns": [
+        189,
+        321,
+        309,
+        302,
+        312
+      ]
+    },
+    {
+      "title": "Pull request page (small repo)",
+      "path": "/api/repositories/trailworks/trailmap/pulls/2",
+      "connections": 50,
+      "beforeReqPerSec": 160,
+      "afterReqPerSec": 160,
+      "change": "0%",
+      "beforeP50": 302,
+      "afterP50": 306,
+      "errors": 0,
+      "beforeRuns": [
+        160,
+        160,
+        159,
+        160,
+        160
+      ],
+      "afterRuns": [
+        160,
+        160,
+        160,
+        160,
+        160
+      ]
+    },
+    {
+      "title": "Pull request page, 2,000-file repository",
+      "path": "/api/repositories/demo/big-repo/pulls/1",
+      "connections": 10,
+      "beforeReqPerSec": 48,
+      "afterReqPerSec": 50.8,
+      "change": "6%",
+      "beforeP50": 200,
+      "afterP50": 191,
+      "errors": 0,
+      "beforeRuns": [
+        48,
+        48,
+        48,
+        49,
+        48
+      ],
+      "afterRuns": [
+        51,
+        50,
+        52,
+        50,
+        51
+      ]
+    },
+    {
+      "title": "Pull request files, 2,000-file repository",
+      "path": "/api/repositories/demo/big-repo/pulls/1/files",
+      "connections": 10,
+      "beforeReqPerSec": 51.2,
+      "afterReqPerSec": 53,
+      "change": "4%",
+      "beforeP50": 190,
+      "afterP50": 182,
+      "errors": 0,
+      "beforeRuns": [
+        52,
+        52,
+        51,
+        47,
+        50
+      ],
+      "afterRuns": [
+        53,
+        53,
+        54,
+        54,
+        53
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ApiError } from '@utils/ApiError';
+import { redactUrl } from '@middlewares/requestLog.middleware';
 import { logger } from '@config/logger';
 import { env } from '@config/env';
 import { ZodError } from 'zod';
@@ -66,7 +67,7 @@ export const errorHandler = (
   }
 
   if (!(error instanceof ApiError)) {
-    logger.error('Unhandled error:', err);
+    logger.error('Unhandled error:', { requestId: req.id, message: err.message, stack: err.stack });
     error = new ApiError(500, 'Internal server error', [], false);
   }
 
@@ -76,8 +77,9 @@ export const errorHandler = (
     logger.error('Non-operational error:', {
       message: err.message,
       stack: err.stack,
-      url: req.url,
+      url: redactUrl(req.originalUrl),
       method: req.method,
+      requestId: req.id,
     });
   }
 

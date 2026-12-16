@@ -19,7 +19,7 @@ const R = '/api/repositories/trailworks/trailmap';
 const B = '/api/repositories/demo/big-repo/pulls/1';
 const hasLarge = (await fetch(AFTER + B)).ok && (await fetch(BEFORE + B)).ok;
 const tests = [
-  ['Health check (no database work)', '/api/health', 50],
+  ['Health check (database ping)', '/api/health', 50],
   ['Repository overview', R, 50],
   ['File content', `${R}/file?path=src/elevation.ts`, 50],
   ['Commit history', `${R}/commits`, 50],

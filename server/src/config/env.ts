@@ -43,6 +43,8 @@ const envSchema = z.object({
    * Vercel forwards /api to Render. Too high lets visitors fake their address.
    */
   TRUST_PROXY: z.string().regex(/^\d+$/, 'TRUST_PROXY must be a whole number').default('1'),
+  /** Optional: error, warn, info, http or debug. Default: info in production, debug elsewhere. */
+  LOG_LEVEL: z.enum(['error', 'warn', 'info', 'http', 'debug']).optional(),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
