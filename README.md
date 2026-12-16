@@ -87,7 +87,15 @@ It works on phones too.
 
 How to run it on your computer, the settings, deployment, the API and webhooks are all in the [developer guide](docs/DEVELOPMENT.md).
 
-Built with React 19, TypeScript, Vite and Tailwind on the front end, and Node.js, Express, MongoDB (Mongoose), Socket.IO and JWT sessions on the back end. The server has over 200 automated tests, and the client has its own tests for the key screens.
+Built with React 19, TypeScript, Vite and Tailwind on the front end, and Node.js, Express, MongoDB (Mongoose), Socket.IO and JWT sessions on the back end.
+
+- **Tests:** 235 server tests (Jest and Supertest against a real MongoDB) and 29 client tests (Vitest). Run `npm test` in `server/` or `client/`.
+- **CI:** GitHub Actions runs lint, type checks, all tests and both builds on every pull request and every push to `main`.
+- **Health check:** `GET /api/health` answers 200 only when the database responds, and 503 when it doesn't.
+- **Logging:** one structured JSON line per request, with a request id (`X-Request-Id`) and secrets redacted.
+- **Caching:** pull request merge checks are cached in memory, keyed on the branches' latest commits, so they are never stale.
+- **Performance:** load-test scripts and every measured result are in [docs/PERFORMANCE.md](docs/PERFORMANCE.md). To run them: `npm run build`, then `npm run loadtest:api`, `npm run loadtest:seed` and `npm run loadtest` in `server/`.
+- **Recent backend changes,** with what changed and why: [docs/NOTES.md](docs/NOTES.md).
 
 ## Try it
 
