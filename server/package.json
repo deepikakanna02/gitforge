@@ -12,7 +12,13 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
     "db:sync-indexes": "ts-node -r tsconfig-paths/register scripts/sync-indexes.ts",
-    "seed:demo": "ts-node -r tsconfig-paths/register scripts/seed-demo.ts"
+    "seed:demo": "ts-node -r tsconfig-paths/register scripts/seed-demo.ts",
+    "loadtest:api": "node scripts/loadtest/start-api.mjs",
+    "loadtest:seed": "node scripts/loadtest/seed.mjs",
+    "loadtest:large": "node scripts/loadtest/build-large.mjs",
+    "loadtest": "node scripts/loadtest/run.mjs",
+    "loadtest:compare": "node scripts/loadtest/compare.mjs",
+    "test:loadtest": "node --test scripts/loadtest/loadtest.test.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -54,6 +60,7 @@
     "@types/nodemailer": "^6.4.15",
     "@types/supertest": "^6.0.2",
     "@types/uuid": "^10.0.0",
+    "autocannon": "^8.0.0",
     "eslint": "^9.39.5",
     "globals": "^17.15.0",
     "jest": "^29.7.0",

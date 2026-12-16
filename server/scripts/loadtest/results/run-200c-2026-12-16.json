@@ -1,0 +1,162 @@
+{
+  "name": "run-200c",
+  "date": "2026-12-16T14:26:47.298Z",
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "threads": 16,
+    "memoryGb": 16,
+    "os": "Windows_NT 10.0.26300",
+    "node": "v24.14.1"
+  },
+  "settings": {
+    "base": "http://localhost:5055",
+    "connections": 200,
+    "duration": 10
+  },
+  "results": [
+    {
+      "title": "Health check (no database work)",
+      "path": "/api/health",
+      "connections": 200,
+      "reqPerSec": 9760.8,
+      "p50": 20,
+      "p90": 22,
+      "p99": 26,
+      "total": 97600,
+      "non2xx": 0,
+      "errors": 0
+    },
+    {
+      "title": "Repository overview",
+      "path": "/api/repositories/trailworks/trailmap",
+      "connections": 200,
+      "reqPerSec": 829.8,
+      "p50": 235,
+      "p90": 268,
+      "p99": 279,
+      "total": 8298,
+      "non2xx": 0,
+      "errors": 0
+    },
+    {
+      "title": "Folder listing",
+      "path": "/api/repositories/trailworks/trailmap/files?path=src",
+      "connections": 200,
+      "reqPerSec": 780,
+      "p50": 254,
+      "p90": 263,
+      "p99": 295,
+      "total": 7800,
+      "non2xx": 0,
+      "errors": 0
+    },
+    {
+      "title": "File content",
+      "path": "/api/repositories/trailworks/trailmap/file?path=src/elevation.ts",
+      "connections": 200,
+      "reqPerSec": 500.1,
+      "p50": 391,
+      "p90": 418,
+      "p99": 437,
+      "total": 5001,
+      "non2xx": 0,
+      "errors": 0
+    },
+    {
+      "title": "Commit history",
+      "path": "/api/repositories/trailworks/trailmap/commits",
+      "connections": 200,
+      "reqPerSec": 385.8,
+      "p50": 506,
+      "p90": 525,
+      "p99": 545,
+      "total": 3858,
+      "non2xx": 0,
+      "errors": 0
+    },
+    {
+      "title": "Issue list",
+      "path": "/api/repositories/trailworks/trailmap/issues",
+      "connections": 200,
+      "reqPerSec": 349.2,
+      "p50": 557,
+      "p90": 585,
+      "p99": 635,
+      "total": 3492,
+      "non2xx": 0,
+      "errors": 0
+    },
+    {
+      "title": "Pull request list",
+      "path": "/api/repositories/trailworks/trailmap/pulls",
+      "connections": 200,
+      "reqPerSec": 380.1,
+      "p50": 516,
+      "p90": 532,
+      "p99": 560,
+      "total": 3801,
+      "non2xx": 0,
+      "errors": 0
+    },
+    {
+      "title": "Pull request page (merge check)",
+      "path": "/api/repositories/trailworks/trailmap/pulls/2",
+      "connections": 200,
+      "reqPerSec": 220,
+      "p50": 886,
+      "p90": 921,
+      "p99": 956,
+      "total": 2200,
+      "non2xx": 0,
+      "errors": 0
+    },
+    {
+      "title": "Pull request files (diff)",
+      "path": "/api/repositories/trailworks/trailmap/pulls/2/files",
+      "connections": 200,
+      "reqPerSec": 340,
+      "p50": 582,
+      "p90": 596,
+      "p99": 622,
+      "total": 3400,
+      "non2xx": 0,
+      "errors": 0
+    },
+    {
+      "title": "Signed in: current user",
+      "path": "/api/auth/me",
+      "connections": 200,
+      "reqPerSec": 1610,
+      "p50": 121,
+      "p90": 143,
+      "p99": 162,
+      "total": 16100,
+      "non2xx": 0,
+      "errors": 0
+    },
+    {
+      "title": "Pull request page, 2,000-file repository",
+      "path": "/api/repositories/demo/big-repo/pulls/1",
+      "connections": 10,
+      "reqPerSec": 57.4,
+      "p50": 173,
+      "p90": 197,
+      "p99": 238,
+      "total": 574,
+      "non2xx": 0,
+      "errors": 0
+    },
+    {
+      "title": "Pull request files, 2,000-file repository",
+      "path": "/api/repositories/demo/big-repo/pulls/1/files",
+      "connections": 10,
+      "reqPerSec": 63,
+      "p50": 156,
+      "p90": 176,
+      "p99": 247,
+      "total": 630,
+      "non2xx": 0,
+      "errors": 0
+    }
+  ]
+}

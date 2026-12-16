@@ -1,0 +1,178 @@
+{
+  "name": "compare-pr16",
+  "date": "2026-12-15",
+  "note": "PR #16 (faster repository reads): before = main at 7a73812, after = the PR branch. Same database, alternating 5-second runs, 5 rounds, medians. Laptop was on battery, so absolute numbers are lower than a plugged-in run; only the before/after ratio is meaningful. Zero non-2xx responses and zero errors.",
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "threads": 16,
+    "memoryGb": 16,
+    "os": "Windows_NT 10.0.26300"
+  },
+  "settings": {
+    "rounds": 5,
+    "duration": 5
+  },
+  "results": [
+    {
+      "title": "Health check (no database)",
+      "connections": 50,
+      "beforeReqPerSec": 1152.4,
+      "afterReqPerSec": 1218.4,
+      "change": "6%",
+      "beforeP50": 35,
+      "afterP50": 34,
+      "beforeRuns": [
+        1114,
+        1152,
+        1013,
+        1205,
+        1221
+      ],
+      "afterRuns": [
+        1179,
+        1224,
+        1216,
+        1218,
+        1247
+      ]
+    },
+    {
+      "title": "Repository overview",
+      "connections": 50,
+      "beforeReqPerSec": 197.6,
+      "afterReqPerSec": 250,
+      "change": "27%",
+      "beforeP50": 249,
+      "afterP50": 218,
+      "beforeRuns": [
+        175,
+        503,
+        535,
+        198,
+        191
+      ],
+      "afterRuns": [
+        250,
+        542,
+        527,
+        222,
+        218
+      ]
+    },
+    {
+      "title": "File content",
+      "connections": 50,
+      "beforeReqPerSec": 119.8,
+      "afterReqPerSec": 126.6,
+      "change": "6%",
+      "beforeP50": 396,
+      "afterP50": 371,
+      "beforeRuns": [
+        120,
+        120,
+        111,
+        122,
+        120
+      ],
+      "afterRuns": [
+        125,
+        127,
+        130,
+        126,
+        130
+      ]
+    },
+    {
+      "title": "Pull request list",
+      "connections": 50,
+      "beforeReqPerSec": 90,
+      "afterReqPerSec": 96.4,
+      "change": "7%",
+      "beforeP50": 517,
+      "afterP50": 476,
+      "beforeRuns": [
+        93,
+        88,
+        87,
+        92,
+        90
+      ],
+      "afterRuns": [
+        96,
+        92,
+        100,
+        96,
+        101
+      ]
+    },
+    {
+      "title": "Pull request page (small repo)",
+      "connections": 50,
+      "beforeReqPerSec": 50,
+      "afterReqPerSec": 50,
+      "change": "0%",
+      "beforeP50": 905,
+      "afterP50": 924,
+      "beforeRuns": [
+        50,
+        50,
+        41,
+        50,
+        50
+      ],
+      "afterRuns": [
+        50,
+        40,
+        50,
+        46,
+        50
+      ]
+    },
+    {
+      "title": "Pull request page (2,000-file repo)",
+      "connections": 10,
+      "beforeReqPerSec": 3.8,
+      "afterReqPerSec": 15.4,
+      "change": "305%",
+      "beforeP50": 2803,
+      "afterP50": 591,
+      "beforeRuns": [
+        4,
+        4,
+        2,
+        4,
+        3
+      ],
+      "afterRuns": [
+        15,
+        16,
+        16,
+        15,
+        14
+      ]
+    },
+    {
+      "title": "Pull request files (2,000-file repo)",
+      "connections": 10,
+      "beforeReqPerSec": 4,
+      "afterReqPerSec": 16,
+      "change": "300%",
+      "beforeP50": 2061,
+      "afterP50": 561,
+      "beforeRuns": [
+        4,
+        4,
+        3,
+        4,
+        4
+      ],
+      "afterRuns": [
+        16,
+        16,
+        17,
+        16,
+        17
+      ]
+    }
+  ]
+}
