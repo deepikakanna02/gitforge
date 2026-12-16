@@ -1,0 +1,44 @@
+{
+  "name": "compare-merge-cache-files",
+  "date": "2026-12-16T15:48:18.564Z",
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "threads": 16,
+    "memoryGb": 16,
+    "os": "Windows_NT 10.0.26300",
+    "node": "v24.14.1"
+  },
+  "settings": {
+    "before": "http://localhost:5056",
+    "after": "http://localhost:5055",
+    "rounds": 5,
+    "duration": 5
+  },
+  "results": [
+    {
+      "title": "Pull request files, 2,000-file repository",
+      "path": "/api/repositories/demo/big-repo/pulls/1/files",
+      "connections": 10,
+      "beforeReqPerSec": 2,
+      "afterReqPerSec": 2,
+      "change": "0%",
+      "beforeP50": 2848,
+      "afterP50": 3001,
+      "errors": 0,
+      "beforeRuns": [
+        2,
+        4,
+        2,
+        2,
+        2
+      ],
+      "afterRuns": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "name": "merge-cache",
+  "date": "2026-12-16T19:11:32.744Z",
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+    "threads": 16,
+    "memoryGb": 16,
+    "os": "Windows_NT 10.0.26300",
+    "node": "v24.14.1"
+  },
+  "settings": {
+    "base": "http://localhost:5055",
+    "views": 600,
+    "viewsPerPush": 20,
+    "viewers": 4
+  },
+  "results": [
+    {
+      "title": "Pull request page, 2,000-file repository, with pushes to the head branch",
+      "views": 600,
+      "pushes": 29,
+      "hits": 484,
+      "shared": 87,
+      "computed": 29,
+      "hitRate": 95.2,
+      "medianMsHit": 72.1,
+      "medianMsShared": 147.2,
+      "medianMsMiss": 143.8,
+      "uncached": 0
+    }
+  ]
+}

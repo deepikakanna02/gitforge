@@ -14,6 +14,7 @@ import { AuthRequest } from '@middlewares/auth.middleware';
 import { getNextPullRequestNumber } from '@models/RepositoryCounter.model';
 import { hasRole, assertNotArchived } from '@services/permission.service';
 import { compareBranches, applyMerge, diffBranches } from '@services/merge.service';
+import { checkMerge } from '@services/mergeCheck.service';
 import { emitRepoEvent, pushNotification, RepoEvents } from '@socket/events';
 import { recordEvent } from '@services/activity.service';
 import type { Hunk } from '@utils/diff';
@@ -38,21 +39,34 @@ async function headSha(repoId: unknown, branch: string): Promise<string> {
   return c?.sha ?? '';
 }
 
-/** Refresh diff stats and mergeability for an open pull request. */
-async function refreshStats(req: AuthRequest, pr: IPullRequest) {
+/**
+ * Refresh diff stats and mergeability for an open pull request. The comparison comes from the
+ * merge check cache while neither branch has changed; the stored values are only rewritten when
+ * they differ. Returns whether the cache answered, or undefined when there was nothing to check.
+ */
+async function refreshStats(req: AuthRequest, pr: IPullRequest): Promise<'hit' | 'shared' | 'miss' | undefined> {
   const repo = req.repo!;
-  if (pr.state !== 'open') return pr;
+  if (pr.state !== 'open') return undefined;
   if (!repo.branches.includes(pr.head.branch) || !repo.branches.includes(pr.base.branch)) {
     pr.isMergeable = false;
-    return pr;
+    return undefined;
   }
-  const cmp = await compareBranches(repo._id.toString(), pr.base.branch, pr.head.branch);
-  pr.additions = cmp.additions;
-  pr.deletions = cmp.deletions;
-  pr.changedFiles = cmp.changedFiles;
-  pr.isMergeable = cmp.conflicts.length === 0;
-  pr.head.sha = await headSha(repo._id, pr.head.branch);
-  pr.base.sha = await headSha(repo._id, pr.base.branch);
+  const check = await checkMerge(repo._id.toString(), pr.base.branch, pr.head.branch);
+  const isMergeable = check.conflicts === 0;
+  const unchanged =
+    pr.additions === check.additions &&
+    pr.deletions === check.deletions &&
+    pr.changedFiles === check.changedFiles &&
+    pr.isMergeable === isMergeable &&
+    pr.head.sha === check.headSha &&
+    pr.base.sha === check.baseSha;
+  pr.additions = check.additions;
+  pr.deletions = check.deletions;
+  pr.changedFiles = check.changedFiles;
+  pr.isMergeable = isMergeable;
+  pr.head.sha = check.headSha;
+  pr.base.sha = check.baseSha;
+  if (unchanged) return check.cache;
   await PullRequest.updateOne(
     { _id: pr._id },
     {
@@ -66,7 +80,7 @@ async function refreshStats(req: AuthRequest, pr: IPullRequest) {
       },
     }
   );
-  return pr;
+  return check.cache;
 }
 
 /**
@@ -224,7 +238,8 @@ export const PullRequestController = {
 
   getOne: asyncHandler(async (req: AuthRequest, res: Response) => {
     const pr = await findPull(req);
-    await refreshStats(req, pr);
+    const cache = await refreshStats(req, pr);
+    if (cache) res.setHeader('X-Merge-Cache', cache);
     await pr.populate(POPULATE);
 
     const comments = await Comment.find({ parentId: pr._id, parentType: 'PullRequest', isDeleted: false })
