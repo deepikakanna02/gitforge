@@ -209,7 +209,7 @@ const valid = received.length === expected.length && crypto.timingSafeEqual(rece
 ```
 client/   React 19 + Vite + Tailwind. Pages in src/pages, API client in src/services/api.ts.
 server/   Express + Mongoose. Routes, controllers, services, models, validators (Zod), tests/.
-docs/       This guide, PERFORMANCE.md (load tests and results), NOTES.md (recent backend changes) and the README screenshots
+docs/       This guide, PERFORMANCE.md (load tests and results) and the README screenshots
 .github/    CI workflow
 DESIGN.md   Design system and interface patterns
 PLAN.md     Work log, decisions and API changes, phase by phase
